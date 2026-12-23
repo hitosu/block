@@ -88,12 +88,23 @@ function update(code) {
   start.disabled = seedInput.value.length !== 7;
   document.title = start.disabled ? "BLOCK" : "BLOCK " + seedInput.value;
 }
-const returning = new URLSearchParams(location.hash.slice(1)).get("menu");
-if (returning) history.replaceState(null, "", location.href.split("#")[0]);
-const initial =
-  returning ||
-  new URLSearchParams(location.hash.slice(1)).get("seed") ||
-  new URLSearchParams(location.search).get("seed");
+// Read legacy seed links before removing tracking parameters from shared URLs.
+const entry = new URL(location.href);
+const fragment = entry.hash.split("?")[0];
+const travel = new URLSearchParams(fragment.slice(1));
+const returning = travel.get("menu");
+const initial = returning || travel.get("seed") || entry.searchParams.get("seed");
+entry.search = "";
+entry.hash = returning ? "" : fragment;
+if (entry.href !== location.href) {
+  try {
+    history.replaceState(history.state, "", entry.href);
+  } catch (error) {
+    if (entry.protocol !== "file:") throw error;
+    // Local files may only allow changing the fragment.
+    history.replaceState(history.state, "", entry.hash || "#");
+  }
+}
 update(
   initial && /^[a-z0-9]{3}-?[a-z0-9]{3}$/i.test(initial) ? initial : roll(),
 );
@@ -151,7 +162,6 @@ form.onsubmit = (e) => {
   };
   document.body.append(script);
 };
-const travel = new URLSearchParams(location.hash.slice(1));
 if (/^[0-3]-\d+$/.test(travel.get("door")) && seedInput.value === initial) {
   document.documentElement.dataset.arrival = travel.get("door");
   if (travel.get("mute") === "1") {
