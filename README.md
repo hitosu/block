@@ -93,16 +93,12 @@ On phones, **Start** requests fullscreen and landscape orientation. If the brows
 - Edit conversations in `dialogue/` and rebuild. Both build commands bake the speech bubbles automatically. Use `npm run dialogue` to refresh only those textures.
 - `src/render.js`, `src/grade.js` and `src/atmosphere.js` handle lighting, reflections and weather.
 
-## Checks and deployment
+## Checks
 
 Run `npm test` with Chrome installed to build and check controls, seeded simulations and interactions. Use `node tests/views.cjs` for close-ups, `node tests/cafe.cjs` for a café walkthrough and `node tests/audio.cjs` for an offline audio measurement. Screenshots go to `tests/`. Run `npm run format` to format the sources.
 
 Run `npm run sprites` to rebuild the transparency gallery at `tests/sprites.html` using the same texture processing as the game. Change the background or open a sheet at full size to inspect its edges. The percentage counts bright, nearly neutral pixels on the silhouette. White hair, paper and smoke can also score highly. The six `tests/alpha-*.png` contact sheets have transparent and dark versions.
 
 Run `node tests/shops.cjs` for the open microphone, audience reactions and shop close-ups in AAA-004. Run `node tests/exhibits.cjs` to check the five rotating attractions and `node tests/vinyl.cjs` for the record shop.
-
-### GitHub Pages
-
-Select **Settings → Pages → Build and deployment → Source → GitHub Actions** once. [Publish BLOCK](.github/workflows/pages.yml) runs on pushes to `main` and can also be started manually on that branch. The runner installs locked dependencies, builds with Chrome and publishes only `dist/` at [hitosu.github.io/block](https://hitosu.github.io/block/). Local builds stay on disk and out of Git.
 
 [Sound credits](src/audio/CREDITS.md) · [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE)
