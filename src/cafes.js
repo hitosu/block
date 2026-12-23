@@ -1,0 +1,759 @@
+import { tryDemo } from "./showpieces.js";
+import { comedy } from "./comedy.js";
+import { soundEvent } from "./sound.js";
+import {
+  activityStop,
+  startActivity,
+  rushHours,
+  watchProjection,
+} from "./neighborhood.js";
+import { courier } from "./delivery.js";
+import { shops } from "./shops.js";
+import {
+  seed,
+  local,
+  lane,
+  shuffle,
+  choose,
+  connect,
+  random,
+} from "./routes.js";
+import { placeSetting, preloadSeats } from "./booths.js";
+import {
+  caption,
+  consultation,
+  exchange,
+  greetingDeck,
+  deck,
+  joinRequest,
+  serviceVoices,
+  speakerVisible,
+} from "./dialogue.js";
+import { purchase } from "./counters.js";
+
+// Sheet neighbours share an atlas, never a timetable.
+export function cafeVisits(scene, actors) {
+  const serving = deck(24, Math.random);
+  const dining = shops.filter((s) => s.kind === "cafe" || s.format === "bar");
+  const owners = new Map(
+    scene.children
+      .filter((o) => o.userData.owner !== undefined)
+      .map((sprite) => [sprite.userData.owner, { sprite }]),
+  );
+  const club = shops.find((s) => s.mic),
+    show = comedy(scene, club);
+  let nextShow = 1;
+  const stops = shops.filter((s) => !dining.includes(s));
+  const tables = dining.flatMap((shop) =>
+    (shop.format === "bar" ? [0] : [-1, 1]).map((table) => ({
+      shop,
+      table,
+      guests: [],
+      say: caption(scene),
+    })),
+  );
+  scene.userData.seats = [];
+  for (const shop of shops) {
+    const groups = tables.filter((g) => g.shop === shop);
+    if (shop.format === "counter") groups.push({ shop, table: 0, guests: [] });
+    for (const group of groups)
+      for (const dir of [-1, 1]) {
+        const n = shop.normal,
+          booth = group.table !== 0;
+        const [x, z] = booth
+          ? local(shop, group.table * 1.94 + dir * 0.87, 0.98)
+          : local(shop, shop.stoolCenter + dir * shop.stoolOffset, 0.56);
+        const point = shop.origin.clone().set(x, booth ? 0.421 : 0.69, z);
+        scene.userData.seats.push({
+          point,
+          group,
+          dir,
+          yaw: booth ? Math.atan2(dir * n.z, -dir * n.x) : Math.atan2(n.x, n.z),
+          available: () =>
+            !group.player &&
+            !group.guests.some((v) => v.dir === dir && v.stage === "meal"),
+          join() {
+            // An approaching guest can yield an empty chair to the player.
+            const pending = group.guests.find((v) => v.dir === dir);
+            if (pending) {
+              group.guests.splice(group.guests.indexOf(pending), 1);
+              pending.group = null;
+              if (pending.stage === "street") decide(pending);
+              else if (pending.stage === "entering") {
+                pending.stage = "leaving";
+                pending.nodes = pending.path
+                  .slice(
+                    0,
+                    Math.max(1, pending.path.length - pending.nodes.length),
+                  )
+                  .reverse();
+              }
+            }
+            if (booth) {
+              const [x, z] = local(
+                shop,
+                group.table * 1.94 + dir * 0.219,
+                1.075,
+              );
+              shop.playerMeal = {
+                state: "waiting",
+                origin: point.clone().set(x, 0.885, z),
+              };
+            }
+            group.askToJoin = false;
+            group.rollIn = 5;
+            group.clock = 0;
+            group.lastLine = -1;
+          },
+        });
+      }
+  }
+  preloadSeats();
+  const sheets = [
+    [0, 1],
+    [2, 3],
+    ...Array.from({ length: 12 }, (_, i) => {
+      const a = 8 + (i % 6) + 12 * Math.floor(i / 6);
+      return [a, a + 6];
+    }),
+  ];
+  const seats = new Map(
+    [
+      ...sheets,
+      [32, 33],
+      [34, 35],
+      [39, 40],
+      [41, 42],
+      [43, 44],
+      [45, 46],
+      [47, 48],
+      [49],
+    ].flatMap((pair, sheet) =>
+      pair.map((id, bottom) => [id, { sheet, bottom }]),
+    ),
+  );
+  function changeGuest(v, id) {
+    Object.assign(v, seats.get(id), {
+      last: null,
+      stop: null,
+    });
+    decide(v);
+  }
+  const guests = sheets.flatMap((ids, sheet) =>
+    ids.map((id, bottom) => {
+      const a = actors[id],
+        v = (a.guest = { a, sheet, bottom, nodes: [], stage: "free" });
+      v.setting = placeSetting(v, scene);
+      return v;
+    }),
+  );
+  for (const a of actors.slice(39)) {
+    const v = (a.guest = {
+      a,
+      ...seats.get(a.identity),
+      nodes: [],
+      stage: "free",
+    });
+    v.setting = placeSetting(v, scene);
+    guests.push(v);
+  }
+  const stalls = stops.filter((s) => s.format === "takeout");
+  const popular = choose(
+    stalls
+      .slice()
+      .sort(
+        (a, b) =>
+          Math.hypot(a.entry.x, a.entry.z - 10) -
+          Math.hypot(b.entry.x, b.entry.z - 10),
+      )
+      .slice(0, 2),
+  );
+  const rush = rushHours(stalls, guests, visit, popular);
+  const meetingLine = caption(scene);
+  let meeting = null,
+    nextMeeting = 10;
+  function travel(v, goal, end) {
+    const { a } = v,
+      start = [a.x, a.z];
+    a.route = [start, ...connect(start, end)];
+    a.next = 1;
+    a.wait = 0;
+    v.goal = goal;
+    v.stage = "street";
+    v.nodes = [];
+    a.sprite.userData.goal = goal;
+  }
+  function reserve(v, g, sitting = false) {
+    const { shop, table } = g,
+      bar = !table;
+    if (!g.guests.length)
+      Object.assign(g, {
+        clock: 0,
+        lastLine: -1,
+        chatOnly: random() < 0.18,
+        served: false,
+        chat: null,
+        closing: false,
+      });
+    const dir = g.player
+      ? -g.player.dir
+      : g.guests.length
+        ? -g.guests[0].dir
+        : choose([-1, 1]);
+    const u = table * 1.94 + dir * 0.54;
+    const path = (
+      bar
+        ? [
+            [shop.stoolCenter + dir * 0.33, -2.4],
+            [shop.stoolCenter + dir * 0.33, 0.56],
+            [shop.stoolCenter + dir * (shop.stoolOffset - 0.25), 0.56],
+          ]
+        : [
+            [dir * 0.27, -2.43],
+            [dir * 0.27, 0.3],
+            [dir * 0.27, 2.01],
+            [u, 2.01],
+            [u, 0.995],
+          ]
+    ).map(([x, d]) => local(shop, x, d));
+    Object.assign(v, {
+      dir,
+      path,
+      group: g,
+      stop: shop,
+      pose: 0,
+      drink: false,
+    });
+    g.guests.push(v);
+    travel(v, bar ? "bar" : "cafe", lane(shop, shop.entry, dir * 0.84));
+    if (sitting) {
+      v.stage = "meal";
+      [v.a.x, v.a.z] = path.at(-1);
+    }
+  }
+  function visit(v, shop) {
+    v.stop = shop;
+    shop.queue ??= [];
+    travel(
+      v,
+      shop.mic
+        ? "comedy"
+        : shop.cabinets
+          ? "arcade"
+          : shop.parcels
+            ? v.pickupOrder
+              ? "collectParcel"
+              : "dropParcel"
+            : shop.laundry
+              ? v.pickupOrder
+                ? "collectLaundry"
+                : "dropLaundry"
+              : shop.format === "takeout"
+                ? "takeout"
+                : "shopping",
+      lane(shop, shop.entry, random() * 2 - 1),
+    );
+  }
+  let player;
+  function destination(list) {
+    if (!player) return choose(list);
+    const weights = list.map((item) => {
+      const p = (item.shop ?? item).entry;
+      return (
+        1 +
+        0.25 * Math.max(0, 1 - Math.hypot(p.x - player.x, p.z - player.z) / 16)
+      );
+    });
+    let ticket = random() * weights.reduce((a, b) => a + b, 0);
+    return list.find((_, i) => (ticket -= weights[i]) < 0) ?? list.at(-1);
+  }
+  function decide(v) {
+    if (v.pickupOrder && v.pickupOrder.remaining <= 0)
+      return visit(v, v.pickupOrder.shop);
+    const available = tables.filter(
+      (g) =>
+        g.shop !== v.stop &&
+        !g.player &&
+        (!g.guests.length ||
+          (!g.closing && g.guests.length === 1 && g.clock < 9)),
+    );
+    const open = available.filter((g) => g.guests.length);
+    if (
+      v.sheet !== null &&
+      available.length &&
+      (v.last === "shopping" || random() < 0.35)
+    ) {
+      reserve(
+        v,
+        destination(open.length && random() < 0.84 ? open : available),
+      );
+    } else {
+      const options = stops.filter(
+        (s) => s !== v.stop && !(s.dropPoint && v.pickupOrder),
+      );
+      visit(v, destination(options));
+    }
+  }
+  // A reproducible camera fixture for artists. Regular seeds scatter all guests.
+  if (seed === "classic") {
+    for (const i of [2, 3, 5, 6, 10, 13]) {
+      const shop = shops[[13, 49, 1, 37, 25, 61][(i - 2) % 6]];
+      const g = tables.find(
+        (t) => t.shop === shop && t.table === (i < 8 ? -1 : 1),
+      );
+      guests.filter((v) => v.sheet === i).forEach((v) => reserve(v, g, true));
+      g.chatOnly = false;
+    }
+  }
+  const initial = shuffle(
+    guests.filter((v) => v.stage === "free" && v.a.identity < 39),
+  );
+  const extra = guests.filter((v) => v.a.identity >= 39);
+  extra.forEach((v, i) =>
+    i < 2
+      ? visit(v, choose(stops.filter((s) => s.cabinets)))
+      : i === 2
+        ? visit(
+            v,
+            stops.find((s) => s.parcels),
+          )
+        : decide(v),
+  );
+  initial.sort(
+    (a, b) =>
+      Math.hypot(a.a.x - popular.entry.x, a.a.z - popular.entry.z) -
+      Math.hypot(b.a.x - popular.entry.x, b.a.z - popular.entry.z),
+  );
+  const venues = shuffle(dining);
+  for (const [i, v] of initial.entries()) {
+    if (i >= 4 + venues.length && i < 6 + venues.length)
+      visit(v, stops.filter((s) => s.laundry)[i - 4 - venues.length]);
+    else if (i < 4) {
+      // Stagger the first wave along the pavement, never inside the kiosk.
+      const [x, z] = lane(popular);
+      const n = popular.normal;
+      const side =
+        (i % 2 ? 1 : -1) * (1.8 + Math.floor(i / 2) * 2.6 + random());
+      v.a.x = x + n.z * side;
+      v.a.z = z - n.x * side;
+      visit(v, popular);
+      v.rush = true;
+    } else if (i < 4 + venues.length && seed !== "classic") {
+      const g = choose(tables.filter((t) => t.shop === venues[i - 4]));
+      reserve(v, g);
+      g.chatOnly = false;
+    } else decide(v);
+  }
+
+  const voices = serviceVoices(scene);
+  const dome = shops.find((s) => s.exhibit === 0);
+  const astronomer = dome && owners.get(dome.id)?.sprite;
+  let lastProjection = 0;
+  const deliver = courier(scene, actors[5], guests, stops, voices.speak);
+  function leave(v) {
+    v.stage = "returning";
+    v.nodes = [v.a.route.at(-1)];
+  }
+  function arrive(v) {
+    if (v.arrive) return v.arrive();
+    if (v.stage === "receiving") return true;
+    if (v.stage === "street") {
+      if (v.a.next !== v.a.route.length - 1) return false;
+      if (v.goal === "meet") {
+        v.stage = "meeting";
+        return true;
+      }
+      if (v.group) {
+        v.stage = "entering";
+        v.nodes = v.path.slice();
+        return true;
+      }
+      v.rush = false;
+      if (v.stop.cabinets || v.stop.mic || v.stop.exhibit === 0) {
+        if (!startActivity(v)) decide(v);
+        return true;
+      }
+      if (random() < 0.65 && startActivity(v)) return true;
+      v.stop.queue.push(v);
+      v.stage = "queue";
+      v.elapsed = 0;
+      return true;
+    }
+    if (v.stage === "queue" || v.stage === "shopping" || v.stage === "meeting")
+      return true;
+    if (activityStop(v)) return true;
+    v.nodes.shift();
+    if (!v.nodes.length) {
+      if (v.stage === "entering") {
+        v.stage = "meal";
+        v.group.askToJoin = Boolean(v.group.player && v.group.table);
+      } else if (v.stage === "leaving") {
+        if (v.group) {
+          const g = v.group;
+          g.guests.splice(g.guests.indexOf(v), 1);
+          if (g.player && !g.guests.length) g.rollIn = 20 + 5;
+          v.group = null;
+          v.last = "meal";
+        } else v.last = "shopping";
+        leave(v);
+      } else if (v.stage === "returning") decide(v);
+    }
+    return true;
+  }
+  function line(shop, dt, camera) {
+    shop.speak?.();
+    const q = shop.queue;
+    if (!q?.length) return;
+    const { entry: p, normal: n } = shop;
+    for (const [i, v] of q.entries()) {
+      const a = v.a,
+        depth = (shop.chair ? 0.34 : 0.78) - i * 0.94;
+      const target = [p.x - n.x * depth, p.z - n.z * depth];
+      v.nodes = [target];
+      if (Math.hypot(a.x - target[0], a.z - target[1]) > 0.02) continue;
+      a.yaw = Math.atan2(-n.x, -n.z);
+      if (i || shop.refill || a.sprite.userData.conversation) continue;
+      if (shop.dropPoint) {
+        const clerk = owners.get(shop.id)?.sprite.position;
+        if (
+          clerk &&
+          Math.hypot(clerk.x - shop.host.x, clerk.z - shop.host.z) > 0.025
+        )
+          continue;
+      }
+      v.stage = "shopping";
+      shop.customer = true;
+      v.elapsed += dt;
+      if (shop.demo && v.elapsed <= dt) tryDemo(shop);
+      if (shop.fitting && v.elapsed >= 3 && v.elapsed - dt < 3) {
+        shop.fitting.look = (shop.fitting.look + 1) % 4;
+        soundEvent(shop.fitting.point, "cloth");
+      }
+      if (shop.dropPoint) {
+        if (v.elapsed <= dt)
+          voices.speak(
+            owners.get(shop.id)?.sprite,
+            (shop.parcels ? 2 : 4) + Number(!!v.pickupOrder),
+          );
+        shop.exchange = {
+          customer: a.sprite,
+          collect: !!v.pickupOrder,
+          elapsed: v.elapsed,
+        };
+        if (v.elapsed < 2.15) continue;
+        shop.exchange = null;
+        if (v.pickupOrder) {
+          v.pickupOrder = null;
+        } else v.pickupOrder = { shop, remaining: 45 };
+      } else if (!shop.front) {
+        const host = owners.get(shop.id);
+        a.yaw = Math.atan2(shop.host.x - a.x, shop.host.z - a.z);
+        const chat = (v.consultation ??= consultation(
+          shop.exhibit ?? shop.kind,
+        ));
+        const turn = chat.line(v.elapsed);
+        if (turn < 4) {
+          const say = (shop.speak ??= caption(scene));
+          if (
+            turn >= 0 &&
+            !(host.sprite.userData.nextReply > performance.now()) &&
+            !(a.sprite.userData.nextReply > performance.now())
+          )
+            say(
+              turn % 2 ? host : { sprite: a.sprite },
+              chat.id,
+              turn,
+              camera,
+              false,
+              false,
+              true,
+            );
+          continue;
+        }
+        v.consultation = null;
+      } else {
+        if (v.collect && v.elapsed <= dt) voices.speak(a.sprite, 0);
+        if (v.elapsed < 2.15) continue;
+      }
+      if (
+        shop.front &&
+        !purchase(
+          shop,
+          a.sprite,
+          choose(shop.slots.filter((slot) => !slot.empty)),
+        )
+      )
+        continue;
+      if (shop.front)
+        voices.speak(owners.get(shop.id)?.sprite, shop.dish >= 0 ? 6 : 7);
+      if (!v.collect && (shop.front || shop.dropPoint))
+        voices.speak(a.sprite, 8, shop.front ? 1.15 : 0);
+      shop.customer = false;
+      q.shift();
+      if (v.collect) {
+        v.collect();
+        break;
+      }
+      v.stage = "leaving";
+      const offset =
+        shop.format === "takeout" ? 0.87 : shop.front ? 0.53 : 0.36;
+      v.nodes = [
+        [p.x + n.z * offset, p.z - n.x * offset],
+        [p.x + n.z * offset + n.x * 2.3, p.z - n.x * offset + n.z * 2.3],
+      ];
+      break;
+    }
+  }
+  function invite(g, dt) {
+    if (!g.player || g.guests.length) return;
+    g.rollIn -= dt;
+    if (g.rollIn > 1e-8) return;
+    g.rollIn += 5;
+    if (random() >= 0.3) return;
+    const passing = guests.filter(
+      (v) =>
+        v.sheet !== null &&
+        !v.a.sprite.userData.conversation &&
+        v.stage === "street" &&
+        v.goal !== "meet" &&
+        !v.rush &&
+        v.goal !== "arcade" &&
+        !v.stop?.dropPoint &&
+        !v.pickupOrder &&
+        !v.group &&
+        !v.a.chat,
+    );
+    if (!passing.length) return;
+    const visitor = choose(passing);
+    reserve(visitor, g);
+  }
+  function dine(g, dt, camera) {
+    invite(g, dt);
+    const { shop, guests } = g;
+    g.say();
+    // The player's order belongs to this sitting, independent of the NPC meal cycle.
+    if (g.player && shop.playerMeal?.state === "waiting" && !shop.task)
+      shop.task = { elapsed: 0, group: g, table: g.table };
+    if (!guests.length || g.closing) return;
+    const seated = guests.filter((v) => v.stage === "meal");
+    if (!seated.length) return;
+    if (!g.table && seated.some((v) => !v.drink)) g.served = false;
+    if (!g.chatOnly && !g.served) {
+      if (!g.table) {
+        if (!shop.refill) {
+          const buyer = seated.find((v) => !v.drink);
+          if (buyer && purchase(shop, buyer.a.sprite)) buyer.drink = true;
+          g.served = guests.every((v) => v.drink);
+        }
+      } else if (!shop.task)
+        shop.task = { elapsed: 0, group: g, table: g.table };
+    }
+    if (seated.length !== guests.length) return;
+    if (g.chat === null && seated.length === 2) {
+      g.chat = exchange(
+        seated.map((v) => v.a),
+        true,
+      );
+      g.clock = 0;
+    }
+    if (g.clock < 5.8 || g.served || g.chatOnly) g.clock += dt;
+    const t = g.clock,
+      line =
+        seated.length === 2
+          ? g.chat.line(t)
+          : [2, 6, 13, 17].findIndex((start) => t >= start && t < start + 2.8);
+    for (const [k, v] of seated.entries()) {
+      const companion = g.player && seated.length === 1;
+      const talk =
+        line >= 0 &&
+        line < 4 &&
+        (companion || (seated.length === 2 && line % 2 === k));
+      if (talk && companion) {
+        const data = v.a.sprite.userData;
+        if (g.lastLine !== line) {
+          g.lastLine = line;
+          const draw = (data.greetings ??= greetingDeck(data.resident % 4));
+          g.remark = line === 0 && g.askToJoin ? joinRequest() : draw();
+        }
+        if (!(data.nextReply > performance.now()))
+          g.say(
+            v.a,
+            Math.floor(g.remark / 4),
+            g.remark % 4,
+            camera,
+            true,
+            true,
+          );
+      } else if (talk) g.say(v.a, g.chat.id, line, camera, true);
+      v.pose = talk
+        ? 2
+        : g.served && g.table && (t + v.dir * 1.4) % 5.2 < 2.05
+          ? 1
+          : 0;
+      if (t > 23) {
+        g.closing = true;
+        v.stage = "leaving";
+        v.nodes = v.path.slice(0, -1).reverse();
+        v.setting.clear();
+        v.a.shade.visible = true;
+      }
+    }
+  }
+  function rendezvous(dt, camera) {
+    if (!meeting) {
+      nextMeeting -= dt;
+      if (nextMeeting > 0) return;
+      const free = shuffle(
+        guests.filter(
+          (v) =>
+            !v.a.sprite.userData.conversation &&
+            v.stage === "street" &&
+            !v.rush &&
+            v.goal !== "arcade" &&
+            !v.stop?.dropPoint &&
+            !v.pickupOrder &&
+            !v.a.chat &&
+            !v.group &&
+            v.a.next === 1,
+        ),
+      );
+      if (free.length < 2) return;
+      const pair = free.slice(0, 2),
+        place = choose(shops);
+      pair.forEach((v, i) =>
+        travel(v, "meet", lane(place, place.entry, i ? 0.86 : -0.86)),
+      );
+      meeting = { pair, t: 0, id: exchange(pair.map((v) => v.a)) };
+    }
+    const { pair, id } = meeting;
+    if (!pair.every((v) => v.stage === "meeting")) return;
+    if (pair.some((v) => v.a.sprite.userData.conversation)) {
+      meetingLine();
+      return;
+    }
+    const [a, b] = pair.map((v) => v.a);
+    a.yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    b.yaw = a.yaw + Math.PI;
+    meeting.t += dt;
+    const line = id.line(meeting.t);
+    if (line < 0) return meetingLine();
+    if (line < 4) meetingLine(pair[line % 2].a, id.id, line, camera);
+    else {
+      meetingLine();
+      pair.forEach(decide);
+      meeting = null;
+      nextMeeting = 48 + random() * 50;
+    }
+  }
+  function update(dt, camera) {
+    player = camera.position;
+    voices.update(camera, dt);
+    if (
+      astronomer &&
+      lastProjection !== dome.display.value &&
+      performance.now() - dome.display.since < 2200 &&
+      camera.position.distanceToSquared(dome.display.point) < 49 &&
+      !(astronomer.userData.nextReply > performance.now()) &&
+      speakerVisible(scene, astronomer, camera)
+    ) {
+      lastProjection = dome.display.value;
+      voices.describeSky(astronomer, dome.display);
+    }
+    for (const v of guests) {
+      if (v.pickupOrder) v.pickupOrder.remaining -= dt;
+      if (v.switchIn != null) watchProjection(v, dt, scene, camera);
+      if (v.stage === "play" && v.a.wait > 0 && (v.beep -= dt) <= 0) {
+        const c = v.stop.cabinets[v.stop.audience.get(v)];
+        soundEvent(c.point, "arcade", c.game);
+        v.beep = 1.9 + random() * 2.6;
+      }
+    }
+    const occupied = club?.mic.player;
+    show(camera, dt);
+    if (club?.mic.player && !occupied) {
+      nextShow = 0;
+      // A comic still walking to the microphone can take a listening spot.
+      for (const [v, spot] of club.audience ?? []) {
+        if (spot !== 0 || v.a.wait > 0 || club.mic.comic === v) continue;
+        club.audience.delete(v);
+        if (!startActivity(v)) leave(v);
+        break;
+      }
+    }
+    if (club && (club.mic.recruit || (nextShow -= dt) <= 0)) {
+      const mic = club.mic;
+      mic.recruit = false;
+      // Invite one performer first. As soon as the stage is taken, fill
+      // both listening spots from the nearest walkers, not from other shops.
+      const live = mic.player || mic.comic;
+      const capacity = live ? (mic.comic?.a && !mic.comic.cat ? 3 : 2) : 1;
+      nextShow = live ? 1 : 6;
+      const audience = guests.filter(
+        (v) =>
+          v.stop === club &&
+          (v.stage === "watch" ||
+            (v.stage === "street" && v.goal === "comedy")),
+      );
+      if (audience.length < capacity) {
+        const near = guests.filter(
+          (v) =>
+            v.stage === "street" &&
+            v.a.streetWalking &&
+            !v.a.transit &&
+            v.a.wait <= 0 &&
+            !v.group &&
+            !v.rush &&
+            !v.a.chat &&
+            !v.a.sprite.userData.conversation &&
+            !v.pickupOrder &&
+            v.stop !== club &&
+            ["shopping", "takeout"].includes(v.goal),
+        );
+        near.sort(
+          (a, b) =>
+            a.a.sprite.position.distanceToSquared(club.entry) -
+            b.a.sprite.position.distanceToSquared(club.entry),
+        );
+        for (const v of near.slice(0, capacity - audience.length))
+          visit(v, club);
+      }
+    }
+    rush(dt, camera);
+    rendezvous(dt, camera);
+    for (const shop of stops) line(shop, dt, camera);
+    for (const shop of dining) {
+      const t = shop.task;
+      if (!t) continue;
+      t.elapsed += dt;
+      if (t.elapsed >= 5.9 && !t.delivered) {
+        t.delivered = true;
+        const diners =
+          !t.group.chatOnly && t.group.guests.some((v) => v.stage === "meal");
+        const order = t.group.player && shop.playerMeal?.state === "waiting";
+        if (diners) t.group.served = true;
+        if (order) shop.playerMeal.state = "ready";
+        if (diners || order) t.line = 448 + serving();
+      }
+      if (t.line !== undefined) {
+        const say = (shop.serveCaption ??= caption(scene));
+        const host = owners.get(shop.id);
+        if (
+          t.elapsed < 8.1 &&
+          host &&
+          !(host.sprite.userData.nextReply > performance.now())
+        )
+          say(host, Math.floor(t.line / 4), t.line % 4, camera, false, true);
+        else say();
+      }
+      if (t.elapsed >= 10) shop.task = null;
+    }
+    for (const g of tables) dine(g, dt, camera);
+  }
+  return {
+    update,
+    arrive,
+    deliver,
+    changeGuest,
+    seated: (v, camera) => v.setting.show(camera),
+  };
+}

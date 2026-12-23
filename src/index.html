@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no"
+  />
+  <title>BLOCK</title>
+  <link rel="stylesheet" href="menu.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      position: fixed;
+      inset: 0;
+      container-type: size;
+      margin: 0;
+      background: #131a29;
+      color: white;
+      font: 14px system-ui;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    body.sideways {
+      left: 100%;
+      width: 100dvh;
+      height: 100dvw;
+      transform-origin: 0 0;
+      transform: rotate(90deg);
+    }
+    canvas {
+      display: block;
+      cursor: pointer;
+    }
+    header,
+    footer,
+    nav,
+    #stick {
+      position: fixed;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 1;
+    }
+    header {
+      top: 24px;
+      left: 26px;
+      font-size: 16px;
+      letter-spacing: 3px;
+      font-weight: 800;
+      text-shadow: 0 2px 6px #000;
+      pointer-events: none;
+    }
+    b {
+      color: #ffa2bb;
+    }
+    nav {
+      right: 22px;
+      top: 20px;
+    }
+    button,
+    footer,
+    #stick {
+      background: #0a111fc9;
+      border: 1px solid #ffffff36;
+      border-radius: 30px;
+      backdrop-filter: blur(9px);
+    }
+    button {
+      color: white;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    button:hover,
+    button.on {
+      color: #ffa2bb;
+      border-color: currentColor;
+    }
+    svg {
+      width: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.7;
+    }
+    footer {
+      bottom: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: 11px 20px;
+      font-size: 13px;
+      transition: opacity 0.6s;
+      pointer-events: none;
+    }
+    kbd {
+      font: 600 12px system-ui;
+      border: 1px solid #ffffff55;
+      border-radius: 5px;
+      padding: 3px 6px;
+      letter-spacing: 1px;
+    }
+    #stick {
+      display: none;
+      width: 108px;
+      height: 108px;
+      bottom: 32px;
+      left: 32px;
+      border-radius: 50%;
+      justify-content: center;
+      background: #18233d55;
+    }
+    i {
+      background: #ffffff99;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+    }
+    #actions,
+    #aim {
+      display: none;
+    }
+    .touch footer {
+      display: none;
+    }
+    .touch #stick,
+    .touch #actions {
+      display: flex;
+    }
+    #actions {
+      position: fixed;
+      z-index: 2;
+      right: max(22px, env(safe-area-inset-right));
+      bottom: max(27px, env(safe-area-inset-bottom));
+      gap: 13px;
+      align-items: center;
+    }
+    #actions button {
+      width: 54px;
+      height: 54px;
+      background: #10192796;
+      border-color: #ffffff77;
+    }
+    #actions button.on {
+      background: #b33868bd;
+      color: white;
+    }
+    #actions svg {
+      width: 26px;
+    }
+    .touch #aim {
+      display: block;
+      position: fixed;
+      right: 28px;
+      bottom: 119px;
+      color: white;
+      pointer-events: none;
+      font-weight: 600;
+      text-shadow: 0 1px 4px black;
+      transition: opacity 0.35s;
+    }
+    @container (max-width: 700px) {
+      footer {
+        font-size: 11px;
+        white-space: normal;
+        width: 93%;
+        padding: 10px;
+        gap: 4px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+    }
+    @container (max-height: 500px) {
+      #stick {
+        bottom: 16px;
+        left: 20px;
+      }
+      header {
+        top: 16px;
+        left: 18px;
+      }
+      nav {
+        top: 12px;
+      }
+    }
+    header button {
+      height: 32px;
+      width: auto;
+      border: none;
+      border-radius: 0;
+      pointer-events: auto;
+      background: transparent;
+      font: inherit;
+      letter-spacing: inherit;
+      text-shadow: inherit;
+      backdrop-filter: none;
+      padding: 0;
+    }
+    #blockCode {
+      color: #ffa2bb;
+    }
+    #blockCode:hover {
+      color: #fff;
+    }
+    #note {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+      width: 38px;
+      height: 38px;
+      fill: #ff96bb;
+      stroke: none;
+      filter: drop-shadow(0 0 8px #ff4196);
+      opacity: 0;
+    }
+    #service {
+      position: fixed;
+      z-index: 3;
+      left: 50%;
+      bottom: 10%;
+      transform: translateX(-50%);
+      width: auto;
+      height: 32px;
+      padding: 0 8px;
+      color: #fff;
+      white-space: nowrap;
+      display: flex;
+      gap: 7px;
+      font: 600 13px system-ui;
+      background: transparent;
+      border: none;
+      backdrop-filter: none;
+      text-shadow:
+        0 1px 3px #000,
+        0 0 6px #061221,
+        0 0 9px #061221;
+    }
+    #service kbd {
+      padding: 2px 6px;
+      border: 1px solid #ffe7efad;
+      border-radius: 5px;
+      background: #1e13273b;
+      color: #fff;
+    }
+    #service[hidden],
+    #service:disabled kbd,
+    #service.active kbd,
+    .touch #service kbd {
+      display: none;
+    }
+    #service:disabled {
+      pointer-events: none;
+      bottom: auto;
+      top: calc(50% + 18px);
+    }
+    #service:hover {
+      color: #ffc9df;
+    }
+    .touch #service {
+      bottom: 120px;
+      height: 46px;
+      padding: 0 16px;
+    }
+    #reticle {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      height: 4px;
+      width: 4px;
+      border-radius: 50%;
+      background: #fffd;
+      box-shadow: 0 0 3px #12131a;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+    #service:not([hidden]) ~ footer {
+      visibility: hidden;
+    }
+    #service[hidden] + #reticle {
+      display: none;
+    }
+    @container (max-height: 500px) {
+      .touch #service {
+        bottom: 24px;
+      }
+    }
+    @container (max-width: 440px) {
+      header {
+        left: 10px;
+        gap: 5px;
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+      nav {
+        right: 8px;
+        gap: 4px;
+      }
+      header .blockIcon {
+        width: 24px;
+      }
+    }
+    @container (max-width: 360px) {
+      header .blockIcon {
+        display: none;
+      }
+      header {
+        font-size: 11px;
+        letter-spacing: 0;
+      }
+    }
+    #mapButton[aria-expanded="true"] {
+      color: #67ffeb;
+      border-color: #67ffeb;
+      background: #10363fbc;
+    }
+    #blockMap:not([hidden]) {
+      --cols: 2;
+      --rows: 3;
+      position: fixed;
+      top: 78px;
+      left: 22px;
+      z-index: 1;
+      pointer-events: none;
+      width: min(42cqw, 580px);
+      height: min(77cqh, 850px);
+      display: flex;
+      flex-direction: column;
+      padding: 0 6px 6px;
+      color: #e6f6ff;
+      background: linear-gradient(140deg, #102036ab, #170f2b6b);
+      border: 1px solid #aadfff52;
+      border-radius: 15px;
+      backdrop-filter: blur(3px);
+      box-shadow:
+        0 6px 32px #03081b40,
+        inset 0 1px #fff1;
+    }
+    .mapTitle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px;
+      height: 34px;
+      font:
+        700 12px ui-monospace,
+        monospace;
+      letter-spacing: 1.3px;
+      text-shadow: 0 1px 3px #000;
+    }
+    .mapTitle:before {
+      content: "";
+      width: 18px;
+      height: 10px;
+      transform: skewX(-25deg);
+      background: repeating-linear-gradient(
+        90deg,
+        #ff96ba 0 4px,
+        transparent 4px 6px
+      );
+    }
+    .mapTitle strong {
+      color: #ffacc5;
+    }
+    .north {
+      margin-left: auto;
+    }
+    .you {
+      color: #69ffed;
+      border-left: 1px solid #ffffff55;
+      padding-left: 9px;
+    }
+    .streets {
+      display: grid;
+      position: relative;
+      flex: 1;
+      grid-template: repeat(var(--rows), 1fr) / repeat(var(--cols), 1fr);
+      background:
+        linear-gradient(#86e4ff19 1px, transparent 1px),
+        linear-gradient(90deg, #86e4ff19 1px, transparent 1px);
+      background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
+      box-shadow: inset -1px -1px #86e4ff19;
+    }
+    .building {
+      display: grid;
+      grid-template: 1.45fr 1fr 1fr 1fr 1.45fr / repeat(6, 1fr);
+      place-self: center;
+      width: 90%;
+      height: 87%;
+      container-type: size;
+      gap: 1px;
+      background: #080f2370;
+      border-radius: 6px;
+      box-shadow: 0 0 0 1px #90d3f040;
+    }
+    .building span {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      line-height: 1.03;
+      text-wrap: balance;
+      font:
+        600 clamp(8.5px, min(5.35cqw, 6.65cqh), 14px)/1.03 "Segoe UI",
+        sans-serif;
+      padding: 0 1px;
+      border-radius: 3px;
+      color: white;
+      text-shadow: 0 1px 3px #000;
+      background: linear-gradient(
+        var(--dir),
+        color-mix(in srgb, var(--neon) 17%, transparent),
+        #16224044
+      );
+      overflow-wrap: anywhere;
+    }
+    .building span[data-side="left"] {
+      --dir: 90deg;
+      border-left: 2px solid var(--neon);
+    }
+    .building span[data-side="right"] {
+      --dir: 270deg;
+      border-right: 2px solid var(--neon);
+    }
+    .building span[data-side="top"] {
+      --dir: 180deg;
+      border-top: 2px solid var(--neon);
+    }
+    .building span[data-side="bottom"] {
+      --dir: 0deg;
+      border-bottom: 2px solid var(--neon);
+    }
+    .building span.nearby {
+      background: #0f686bb0;
+      box-shadow: inset 0 0 0 1px #79fff1;
+      color: #dbfffa;
+    }
+    .location {
+      position: absolute;
+      z-index: 1;
+      width: 20px;
+      fill: #60ffea;
+      stroke: #032d38;
+      filter: drop-shadow(0 0 4px #20ffe6);
+    }
+    @container (max-width: 900px) {
+      #blockMap:not([hidden]) {
+        left: 10px;
+        width: min(94cqw, 380px);
+        top: 69px;
+        height: clamp(390px, 52cqh, 530px);
+      }
+      .mapTitle {
+        height: 26px;
+        font-size: 10px;
+      }
+    }
+    @container (max-height: 540px) and (orientation: landscape) {
+      #blockMap:not([hidden]) {
+        --cols: 3;
+        --rows: 2;
+        left: 10px;
+        top: 60px;
+        height: min(73cqh, 340px);
+        width: min(74cqw, 750px);
+      }
+      .mapTitle {
+        height: 21px;
+        font-size: 10px;
+      }
+    }
+  </style>
+  <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 36 36">
+      <path
+        d="M18 1 34 9 18 17 2 9ZM2 12 9 15.5V24L16.5 28V35L2 27ZM12 17 16.5 19V25L12 22.5Z M19.5 19 34 12V19L26 23V26L34 22V27L19.5 35Z"
+      />
+    </symbol>
+  </svg>
+  <form id="menu">
+    <a class="creator" href="https://hitosu.github.io/" title="HITOSU">
+      <img src="hitosu.webp" alt="HITOSU" width="1240" height="384" />
+    </a>
+    <section>
+      <div class="eyebrow">
+        <svg class="blockIcon" viewBox="0 0 36 36"><use href="#mark" /></svg
+        >夜街　 /　 NIGHT DISTRICT
+      </div>
+      <h1 aria-label="BLOCK">
+        <svg class="title" viewBox="0 0 503 122" aria-hidden="true">
+          <g transform="translate(13 0) skewX(-6)" fill-rule="evenodd">
+            <path
+              d="M0 0H78L92 14V48L80 60L92 70V106L77 121H0ZM31 25V48H59V25ZM31 72V96H59V72Z"
+            />
+            <path d="M99 0H132V93H177V121H99Z" />
+            <path
+              d="M198 0H264L279 15V106L264 121H198L183 106V15ZM216 27V94H246V27Z"
+            />
+            <path
+              d="M301 0H366L381 15V45H348V27H319V94H348V76H381V106L366 121H301L286 106V15Z"
+            />
+            <path
+              d="M388 0H421V48L451 0H488L449 59L489 121H450L421 73V121H388Z"
+            />
+          </g>
+        </svg>
+      </h1>
+      <div class="controls">
+        <label for="seed">BLOCK NUMBER</label>
+        <div class="code">
+          <input
+            id="seed"
+            required
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="characters"
+            placeholder="XXX-XXX"
+          />
+          <button type="button" id="reroll">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 8a9 9 0 1 0 1 8M20 2v7h-7" /></svg
+            >Reroll
+          </button>
+        </div>
+        <button id="start" type="submit">
+          Start<svg viewBox="0 0 30 20"><path d="M1 10h27m-8-8 8 8-8 8" /></svg>
+        </button>
+      </div>
+    </section>
+  </form>
+  <header>
+    <svg class="blockIcon" style="color: #ff91b1" viewBox="0 0 36 36">
+      <use href="#mark" />
+    </svg>
+    <button id="home" title="Back to menu">BLOCK</button
+    ><button id="blockCode" title="Copy block number"></button>
+  </header>
+  <nav>
+    <button
+      id="mapButton"
+      title="Block map (Tab)"
+      aria-label="Block map"
+      aria-expanded="false"
+      aria-controls="blockMap"
+    >
+      <svg viewBox="0 0 24 24">
+        <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" />
+      </svg>
+    </button>
+    <button
+      id="sound"
+      class="on"
+      aria-pressed="true"
+      title="City audio"
+      aria-label="City audio"
+    >
+      <svg viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3Z" />
+        <path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+      </svg>
+    </button>
+    <button id="full" title="Fullscreen" aria-label="Fullscreen">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+      </svg>
+    </button>
+  </nav>
+  <section id="blockMap" hidden aria-label="Block map">
+    <div class="mapTitle">
+      BLOCK <strong></strong><span class="north"></span>
+      <span class="you">▲ YOU</span>
+    </div>
+    <div class="streets">
+      <svg class="location" viewBox="0 0 24 24">
+        <path d="M12 2 21 22 12 18 3 22Z" />
+      </svg>
+    </div>
+  </section>
+  <button id="service" hidden><kbd>E</kbd><span></span></button>
+  <div id="reticle"></div>
+  <svg id="note" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M10 7 29 3V23a5 4 0 1 1-3-4V11L13 14V26a5 4 0 1 1-3-4Z" />
+  </svg>
+  <footer>
+    <kbd>W A S D</kbd> Move　<kbd>Shift</kbd> Sprint　<kbd>Click</kbd> Look
+    around　<kbd>Tab</kbd> Map　<kbd>Esc</kbd> Release mouse
+  </footer>
+  <div id="stick"><i></i></div>
+  <div id="aim">Swipe to look</div>
+  <div id="actions">
+    <button id="reset" aria-label="Return to start">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6" />
+      </svg>
+    </button>
+    <button id="run" aria-label="Toggle sprint" aria-pressed="false">
+      <svg viewBox="0 0 24 24">
+        <circle cx="15" cy="4" r="2" />
+        <path d="m4 11 4-4 5 1 3 4h5m-8-4-3 6 5 2 1 6M3 19h4l3-5" />
+      </svg>
+    </button>
+  </div>
+  <script src="menu.js"></script>
+</html>

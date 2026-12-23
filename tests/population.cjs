@@ -1,0 +1,484 @@
+const { build } = require("esbuild");
+const assert = require("node:assert/strict");
+
+// Exercise every route independently of GPU speed.
+module.exports = async function checkPopulation(browser) {
+  const page = await browser.newPage();
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `
+    import * as T from 'three'
+    import {servicePrompt,productName} from './src/services.js'
+    import {machines} from './src/retail.js'
+    import {cast,roster,strideFrame,spriteMaps} from './src/cast.js'
+    import {population} from './src/life.js'
+    import {district,walls} from './src/district.js'
+    import {shops} from './src/shops.js'
+    import {MAX_LITTER,feline,bottlePocket,perchChoice} from './src/streetLife.js'
+    import {deck,greetingDeck,caption,dialogueReady} from "./src/dialogue.js"
+    window.check=async ()=>{
+     await Promise.all([...spriteMaps.values()].map(map=>new Promise((resolve,reject)=>{
+       if(map.image)return resolve()
+       const timer=setInterval(()=>{if(map.image){clearInterval(timer);resolve()}},10)
+       setTimeout(()=>reject(Error("Sheet load timeout")),5000)
+     })))
+     const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+     camera.position.set(0,1.58,10.75)
+     district(scene,new T.MeshBasicMaterial())
+     if(shops.length!==72||new Set(shops.map(s=>s.jp)).size!==72)throw Error('shop count')
+     for(const s of shops)for(let d=-.95;d<1.21;d+=.05){
+      const {x,z}=s.entry.clone().addScaledVector(s.normal,d)
+      if(walls.some(([l,r,b,t])=>x>l&&x<r&&z>b&&z<t))throw Error(s.name+' blocked at '+d)
+     }
+     if(shops.filter(s=>s.mirror).map(s=>s.kind).sort().join(",")!=="barber,cloth,ink,nails")throw Error("Missing mirror")
+     const drops=[]
+     const pocket=bottlePocket(p=>drops.push(p.clone()))
+     for(let i=0;i<11;i++){pocket.collect();pocket.update(camera,1)}
+     pocket.update(camera,25)
+     if(drops.length) throw Error("Oldest bottle still in pocket")
+     camera.rotation.x=-Math.PI/2
+     camera.updateMatrixWorld()
+     pocket.update(camera,1)
+     if(drops.length)throw Error("Visible bottle drop")
+     camera.rotation.x=0
+     for(let i=0;i<12;i++)pocket.update(camera,1)
+     if(drops.length!==10||drops.some(p=>p.z<=camera.position.z||p.y>.05))throw Error("Pocket overflow or wrong drop position")
+     const draw=deck(64)
+     let prev=[]
+     for(let i=0;i<20;i++){
+      const batch=Array.from({length:64},()=>draw())
+      if(new Set(batch).size!==64||prev.at(-1)===batch[0]||prev.join()===batch.join())throw Error("Dialogue shuffle")
+      prev=batch
+     }
+     const animate=population(scene,{time:{value:0}},"")
+     if(scene.children.filter(o=>o.userData.owner!==undefined).length!==shops.filter(s=>!s.mic&&!s.cabinets).length)throw Error('owner count')
+     const loads=scene.children.map(p=>p.material?.uniforms?.sheet?.value).filter(Boolean)
+     for(let k=0;loads.some(m=>!m.image)&&k<250;k++)await new Promise(resolve=>setTimeout(resolve,20))
+     await dialogueReady
+     for(const id of [16,18,19,32,35,40,41,46,30,39,43,45]){
+       const [tex,uv,ratio]=strideFrame(id,0,0,0,false)
+       if(tex.image.height*uv[3]<800||!(ratio>.2&&ratio<.7)||strideFrame(id,0,0,0,true)[0]!==roster[id].map)throw Error('Portrait '+id)
+     }
+     {
+       const room=new T.Scene(), cam=new T.PerspectiveCamera(65,1,.05,20)
+       const sprite=new T.Object3D(), speak=caption(room), bubble=room.children[0]
+       const wall=new T.Box3(new T.Vector3(-1,-2,-2),new T.Vector3(1,2,-1.9))
+       room.userData.signBlockers=[wall]
+       sprite.position.set(0,0,-4)
+       const check=expected=>{
+         speak({sprite},192,0,cam,false,false,true)
+         if(bubble.visible!==expected||bubble.material.depthTest)throw Error('Service caption visibility')
+       }
+       check(false)
+       wall.max.y=.1
+       check(true)
+       wall.max.y=2
+       check(false)
+       sprite.position.z=-1
+       check(true)
+       sprite.position.z=1
+       check(false)
+       sprite.position.z=-1
+       sprite.visible=false
+       check(false)
+     }
+     const people=cast.map(({name})=>scene.getObjectByName(name))
+     const loadsByCustomer=new Map()
+     const strolling=new Set()
+     let collected=0,postal=0
+     const laundry=shops.filter(s=>s.laundry)
+     if(laundry.length!==2||laundry.some(s=>s.slots||s.front))throw Error("Laundry selling goods")
+     let ordered,transfers=0,checkParcel=true
+     const destinations=new Set()
+     for(const shop of shops.filter(s=>s.sendParcel)){
+       const send=shop.sendParcel
+       shop.sendParcel=(from,to)=>{
+         if(checkParcel&&(from!==people[5]||ordered!==shop))throw Error("Wrong parcel")
+         destinations.add(to.userData.owner===undefined?"resident":"owner")
+         transfers++
+         ordered=null
+         return send(from,to)
+       }
+     }
+     const seen=new Set();let swaps=0;const distances=new Float32Array(people.length)
+
+     const staff=scene.children.filter(o=>o.userData.owner!==undefined)
+     if(new Set(staff.map(o=>o.userData.design)).size!==staff.length)throw Error("Duplicate owner")
+     if(shops.filter(s=>s.dish>=0||s.kind==="cafe").length!==43)throw Error("Menu mix")
+     if(new Set(shops.map(s=>s.slot)).size!==72)throw Error("Duplicate slot")
+     let sales=0,peakLine=0;const lines=new Set()
+     const food=new Map(staff.filter(p=>shops[p.userData.owner].kind==="cafe").map(p=>[p,new Set()]))
+     const activities=new Map(people.map(p=>[p,new Set()]))
+     for(let tick=0;tick<=7800;tick++){
+      const before=people.map(p=>p.position.clone())
+      const names=people.map(p=>p.name)
+      animate(camera,tick*.1)
+      if(new Set(people.map(p=>p.name)).size!==42)throw Error("Duplicate resident")
+      people.forEach((p,i)=>{
+       seen.add(p.name)
+       if(names[i]!==p.name){
+        if(p.userData.action!=="arriving"||before[i].distanceTo(p.position)<65)throw Error("Bad gate transition")
+        swaps++
+       }
+      })
+      for(const s of shops)if(s.format==="takeout"&&s.queue?.length>=3){
+        const waiting=s.queue.filter(v=>v.nodes.length&&Math.hypot(v.a.x-v.nodes[0][0],v.a.z-v.nodes[0][1])<.12).length
+        peakLine=Math.max(peakLine,waiting)
+        if(waiting>=3)lines.add(s.id)
+      }
+      for(const shop of shops.filter(s=>s.dropPoint)){
+        const job=shop.exchange
+        const owner=staff.find(o=>o.userData.owner===shop.id)
+          const away=Math.hypot(owner.position.x-shop.host.x,owner.position.z-shop.host.z)
+          if(job&&away>.03)throw Error("Exchange away from service desk")
+          if(!job&&away>.32)strolling.add(shop)
+        if(shop.parcels){if(shop.slots||shop.front||owner.userData.action!==(job?(job.collect?"returnParcel":"acceptParcel"):"idle"))throw Error("Wrong postal service")}else if(owner.userData.action!==(job?(job.collect?"returnLaundry":"acceptLaundry"):"idle"))throw Error("Laundry owner pose")
+        if(!job||job.elapsed>.11)continue
+        if(job.collect){
+          const load=loadsByCustomer.get(job.customer)
+          if(load?.shop!==shop||tick-load.tick<450)throw Error("Wrong laundry pickup")
+          if(shop.parcels)postal++;else collected++
+          loadsByCustomer.delete(job.customer)
+        }else loadsByCustomer.set(job.customer,{shop,tick})
+      }
+      if(people[5].userData.action==="pickup"&&!ordered)ordered=shops.find(s=>s.slots?.some(slot=>slot.flight?.buyer===people[5]))
+      for(const [owner,states] of food)states.add(owner.userData.action)
+      people.forEach((p,i)=>{
+       if(i===0&&shops.some(s=>s.refill>1))sales++
+       if(tick)distances[i]+=p.position.distanceTo(before[i].setY(p.position.y))
+       const rect=p.material.uniforms.rect.value
+       if(!(Math.abs(rect.z)>0&&rect.w>0&&rect.y>=0&&rect.y+rect.w<=1.001&&rect.x+rect.z>=-.001&&rect.x+rect.z<=1.001)) throw Error(p.name+' invalid frame '+rect.toArray()+' '+tick)
+       const {x,z}=p.position
+       if(i===21&&p.userData.action==="street"){
+         const road=Math.min(Math.abs(x%32),32-Math.abs(x%32),Math.abs(Math.abs(z%32)-16))<=3.15
+         const feet=p.position.y-p.scale.y/2
+         if(Math.abs(feet-(road?0:.09))>.02)throw Error("Mist hovering")
+       }
+       activities.get(p).add(p.userData.action)
+       if(feline(i)){
+        if(Math.abs(x)>34||Math.abs(z)>50)throw Error("Cat outside district")
+        const perch=shops.find(s=>s.perch&&Math.hypot(x-s.perch.x,z-s.perch.z)<.01)?.perch
+        if(perch&&["sit","sleep"].includes(p.userData.action)&&Math.abs(p.position.y-p.scale.y/2-perch.y)>.01)throw Error("Cat not on countertop")
+        return
+       }
+       const inShop=shops.some(s=>{
+        const dx=x-s.entry.x,dz=z-s.entry.z
+        const u=dx*s.normal.z-dz*s.normal.x,d=-dx*s.normal.x-dz*s.normal.z
+        const seat=Math.abs(Math.abs(u)-1.94)
+        if(s.kind==="cafe"&&Math.abs(u)<3.4&&d>.62&&d<1.36&&seat>.601&&seat<1.23&&["entering","leaving"].includes(p.userData.action))throw Error("Seat collision "+p.name)
+        if(["browse","play","watch","listen","leaving"].includes(p.userData.action)&&s.format==="shop"&&Math.abs(u)<(s.cabinets?3.3:2)&&d<1.3&&d>-.1)return true
+        if(p.userData.action==="leaving"&&s.format==="takeout"&&Math.abs(u)<1&&d>-.1&&d<1)return true
+        return Math.abs(u)<(s.kind==="cafe"?3.4:s.format==="bar"?1.22:.61)&&d>-.1&&d<(s.kind==="cafe"?2.2:.94)
+       })
+       if(inShop)return
+       if(Math.abs(x)>34.65||Math.abs(z)>50.65||[16,-16].some(cx=>[-32,0,32].some(cz=>Math.abs(cx-x)<11&&Math.abs(cz-z)<11)))throw Error(p.name+' left the street at '+x+','+z+' while '+p.userData.action)
+      })
+     }
+     for(const action of ["approach","queue","shopping","pickup","delivery","handoff"])if(!activities.get(people[5]).has(action))throw Error("Courier missed "+action)
+     checkParcel=false
+     if(!postal)throw Error("No parcel collected")
+     if(!collected)throw Error("No laundry collected")
+     if(shops.some(s=>s.dropPoint&&!strolling.has(s)))throw Error("Stationary clerk")
+     if(!transfers||destinations.size!==2)throw Error("Missing recipient type")
+     const counts={}
+     for(const acts of activities.values())for(const act of acts)counts[act]=(counts[act]||0)+1
+     if(seen.size!==roster.length)throw Error("Missing arrivals "+seen.size);console.log(JSON.stringify(counts),{swaps,peakLine,venues:lines.size})
+     if(!counts.play||shops.some(s=>s.cabinets&&(s.queue?.length||staff.some(p=>p.userData.owner===s.id))))throw Error("Arcade activity")
+     if(!lines.size)throw Error("No physical takeout line")
+     if(!counts.steal||!counts.flee)throw Error("No cat raids")
+     if(shops.some(s=>(s.sales||0)!==(s.restocked||0)+(s.pending?.length||0)))throw Error("Stock mismatch")
+     for(const [owner,states] of food)for(const state of ['cook','deliver','serve'])if(!states.has(state))throw Error(owner.name+' missed '+state)
+     if(!sales||![...activities.values()].some(a=>a.has("chat")))throw Error("Missing street activity")
+     if([...activities.values()].filter(a=>a.has('shopping')).length<24)throw Error("Too few store visits")
+     for(const [p,states] of activities){
+      const i=people.indexOf(p)
+      if(i<32&&states.has("departing")&&!states.has("entering")){if(!states.has("street"))throw Error("Missing pedestrian route");continue}
+      if(i>=39){if(!states.has("street")||!states.has("shopping"))throw Error("Inactive pedestrian");continue}
+      if(feline(i)||i>=32){
+       for(const stage of feline(i)?['sleep','jump','land','sit']:['buy','carry','throw'])if(!states.has(stage))throw Error(p.name+' missed '+stage)
+       continue
+      }
+      if(p===people[4]||[5,6,7].some(i=>people[i]===p))continue
+      for(const stage of ['entering','talk','listen','leaving','street'])if(!states.has(stage))throw Error(p.name+' missed '+stage+' states '+[...states])
+     }
+     if([...activities.values()].filter(a=>a.has('eat')).length<20)throw Error('Too few meals')
+     if(scene.children.filter(p=>p.name==='Litter').length!==MAX_LITTER)throw Error('litter pool')
+     document.body.innerHTML='<button id="service"><span></span></button><svg id="note"></svg>'
+     const prompt=servicePrompt(camera,scene)
+     const button=document.getElementById("service")
+     for(const shop of shops.filter(s=>s.slots?.length)){
+       const name=productName(shop.product)
+       if(!name||/bar$|market|shop|pharmacy/i.test(name))throw Error("Invalid item label "+shop.name)
+     }
+     if(productName(shops[52].product)!=="warm sake")throw Error("Incorrect sake hint")
+     const atelier=shops.find(s=>s.fitting)
+     camera.position.copy(atelier.fitting.point).addScaledVector(atelier.normal,1.55)
+     camera.position.y=1.55
+     camera.lookAt(atelier.fitting.point)
+     const looks=new Set()
+     for(let j=0;j<4;j++){
+       prompt(performance.now())
+       if(button.textContent!=="Change outfit")throw Error("No dress form action")
+       button.click()
+       looks.add(atelier.fitting.look)
+     }
+     if(looks.size!==4)throw Error("Missing outfits")
+     const studio=scene.userData.signs.filter(s=>s.shop.kind==="dance")
+     if(studio.length!==(studio[0].shop.mount==="facade"?2:3))throw Error("Missing studio sign faces")
+     if(!shops.some(s=>s.mount==="facade")||!shops.some(s=>s.mount!=="facade"))throw Error("Missing sign variety")
+     for(const shop of shops){
+       const faces=scene.userData.signs.filter(s=>s.shop===shop&&s.center.y>3)
+       if(shop.mount==="facade"?faces.length!==1||faces[0].normal.dot(shop.normal)<.99:faces.length!==2||faces[0].normal.dot(faces[1].normal)>-.99||Math.abs(faces[0].normal.dot(shop.normal))>.001)throw Error("Wrong sign faces "+shop.name)
+     }
+     for(const s of studio){
+       camera.position.copy(s.center).addScaledVector(s.normal,1)
+       camera.lookAt(s.center)
+       prompt(performance.now())
+       if(button.hidden||!button.disabled||button.textContent!=="Dance Studio")throw Error("Missing studio label")
+     }
+     for(const format of ["bar","counter","cafe"]){
+       const chair=scene.userData.seats.find(s=>s.available()&&(format==="cafe"?s.group.table:s.group.shop.format===format))
+       if(!chair){
+         const matching=scene.userData.seats.filter(s=>format==="cafe"?s.group.table:s.group.shop.format===format)
+         if(!matching.length||matching.some(s=>!s.group.guests.some(v=>v.dir===s.dir)))throw Error("Invalid seat reservations")
+         continue
+       }
+       camera.position.copy(chair.point).addScaledVector(chair.group.shop.normal,.85)
+       camera.position.y=1.58
+       const origin=camera.position.clone()
+       camera.lookAt(chair.point)
+       prompt(performance.now())
+       button.click()
+       if(prompt.getSeat()!==chair||chair.available()||camera.position.y>=1.58)throw Error("Failed to sit "+format)
+       camera.rotation.set(1.5,0,0)
+       button.click()
+       if(prompt.getSeat()||!chair.available()||!camera.position.equals(origin))throw Error("Failed to stand")
+     }
+     function aim(shop,target){
+       camera.position.copy(shop.entry).addScaledVector(shop.normal,.48);camera.position.y=1.52
+       camera.lookAt(target);camera.updateMatrixWorld()
+       animate(camera,780.1)
+       prompt(performance.now())
+     }
+     const store=shops.find(s=>s.slots&&s.ware>=0&&!s.refill&&!s.queue?.length)
+     const [left,right]=store.slots
+     const target=right.origin.clone();target.y+=.13
+     aim(store,target)
+     if(button.hidden||!button.textContent.startsWith("Take "))throw Error("Ready item missing: "+button.textContent)
+     const before=store.sales||0
+     window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyE"}))
+     button.click()
+     if(store.sales!==before+1||right.flight?.buyer!==camera||left.empty)throw Error("Purchase not atomic")
+     target.copy(left.origin);target.y+=.13;aim(store,target);button.click()
+     if(!left.empty||store.pending[0]!==right||store.pending[1]!==left)throw Error("Wrong refill order")
+     const machine=machines.find(m=>!m.busy)
+     camera.position.copy(machine.stop);camera.position.y=1.4;camera.lookAt(machine.button);camera.updateMatrixWorld()
+     prompt(performance.now());button.click()
+     if(!machine.player)throw Error("Vending failed")
+     for(let step=2;step<=40;step++){
+       animate(camera,780+step*.1)
+       if(step===12){
+        prompt(performance.now());if(button.querySelector("span").textContent!=="Not ready")throw Error("Wrong vending hint");button.click();if(!machine.buzz)throw Error("No cooldown feedback")
+        if(machine.player || !machine.cooldown)throw Error("Cooldown bypassed")
+       }
+     }
+     if(machine.cooldown)throw Error("Cooldown stuck")
+     if(left.flight||right.flight||right.empty||!left.empty||machine.player)throw Error("Transfer not cleared")
+     for(let step=41;step<=78;step++)animate(camera,780+step*.1)
+     if(left.empty||store.refill)throw Error("Second slot not restocked")
+     const targetSeat=scene.userData.seats.find(s=>s.group.table && !s.group.guests.length)
+     if(!targetSeat)throw Error("No empty table for companion test")
+     if(targetSeat){
+       const g=targetSeat.group
+       camera.position.copy(targetSeat.point).addScaledVector(g.shop.normal,.85)
+       camera.position.y=1.58
+       camera.lookAt(targetSeat.point)
+       button.click()
+       if(g.player!==targetSeat)throw Error("Player table not reserved")
+       const meal=g.shop.playerMeal
+       if(meal?.state!=="waiting")throw Error("Missing player order")
+       let ate=false,joined=false,leftAt=0,talked=false
+       for(let tick=1;tick<3000;tick++){
+         animate(camera,787.8+tick*.1)
+         if(meal.state==="ready"){
+           if(ate||g.shop.task?.group!==g||g.shop.task.elapsed<5.9)throw Error("Incorrect table service")
+           camera.lookAt(meal.origin)
+           prompt(performance.now())
+           if(!button.textContent.startsWith("Eat "))throw Error("Missing eat action")
+           button.click()
+           if(meal.flight?.buyer!==camera)throw Error("No meal transfer")
+           ate=true
+         }
+         if(g.guests.length>1||g.guests[0]?.dir===targetSeat.dir)throw Error("Double booking")
+         if(!joined && g.guests.length){
+           if(tick%50)throw Error("Unexpected invite timing")
+           joined=true
+         }
+         if(g.guests[0]?.pose===2){
+           if(g.lastLine===0 ? !(g.remark>=400&&g.remark<432) : g.remark>=400)throw Error("Wrong cafe opener")
+           talked=true
+         }
+         if(joined&&!g.guests.length&&!leftAt)leftAt=tick
+         if(leftAt && tick-leftAt<250 && g.guests.length)throw Error("No quiet period")
+         if(leftAt && tick-leftAt>=250)break
+       }
+       if(!ate||meal.state!=="eaten"||g.shop.playerMeal!==meal)throw Error("Player meal was replaced")
+       if(!talked||!leftAt)throw Error("Companion did not complete visit")
+       prompt.stand()
+       if(g.shop.playerMeal)throw Error("Stale order")
+       camera.lookAt(targetSeat.point)
+       button.click()
+       if(g.shop.playerMeal?.state!=="waiting")throw Error("Missing repeat visit order")
+       prompt.stand()
+     }
+     let now=1100
+     for(const format of ["bar","cafe"]){
+       const neighbor=()=>scene.userData.seats.find(s=>s.group.shop.format===format && s.available() && s.group.guests.some(v=>v.stage==="meal"&&v.dir!==s.dir))
+       for(let i=0;i<2500&&!neighbor();i++)animate(camera,now+=.1)
+       const seat=neighbor()
+       if(!seat)throw Error("No neighbor "+format)
+       const g=seat.group
+       camera.position.copy(seat.point).addScaledVector(g.shop.normal,1.25)
+       camera.position.y=1.58
+       camera.lookAt(seat.point)
+       button.click()
+       if(prompt.getSeat()!==seat||g.clock!==0||g.guests.length!==1)throw Error("Could not join neighbor "+format)
+       for(let i=0;i<24;i++)animate(camera,now+=.1)
+       if(g.guests[0]?.pose!==2)throw Error("Missing neighbor reply "+format)
+       if(g.remark>=400)throw Error("Seated neighbor asked to join")
+       prompt.stand()
+     }
+     for(const shop of shops.filter(s=>["barber","nails","ink"].includes(s.kind))){
+       const owner=staff.find(p=>p.userData.owner===shop.id)
+       const step=(near,seconds)=>{
+         camera.position.copy(shop.host).addScaledVector(shop.normal,near?2:12)
+         animate(camera,now+=seconds)
+         return owner.userData.client
+       }
+       const initial=step(true,1)
+       step(false,1)
+       if(step(false,14.9)!==initial||step(true,.05)!==initial)throw Error("Early swap")
+       step(false,1)
+       const next=step(false,15.1)
+       if(next===initial||step(false,90)!==next||step(true,1)!==next)throw Error("Salon swap")
+       step(false,1)
+       if(step(false,16)===next)throw Error("Salon not rearmed")
+     }
+     const walker=people.find((o,i)=>i<32&&!(i>=4&&i<=7)&&o.userData.action==="street")
+     const origin=walker.position.clone()
+     camera.position.copy(origin)
+     camera.position.y=1.58
+     camera.position.z+=1.55
+     camera.lookAt(origin.clone().setY(origin.y+.27*walker.scale.y))
+     button.click()
+     camera.rotation.y+=.4
+     for(let i=0;i<49;i++)animate(camera,now+=.1)
+     if(walker.userData.action!=="conversation"||Math.hypot(walker.position.x-origin.x,walker.position.z-origin.z)>.001)throw Error("Walker did not wait")
+     for(let i=0;i<3;i++)animate(camera,now+=.1)
+     if(walker.userData.conversation)throw Error("Conversation timeout")
+     camera.lookAt(walker.position.clone().setY(walker.position.y+.27*walker.scale.y))
+     button.click()
+     if(!walker.userData.conversation)throw Error("Walker did not respond again")
+     camera.position.x+=.1
+     animate(camera,now+=.1)
+     if(walker.userData.conversation)throw Error("Movement did not release walker")
+     const bar=shops[7],bartender=staff.find(o=>o.userData.owner===bar.id)
+     camera.position.copy(bar.entry)
+     bar.customer=false
+     for(let i=0;i<40;i++)animate(camera,now+=.1)
+     const height=bartender.scale.y
+     bar.customer=true
+     for(let i=0;i<12;i++){
+       animate(camera,now+=.1)
+       if(bartender.scale.y!==height)throw Error("Bartender changed size")
+     }
+     bar.customer=false
+     const sleeper=scene.children.find(p=>p.userData.sleeper===0)
+     camera.position.copy(sleeper.position)
+     camera.position.z+=1.4
+     camera.position.y=1.58
+     camera.lookAt(sleeper.position)
+     sleeper.visible=true
+     button.click()
+     if(!sleeper.userData.nextReply)throw Error("Missing sleeper interaction")
+     const rests=[.1,.2,.45,.1,.8].map(perchChoice)
+     if(rests.map(r=>r.sleep?"nap":r.seconds?"sit":"go").join()!=="nap,nap,sit,nap,go" || rests.map(r=>r.seconds).join()!=="12,12,6,12,0")throw Error("Invalid perch choices")
+     const cat=people[4]
+     cat.visible=true
+     camera.position.copy(cat.position)
+     camera.position.z+=1
+     camera.lookAt(cat.position)
+     const originalRandom=Math.random
+     try {
+       for(const [action,roll,purr] of [["sleep",.9,true],["sit",.49,true],["sit",.5,false]]){
+         Math.random=()=>roll
+         Object.assign(cat.userData,{action,nextReply:0,purrUntil:0})
+         prompt(performance.now())
+         button.click()
+         if(!!cat.userData.purrUntil!==purr||!cat.userData.nextReply)throw Error("Unexpected cat response "+action)
+       }
+     } finally {Math.random=originalRandom}
+     for(const role of [0,5,8,9,12,15,16]){
+       const draw=greetingDeck(role),n=role===16?16:role===8?8:role===9?40:232
+       const set=Array.from({length:n},draw)
+       if(new Set(set).size!==n||draw()===set.at(-1)||Math.max(...set)>399)throw Error("Greeting deck")
+     }
+     const tailor=staff.find(o=>o.userData.owner===atelier.id)
+     const views=new Set(), heights=new Set()
+     for(let i=0;i<8;i++){
+       const offset=atelier.normal.clone().applyAxisAngle(new T.Vector3(0,1,0),i*Math.PI/4)
+       camera.position.copy(atelier.host).addScaledVector(offset,1.5)
+       camera.position.y=1.55
+       animate(camera,now)
+       const {sheet,rect}=tailor.material.uniforms
+       if(!sheet.value.image||tailor.userData.octant!==i)throw Error("Tailor view "+i)
+       views.add(sheet.value.uuid+":"+rect.value.toArray())
+       heights.add(tailor.scale.y)
+     }
+     if(views.size!==8||Math.max(...heights)-Math.min(...heights)>.08)throw Error('Tailor rotation or scale')
+     const regular=staff.filter(o=>{const s=shops[o.userData.owner];return !s.chair&&!s.station})
+     if(regular.length!==65)throw Error("Missing shopkeeper angles "+regular.length)
+     for(const actor of regular){
+       const shop=shops[actor.userData.owner],n=shop.normal
+       shop.task=null
+       shop.refill=0
+       shop.customer=true
+       for(const [view,side,depth] of [["front",0,2],["back",0,-2],["side",-2,0],["side",2,0]]){
+         camera.position.copy(actor.position)
+         camera.position.x+=n.z*side+n.x*depth
+         camera.position.z+=-n.x*side+n.z*depth
+         animate(camera,now)
+         if(actor.userData.view!==view||!actor.visible||!(actor.scale.y>.85&&actor.scale.y<2.4)||!(actor.scale.x>.14&&actor.scale.x<3.4))throw Error(actor.name+" "+view+" got "+actor.userData.view+" "+actor.scale.toArray())
+       }
+     }
+     return [new Set(cast.map(p=>p.name)).size,Math.min(...distances)]
+    }
+  `,
+      resolveDir: process.cwd(),
+    },
+    loader: { ".mp3": "dataurl" },
+    bundle: true,
+    write: false,
+    minify: true,
+    plugins: [(await import("../textures.mjs")).textures],
+  });
+  const fixture = require("./fixture.cjs")(outputFiles[0]);
+  try {
+    page.on("console", (m) => console.log(m.text()));
+    for (const seed of ["kasumi", "afterdark", "classic"]) {
+      await page.goto(fixture.url);
+      await page.evaluate((seed) => (location.hash = "seed=" + seed), seed);
+      await page.addScriptTag(fixture.script);
+      const [count, min] = await page.evaluate(() => window.check());
+      assert.equal(count, 42);
+      assert.ok(min > 50);
+      console.log(
+        count + " residents checked over 780 simulated seconds",
+        seed,
+      );
+    }
+  } finally {
+    fixture.close();
+    await page.close();
+  }
+};

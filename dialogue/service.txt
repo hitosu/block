@@ -1,0 +1,31 @@
+Picking up an order.|Courier here!|Ready for pickup?|Is that one for me?
+Dispatch sent me.|One pickup, please.|Express run tonight.|I'm here for the order.
+That's my next stop.|Pickup code verified.|Route locked in.|Got room for one more.
+Delivery for you!|Here's your order.|Right on time!|Special delivery!
+Package incoming.|Straight to your door.|One express delivery!|This one's for you.
+Order arriving!|Found you at last!|Catch!|Signed and delivered.
+I'll weigh this for you.|Let me stamp that.|I'll scan the label.|I'll log it now.
+I'll keep it safe.|One receipt for you.|Leave it with me.|Got the address.
+Here's your parcel.|Sign here, please.|It came this morning.|Just in from the depot.
+One box for you.|Found it on shelf six.|Mind the tape.|That's the last box.
+Cold wash, right?|I'll check the pockets.|I'll sort these.|Any stains?
+I'll wash these now.|Keep your ticket.|Same wash as usual?|I'll take that bag.
+All clean!|Fresh from the dryer.|Here are your things.|I folded everything.
+Still warm!|Got that stain out.|Good as new.|Even the socks match.
+Enjoy!|Here you go.|Fresh batch!|Thanks for stopping by.
+That one's yours.|Thanks, take care!|Come back soon!|See you tomorrow!
+All yours!|Thanks for waiting.|There you go!|Have a good night.
+Nice choice.|It's yours.|Thanks for coming in.|Last one in that color.
+I'll wrap it for you.|Here's your receipt.|Keep the box.|Good pick.
+Thanks!|Just what I needed.|Perfect, thank you.|See you next time.
+Much appreciated.|That's mine, thanks.|Cheers!|Thanks, stay dry.
+Thank you!|Lovely, thanks.|Just in time.|See you around.
+Got it, thanks!|Thanks for finding me.|That was fast!|Right on time.
+Thanks, little guy.|You found me!|Safe flight back.|Thanks for the drop.
+Ha! That's my landlord!|One more!|Okay, that got me.|Best set tonight!
+I needed that laugh.|You're killing it!|My ribs hurt!|That's so true!
+I nearly spit my tea!|Give them a bigger stage!|Encore!|I'm stealing that one.
+Boo!|Get off the stage!|What a hack.|Give the mic to the cat.
+Was that the joke?|You owe me two minutes.|My toaster's funnier.|Unplug the mic.
+You suck!|Bring back the silence.|Don't quit your day job.|Tough night for comedy.
+Oops! You weren't meant to see that.|Oh dear. That's classified.|That was a moon. Understood?|Forget you saw those plans.

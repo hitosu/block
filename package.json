@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "three": "^0.160.1"
+  },
+  "scripts": {
+    "sprites": "node scripts/audit.mjs",
+    "dialogue": "node scripts/dialogue.cjs",
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node tests/walk.cjs",
+    "format": "prettier --write src tests scripts build.mjs textures.mjs",
+    "pretest": "npm run build"
+  },
+  "name": "block",
+  "version": "0.1.0",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6"
+  }
+}
