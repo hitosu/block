@@ -84,14 +84,18 @@ export function productName(index) {
     ][index - 64];
   return index >= 16 ? dishes[index - 16] : wares[index];
 }
-export function servicePrompt(camera, scene, turn = () => {}) {
+export function servicePrompt(
+  camera,
+  scene,
+  turn = () => {},
+  travel = () => {},
+) {
   const seats = scene.userData.seats;
   let seat, previous;
   function stand() {
     if (!seat) return;
     camera.position.copy(previous);
-    if (seat.group.table) seat.group.shop.playerMeal = null;
-    seat.group.player = null;
+    seat.leave();
     seat = null;
   }
   function sit(target) {
@@ -179,12 +183,7 @@ export function servicePrompt(camera, scene, turn = () => {}) {
         };
       }
     } else if (target?.gate) {
-      const { code, door } = target.gate;
-      const mute = document.querySelector("#sound")?.classList.contains("on")
-        ? 0
-        : 1;
-      location.hash = "seed=" + code + "&door=" + door + "&mute=" + mute;
-      location.reload();
+      travel(target.gate);
     } else if (target?.game)
       soundEvent(target.game.point, "arcade", target.game.game);
     else target?.m?.vend();
@@ -508,9 +507,10 @@ export function servicePrompt(camera, scene, turn = () => {}) {
     }
   }
   button.onclick = () => begin();
-  window.addEventListener("keydown", (event) => {
+  const onKey = (event) => {
     if (event.code === "KeyE" && !event.repeat) begin();
-  });
+  };
+  window.addEventListener("keydown", onKey);
   function update(now) {
     if (reply && now < reply.end && reply.actor.visible)
       say({ sprite: reply.actor }, reply.row, reply.line, camera, false, true);
@@ -530,6 +530,11 @@ export function servicePrompt(camera, scene, turn = () => {}) {
     vend: () => trigger(focus()),
     tap: (x, y) => begin({ x, y }),
     stand,
+    dispose() {
+      window.removeEventListener("keydown", onKey);
+      button.onclick = null;
+      button.hidden = true;
+    },
     getSeat: () => seat,
   });
 }

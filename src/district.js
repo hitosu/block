@@ -1,6 +1,7 @@
 import { doorLink } from "./doors.js";
 import { tenants, seed } from "./routes.js";
-import { retail } from "./retail.js";
+import { props } from "./props.js";
+import { retail, machines, stock } from "./retail.js";
 import { shops, signSize } from "./shops.js";
 import { diningRoom } from "./interior.js";
 import { forms } from "./forms.js";
@@ -18,6 +19,17 @@ const iron = 0x192030,
   pink = 0xff684b;
 const rgb = (c) => new T.Color(c).convertLinearToSRGB();
 export function district(scene, material) {
+  for (const list of [
+    gates,
+    restingPlaces,
+    walls,
+    lights,
+    vents,
+    machines,
+    stock,
+    props,
+  ])
+    list.length = 0;
   const signs = (scene.userData.signs = []);
   const blockers = (scene.userData.signBlockers = []);
   const shapes = forms(),

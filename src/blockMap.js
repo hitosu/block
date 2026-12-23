@@ -6,16 +6,34 @@ export function blockMap(camera) {
   const toggle = document.querySelector("#mapButton");
   const grid = panel.querySelector(".streets");
   const arrow = panel.querySelector(".location");
-  panel.querySelector("strong").textContent = seed;
+  const search = panel.querySelector(".mapSearch");
+  const count = panel.querySelector(".matchCount");
   let wide;
   // On a wide screen north points right. Rotate the streets, never the type.
   function project(x, z) {
     return wide ? [-z, x] : [x, z];
   }
   const labels = new Map();
+  let query = null;
+  function filter(value) {
+    query = value;
+    panel.classList.toggle("searching", value !== null);
+    search.textContent = value || "Find a shop";
+    const term = value?.toLowerCase() || "";
+    let matches = 0;
+    for (const [shop, label] of labels) {
+      const match = shop.name.toLowerCase().includes(term);
+      label.classList.toggle("dimmed", !match);
+      if (match) matches++;
+    }
+    count.textContent = matches + "/" + labels.size;
+    if (value) search.scrollLeft = search.scrollWidth;
+  }
   let nearest;
   function layout() {
     wide = getComputedStyle(panel).getPropertyValue("--cols").trim() === "3";
+    panel.querySelector("strong").textContent = seed;
+    labels.clear();
     nearest = null;
     grid.querySelectorAll(".building").forEach((node) => node.remove());
     const groups = new Map();
@@ -59,6 +77,7 @@ export function blockMap(camera) {
       groups.get(key).append(label);
     }
     panel.querySelector(".north").textContent = wide ? "N →" : "↑ N";
+    filter(query);
     locate();
   }
   function locate() {
@@ -92,6 +111,11 @@ export function blockMap(camera) {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) layout();
+    else {
+      labels.clear();
+      nearest = null;
+      filter(null);
+    }
   }
   new ResizeObserver(() => {
     if (!panel.hidden) layout();
@@ -102,6 +126,10 @@ export function blockMap(camera) {
     get open() {
       return !panel.hidden;
     },
+    get query() {
+      return query;
+    },
+    filter,
     show,
     locate,
   };

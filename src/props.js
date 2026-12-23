@@ -40,7 +40,7 @@ function drawPart(ctx, [type, x, y, z, w, h, d, color, lit, tilt], cos, sin) {
     h = d;
     type = "globe";
   }
-  if (["globe", "rod", "drum", "pendant", "lantern", "stripe"].includes(type))
+  if (["globe", "rod", "drum", "pendant", "stripe"].includes(type))
     width = w;
   ctx.save();
   ctx.translate(x * cos + z * sin, -y);
@@ -59,7 +59,7 @@ function drawPart(ctx, [type, x, y, z, w, h, d, color, lit, tilt], cos, sin) {
   ctx.strokeStyle = "#171422";
   ctx.lineWidth = 0.009;
   ctx.beginPath();
-  if (type === "ring" || type === "globe" || type === "lantern") {
+  if (type === "ring" || type === "globe") {
     ctx.ellipse(0, 0, width / 2, h / 2, 0, 0, Math.PI * 2);
     if (type === "ring") {
       ctx.strokeStyle = ink;
@@ -92,13 +92,6 @@ function drawPart(ctx, [type, x, y, z, w, h, d, color, lit, tilt], cos, sin) {
   ctx.fill();
   ctx.stroke();
   ctx.clip();
-  if (type === "lantern") {
-    ctx.fillStyle = "#ffcc77";
-    ctx.fillRect(-width * 0.12, -h * 0.4, width * 0.24, h * 0.8);
-    ctx.fillStyle = "#430d2580";
-    for (let i = -6; i <= 6; i++)
-      ctx.fillRect(-width / 2, (h * i) / 14, width, 0.012);
-  }
   if (type === "stripe") {
     ctx.rotate(-0.55);
     for (let i = -6; i <= 6; i++) {
@@ -229,7 +222,7 @@ export function smallProps(scene, uniforms, common) {
         normal.x,
         normal.z,
         ids[i],
-        parts && ["pendant", "lantern", "stripe"].includes(parts[0][0]) ? 1 : 0,
+        parts && ["pendant", "stripe"].includes(parts[0][0]) ? 1 : 0,
       );
     }
     mesh.instanceMatrix.needsUpdate = tile.needsUpdate = true;

@@ -1,3 +1,4 @@
+import { setSeed } from "./routes.js";
 import { showroom } from "./showpieces.js";
 import { vinylDisplays } from "./vinyl.js";
 import { printRoom } from "./workshops.js";
@@ -13,12 +14,12 @@ import surfaces from "./assets/surfaces.png";
 import skyArt from "./assets/clouds.png";
 import { smallProps } from "./props.js";
 import machineURL from "./assets/machines.png";
-import { signAtlas, shops, brightness } from "./shops.js";
+import { signAtlas, resetShops, shops, brightness } from "./shops.js";
 import { population } from "./life.js";
 import { residents } from "./windows.js";
 import { grade } from "./grade.js";
 import * as T from "three";
-import { atlas, rand } from "./art.js";
+import { atlas, checkpointArt, rand } from "./art.js";
 import { district, gates, lights, vents } from "./district.js";
 
 // Bake overlapping light sources into a half-meter irradiance grid.
@@ -145,6 +146,20 @@ void main(){
   lit=id==27.?1.15:(id==25.||id==28.?0.:id<20.?1.03:.85);
  }
  if(id==-2.)lit=1.;
+ if(id==-6.){
+   // Wrap the paper grain and the bamboo hoops around the lathed shade.
+   vec2 paper=st*vec2(256.,112.);
+   float fiber=fb(paper*vec2(.7,2.2))-.5;
+   float cloud=fb(paper*.09)-.5;
+   float turn=st.y*20.;
+   float ring=abs(fract(turn+.5)-.5);
+   float aa=min(.22,fwidth(turn));
+   float hoop=(1.-smoothstep(.025,.065+aa,ring))*(1.-smoothstep(.08,.22,aa));
+   float facing=abs(dot(normalize(n),normalize(cameraPosition-p)));
+   float core=sin(3.141593*st.y)*facing;
+   c=mix(c,vec3(1.,.84,.56),.52*core*core);
+   lit=(.46+.94*core)*(.98+.23*fiber+.17*cloud-.29*hoop);
+ }
  if(id==-5.){
    lit=1.;
    c*=.74+.15*sin(247.*p.y)+.12*sin(20.*p.y+time*1.5);
@@ -198,8 +213,8 @@ export function renderer(progress) {
     powerPreference: "high-performance",
   });
   document.body.append(gl.domElement);
-  const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(68, 1, 0.042, 190);
+  T.Cache.enabled = true;
+  const camera = new T.PerspectiveCamera(68, 1, 0.042, 190);
   const mirror = camera.clone(),
     rt = new T.WebGLRenderTarget(1, 1);
   const tex = new T.DataTexture(
@@ -227,18 +242,48 @@ export function renderer(progress) {
     reflection: { value: rt.texture },
     size: { value: new T.Vector2() },
   };
-  function shader(v, f, options = {}) {
-    return new T.ShaderMaterial({
-      uniforms,
-      vertexShader: "varying vec3 p;" + v,
-      fragmentShader: common + f,
-      ...options,
-    });
+  const resetArt = checkpointArt();
+  const engine = buildScene(progress);
+  const { target, finish } = grade(uniforms, vents);
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = document.body;
+    gl.setPixelRatio(Math.min(1.5, devicePixelRatio, 1800 / width));
+    gl.setSize(width, height);
+    gl.getDrawingBufferSize(uniforms.size.value);
+    target.setSize(uniforms.size.value.x, uniforms.size.value.y);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    rt.setSize(Math.floor(width * 0.58), Math.floor(height * 0.58));
   }
-  const cull = district(
-    scene,
-    shader(
-      `
+  resize();
+  new ResizeObserver(resize).observe(document.body);
+  engine.changeBlock = async (code) => {
+    // Retain compiled programs until the new materials have used them.
+    const materials = releaseScene(engine.scene, uniforms);
+    setSeed(code);
+    resetShops();
+    resetArt();
+    Object.assign(engine, buildScene());
+    await engine.ready;
+    pendingDisposal = materials;
+  };
+  let pendingDisposal;
+  return engine;
+
+  function buildScene(progress) {
+    const scene = new T.Scene();
+    function shader(v, f, options = {}) {
+      return new T.ShaderMaterial({
+        uniforms,
+        vertexShader: "varying vec3 p;" + v,
+        fragmentShader: common + f,
+        ...options,
+      });
+    }
+    const cull = district(
+      scene,
+      shader(
+        `
  attribute vec4 paint; varying vec3 center;
  varying vec4 ink;varying vec2 st;varying vec3 n;varying float front;
  void main(){
@@ -246,27 +291,27 @@ export function renderer(progress) {
   p=(instanceMatrix*vec4(position,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`,
-      facade,
-      { side: T.DoubleSide },
-    ),
-  );
-  uniforms.signs.value = signAtlas(gates);
-  uniforms.surfaces.value.anisotropy = 4;
-  const drawProps = smallProps(scene, uniforms, common);
-  uniforms.field.value = bake();
-  const vertex =
-    "void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}";
-  const road = new T.Mesh(
-    new T.PlaneGeometry(240, 240),
-    shader(vertex, street),
-  );
-  road.rotation.x = -Math.PI / 2;
-  scene.add(road);
-  const sky = new T.Mesh(
-    new T.SphereGeometry(160, 32, 24),
-    shader(
-      vertex,
-      `
+        facade,
+        { side: T.DoubleSide },
+      ),
+    );
+    uniforms.signs.value = signAtlas(gates);
+    uniforms.surfaces.value.anisotropy = 4;
+    const drawProps = smallProps(scene, uniforms, common);
+    uniforms.field.value = bake();
+    const vertex =
+      "void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}";
+    const road = new T.Mesh(
+      new T.PlaneGeometry(240, 240),
+      shader(vertex, street),
+    );
+    road.rotation.x = -Math.PI / 2;
+    scene.add(road);
+    const sky = new T.Mesh(
+      new T.SphereGeometry(160, 32, 24),
+      shader(
+        vertex,
+        `
  uniform sampler2D panorama,condos;
  // Project onto three concentric panoramas. Each band has independent parallax.
  vec3 city(vec3 base,vec3 d,float radius,float high,float top,float bottom,float rotation){
@@ -308,29 +353,29 @@ export function renderer(progress) {
   }
   gl_FragColor=vec4(sky,1.);
  }`,
-      { side: T.BackSide, depthWrite: false },
-    ),
-  );
-  scene.add(sky);
-  // Surface halos. The light shafts are integrated in the atmosphere pass.
-  const sprites = [];
-  for (const { p, color, glow, s } of lights)
-    if (glow) sprites.push([...p, glow, ...color, s * 0.56]);
-  const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry());
-  const buffer = new T.InstancedInterleavedBuffer(
-    new Float32Array(sprites.flat()),
-    8,
-  );
-  for (const [name, k, n] of [
-    ["spot", 0, 4],
-    ["tint", 4, 4],
-  ])
-    g.setAttribute(name, new T.InterleavedBufferAttribute(buffer, n, k));
-  g.instanceCount = sprites.length;
-  const halos = new T.Mesh(
-    g,
-    shader(
-      `
+        { side: T.BackSide, depthWrite: false },
+      ),
+    );
+    scene.add(sky);
+    // Surface halos. The light shafts are integrated in the atmosphere pass.
+    const sprites = [];
+    for (const { p, color, glow, s } of lights)
+      if (glow) sprites.push([...p, glow, ...color, s * 0.56]);
+    const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry());
+    const buffer = new T.InstancedInterleavedBuffer(
+      new Float32Array(sprites.flat()),
+      8,
+    );
+    for (const [name, k, n] of [
+      ["spot", 0, 4],
+      ["tint", 4, 4],
+    ])
+      g.setAttribute(name, new T.InterleavedBufferAttribute(buffer, n, k));
+    g.instanceCount = sprites.length;
+    const halos = new T.Mesh(
+      g,
+      shader(
+        `
  uniform float time;
  attribute vec4 spot,tint;
  varying vec4 color;varying vec2 v;
@@ -341,145 +386,160 @@ export function renderer(progress) {
   a.xy+=position.xy*scale;
   gl_Position=projectionMatrix*a;
  }`,
-      `
+        `
  varying vec4 color;varying vec2 v;
  void main(){
   float r=length(v);
   gl_FragColor=vec4(color.rgb,color.a*pow(max(0.,1.-2.*r),2.1)*exp(-.028*distance(p,cameraPosition)));
  }`,
-      { transparent: true, blending: T.AdditiveBlending, depthWrite: false },
-    ),
-  );
-  halos.frustumCulled = false;
-  scene.add(halos);
-  const frustum = new T.Frustum(),
-    matrix = new T.Matrix4(),
-    sphere = new T.Sphere();
-  function renderView(view) {
-    view.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(
-      matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse),
+        { transparent: true, blending: T.AdditiveBlending, depthWrite: false },
+      ),
     );
-    drawProps(view, frustum);
-    const count = cull(view, frustum);
-    if (view === camera) gl.domElement.dataset.drawn = count;
-    g.instanceCount = 0;
-    for (const a of sprites) {
-      sphere.center.fromArray(a);
-      sphere.radius = a[3] * 0.72;
-      if (frustum.intersectsSphere(sphere))
-        buffer.array.set(a, 8 * g.instanceCount++);
+    halos.frustumCulled = false;
+    scene.add(halos);
+    const frustum = new T.Frustum(),
+      matrix = new T.Matrix4(),
+      sphere = new T.Sphere();
+    function renderView(view) {
+      view.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(
+        matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse),
+      );
+      drawProps(view, frustum);
+      const count = cull(view, frustum);
+      if (view === camera) gl.domElement.dataset.drawn = count;
+      g.instanceCount = 0;
+      for (const a of sprites) {
+        sphere.center.fromArray(a);
+        sphere.radius = a[3] * 0.72;
+        if (frustum.intersectsSphere(sphere))
+          buffer.array.set(a, 8 * g.instanceCount++);
+      }
+      buffer.needsUpdate = true;
+      gl.render(scene, view);
     }
-    buffer.needsUpdate = true;
-    gl.render(scene, view);
-  }
-  const drops = new T.BufferGeometry();
-  const points = [];
-  for (let i = 0; i < 2600; i++) {
-    const x = rand() * 28,
-      y = rand() * 12,
-      z = rand() * 28;
-    points.push(x, y, z, x, y, z);
-  }
-  drops.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-  const rain = new T.LineSegments(
-    drops,
-    shader(
-      `
+    const drops = new T.BufferGeometry();
+    const points = [];
+    for (let i = 0; i < 2600; i++) {
+      const x = rand() * 28,
+        y = rand() * 12,
+        z = rand() * 28;
+      points.push(x, y, z, x, y, z);
+    }
+    drops.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+    const rain = new T.LineSegments(
+      drops,
+      shader(
+        `
  uniform float time;
  void main(){
  p=vec3(float(gl_VertexID%2))*vec3(.014,.18,0.)+mod(position-vec3(time*.61,time*9.,0.)-cameraPosition,vec3(28.,12.,28.))+cameraPosition-vec3(14.,4.,14.);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`,
-      `void main(){
+        `void main(){
         if(min(abs(mod(p.x+16.,32.)-16.),abs(mod(p.z+16.,32.)-16.))>5. && p.y<3.1)discard;
         gl_FragColor=vec4(vec3(.63,.77,.9)+irradiance(p),.104);}`,
-      { transparent: true, depthWrite: false },
-    ),
-  );
-  rain.frustumCulled = false;
-  scene.add(rain);
-  for (const shop of shops) if (shop.mirror) salonMirror(scene, shop);
-  const show = showroom(scene, shops);
-  const updatePress = printRoom(scene, shops);
-  const updateVinyl = vinylDisplays(scene, shops);
-  const updateExhibits = displays(scene, shops);
-  const screens = arcadeDisplays(scene, shops);
-  const animate = population(scene, uniforms, common);
-  // All TextureLoader requests were issued in this same task. Wait for the
-  // separate canvas atlases too before exposing any gameplay.
-  // Weight completed stages, including GPU upload and the first render.
-  progress?.(10);
-  const manager = T.DefaultLoadingManager;
-  const texturesReady = new Promise((resolve, reject) => {
-    manager.onProgress = (_, loaded, total) =>
-      progress?.(10 + (60 * loaded) / total);
-    manager.onLoad = () => {
-      manager.onProgress = manager.onError = manager.onLoad = undefined;
-      resolve();
-    };
-    manager.onError = () => reject(new Error("Texture loading failed"));
-  });
-  const ready = Promise.all([
-    texturesReady,
-    uniforms.signs.value.userData.ready,
-    dialogueReady,
-  ]).then(async () => {
+        { transparent: true, depthWrite: false },
+      ),
+    );
+    rain.frustumCulled = false;
+    scene.add(rain);
+    for (const shop of shops) if (shop.mirror) salonMirror(scene, shop);
+    const show = showroom(scene, shops);
+    const updatePress = printRoom(scene, shops);
+    const updateVinyl = vinylDisplays(scene, shops);
+    const updateExhibits = displays(scene, shops);
+    const screens = arcadeDisplays(scene, shops);
+    const animate = population(scene, uniforms, common);
+    // All TextureLoader requests were issued in this same task. Wait for the
+    // separate canvas atlases too before exposing any gameplay.
+    // Weight completed stages, including GPU upload and the first render.
     progress?.(75);
-    let uploaded = 0,
-      lastPaint = performance.now();
-    for (const texture of spriteMaps.values()) {
-      gl.initTexture(texture);
-      uploaded++;
-      if (progress && performance.now() - lastPaint >= 16) {
-        progress(75 + (20 * uploaded) / spriteMaps.size);
-        await new Promise(requestAnimationFrame);
+    const manager = T.DefaultLoadingManager;
+    const texturesReady = new Promise((resolve, reject) => {
+      manager.onProgress = (_, loaded, total) =>
+        progress?.(75 + (13 * loaded) / total);
+      manager.onLoad = () => {
+        manager.onProgress = manager.onError = manager.onLoad = undefined;
+        resolve();
+      };
+      manager.onError = () => reject(new Error("Texture loading failed"));
+    });
+    const ready = Promise.all([
+      texturesReady,
+      uniforms.signs.value.userData.ready,
+      dialogueReady,
+    ]).then(async () => {
+      if (!progress) return;
+      progress(88);
+      let uploaded = 0,
         lastPaint = performance.now();
+      for (const texture of spriteMaps.values()) {
+        gl.initTexture(texture);
+        uploaded++;
+        if (progress && performance.now() - lastPaint >= 16) {
+          progress(88 + (10 * uploaded) / spriteMaps.size);
+          await new Promise(requestAnimationFrame);
+          lastPaint = performance.now();
+        }
       }
-    }
-    progress?.(95);
-  });
-  const { target, finish } = grade(uniforms, vents);
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = document.body;
-    gl.setPixelRatio(Math.min(1.5, devicePixelRatio, 1800 / width));
-    gl.setSize(width, height);
-    gl.getDrawingBufferSize(uniforms.size.value);
-    target.setSize(uniforms.size.value.x, uniforms.size.value.y);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    rt.setSize(Math.floor(width * 0.58), Math.floor(height * 0.58));
+      progress?.(98);
+    });
+    return {
+      camera,
+      canvas: gl.domElement,
+      scene,
+      animate,
+      ready,
+      draw(t) {
+        screens(t);
+        updateExhibits(camera, t);
+        updateVinyl(camera);
+        updatePress(camera);
+        show(camera, t);
+        animate(camera, t);
+        for (const shop of shops)
+          uniforms.glowLevel.value[shop.id] = brightness(shop, t);
+        uniforms.time.value = t;
+        sky.position.copy(camera.position);
+        mirror.copy(camera);
+        mirror.position.y *= -1;
+        mirror.rotation.x *= -1;
+        road.visible = rain.visible = false;
+        gl.setRenderTarget(rt);
+        renderView(mirror);
+        road.visible = true;
+        rain.visible = true;
+        gl.setRenderTarget(target);
+        renderView(camera);
+        finish(gl, camera);
+        if (pendingDisposal) {
+          for (const material of pendingDisposal) material.dispose();
+          pendingDisposal = null;
+        }
+      },
+    };
   }
-  resize();
-  new ResizeObserver(resize).observe(document.body);
-  return {
-    camera,
-    canvas: gl.domElement,
-    scene,
-    animate,
-    ready,
-    draw(t) {
-      screens(t);
-      updateExhibits(camera, t);
-      updateVinyl(camera);
-      updatePress(camera);
-      show(camera, t);
-      animate(camera, t);
-      for (const shop of shops)
-        uniforms.glowLevel.value[shop.id] = brightness(shop, t);
-      uniforms.time.value = t;
-      sky.position.copy(camera.position);
-      mirror.copy(camera);
-      mirror.position.y *= -1;
-      mirror.rotation.x *= -1;
-      road.visible = rain.visible = false;
-      gl.setRenderTarget(rt);
-      renderView(mirror);
-      road.visible = true;
-      rain.visible = true;
-      gl.setRenderTarget(target);
-      renderView(camera);
-      finish(gl, camera);
-    },
-  };
+}
+
+// Keep the renderer, postprocessing targets and shared atlases across doors.
+function releaseScene(scene, uniforms) {
+  const keep = new Set(spriteMaps.values());
+  for (const [key, { value }] of Object.entries(uniforms))
+    if (key !== "field" && key !== "signs" && value?.isTexture) keep.add(value);
+  const resources = new Set([uniforms.signs.value, uniforms.field.value]);
+  const materials = new Set();
+  scene.traverse((obj) => {
+    if (obj.isInstancedMesh) resources.add(obj);
+    if (obj.geometry && !obj.isSprite) resources.add(obj.geometry);
+    if (!obj.material) return;
+    for (const mat of [obj.material].flat()) {
+      materials.add(mat);
+      if (mat.map) resources.add(mat.map);
+      for (const { value } of Object.values(mat.uniforms || {}))
+        if (value?.isTexture) resources.add(value);
+    }
+  });
+  for (const resource of resources) if (!keep.has(resource)) resource.dispose();
+  return materials;
 }

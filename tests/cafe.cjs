@@ -11,10 +11,8 @@ const { chromium } = require("playwright-core");
         "?seed=classic",
     );
     await p.evaluate(() => {
-      document.documentElement.dataset.seed = "classic";
-      const script = document.createElement("script");
-      script.src = "city.min.js";
-      document.body.append(script);
+      document.querySelector("#seed").value = "classic";
+      document.querySelector("#start").click();
     });
     await p.waitForSelector("canvas[data-pose]");
     await p.waitForSelector("#menu", { state: "detached" });

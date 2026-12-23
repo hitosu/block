@@ -9,11 +9,11 @@ Explore a rainy neighbourhood at night in first person. Follow a pedestrian, sto
 ## Block numbers and travel
 
 - The title screen suggests a **Block number** in XXX-XXX format. The initial choice uses randomness and the current time. Choose **Reroll** for another suggestion or type six letters or digits, with or without the hyphen.
-- Press **START** to load the block. The button fills from left to right and shows **LOADING** with a percentage. It reaches 100% after the first frame appears, then the menu closes. A normal visit starts on the central street.
+- Press **START** to load the block. The button fills from left to right and shows **LOADING** with a percentage. The first 70% tracks media downloads by size. When playing from local files, the indicator advances as each pack finishes loading. The rest covers scene preparation and graphics uploads. It reaches 100% after the first frame appears, then the menu closes. A normal visit starts on the central street.
 - The number determines the initial shop selection and layout, signs, arcade lineup and starting routes. Revisiting starts a new walk. Queues, orders, resident positions and pocket contents reset.
 - Select **BLOCK** in the corner to return to the menu. The input keeps the number and the address drops the active seed. Starting a walk puts the selected number in the URL. Select the number in the corner to copy it.
 - Each of the 44 perimeter doors has a segmented LED display showing the destination. A slash distinguishes zero from the letter O. Aim at a door within 3.85 metres to see its destination prompt. Press **E** or click to travel directly. The same door in the same block always leads to the same place.
-- You arrive facing the street at the matching door on the opposite edge of the new block. Turn around and go back through it to return to the original door. Muted audio stays muted.
+- A brief loading overlay shows the destination number until the first view of the new street is ready. You arrive facing the street at the matching door on the opposite edge of the new block. The address updates in place with the block number and arrival door. Travel keeps the current page open and preserves the sound setting. Turn around and go back through the door to return to the original block.
 
 ## Controls and feedback
 
@@ -22,6 +22,7 @@ On phones, **START** requests fullscreen and a landscape orientation lock. If th
 | Input | Effect |
 | --- | --- |
 | Tab or map button | Toggle a translucent map of all 72 venues. An arrow follows your position and heading. The nearest entrance lights up. North points right on short landscape screens and up otherwise. You can move, look around and interact while the map is open. |
+| ? with the map open | Type any part of a shop name. Matching names stay bright and other names fade in place. The header shows your query and the match count. Search ignores case. While typing, movement and action keys enter text. Backspace removes the last character. Press ?, Enter, Tab or Esc to clear the search and resume normal controls with the map still open. Closing the map also clears the search. |
 | WASD and Shift | Walk and sprint. |
 | Click in the scene, move the mouse, Esc | Capture the pointer, look around and release the pointer. |
 | Arrow keys | Walk and turn. |
@@ -39,6 +40,8 @@ Shopkeepers work at their own venues. The moving population includes pedestrians
 
 - **Foot traffic.** At any time, 35 of 43 distinct pedestrians are on the streets or indoors. They may cross the neighbourhood for a meeting, a table, a purchase, a laundry visit or an arcade game. Each walks at a different pace. On long streets they keep different distances from the centre line. Faster walkers pick a side early, hold it until they pass and slow down in tight spaces. They return to their routes before turns and entrances. They steer around you and oncoming traffic. You cannot walk through them.
 - **Local activity.** When choosing a shop or table, pedestrians give nearby venues up to 25% more weight. The bonus falls to zero at 16 metres from you.
+- **Quiet shops.** Stay inside a shop or within 1.5 metres of its open frontage for more than eight seconds without a visitor and the nearest available pedestrian walking down the street heads over. They walk there and use the shop normally. The shop waits for that visitor to arrive before inviting anyone else. Leaving the area or seeing a customer arrive resets the timer.
+- **Change of plans.** Quiet shops, invitations to your table and Open Mic all draw from passing pedestrians. If someone changes course on the way to a street meeting, their partner immediately picks another destination, even if already waiting. Conversations in progress, reserved seats and collection trips keep their priority.
 - **Arrivals and departures.** Occasionally a free pedestrian leaves through a door as someone from the reserve enters on the opposite side. You never see two copies of the same pedestrian. A changeover cannot interrupt a meal, a handover or a return trip for laundry.
 - **Visitors.** Look for Iris the courier, Reed the crane, Brass the diver and Ember in an orange jacket. Three urban spirits also use the doors. Grove is a ram with a bonsai growing on his head, Static is a moth wearing headphones and Ripple is a river otter with a diving tank. They can join you at a café.
 - **Drones.** The courier queues with customers, collects an actual item and delivers it to a random pedestrian or shopkeeper. After two deliveries to the same type of recipient, the next goes to the other type if possible. You can see the item change hands at both ends. A medical drone occasionally visits a resting cat. A police drone patrols the streets.
@@ -66,12 +69,15 @@ In eight street conversations, residents suspect they live in a simulation. They
 
 ## Sharing a table
 
+Ribbed paper lanterns glow outside cafés and some food stalls. At a bar, the round stool remains visible between the seated guest's legs.
+
 1. Take any free seat, including one beside a guest. A pedestrian still on the way to that chair yields it to you. The camera drops to seated height.
 2. With a neighbouring seat free, every five seconds there is a 30% chance an available visitor will set out to join you. They walk from their current position. Nobody else gets the same invitation until that visit ends.
 3. A guest joining you in a café opens with one of 32 requests to sit down. No button press is needed. If you join someone, the conversation starts with an ordinary remark. Bar guests also use ordinary remarks.
-4. Your neighbour speaks to you occasionally. A visit usually lasts about 23 seconds together, longer if the guest is waiting for food. After they leave, there are 20 quiet seconds followed by five seconds until the next check.
-5. The café owner prepares and delivers one dish per sitting. Your order is independent of your neighbour’s. Press **E** to eat once the plate arrives. To get another serving, stand up and sit down again.
-6. Move or press **E** at the **Stand up** prompt to leave. This clears your order and frees the seat.
+4. At café tables and bars, a lone visitor stays for 30 seconds. One in five visitors choosing an empty table prefers to sit alone, though you can still join them. A pair stays for a minute from the time both are seated. Two residents have two different conversations, one in each half of the minute. A neighbour sitting with you makes occasional remarks instead.
+5. If you stand up first, your companion stays another four to seven seconds before leaving. Sit back down during that pause to continue together. After a neighbour leaves, there are 20 quiet seconds followed by five seconds until the next check.
+6. The café owner prepares and delivers one dish per sitting. Your order is independent of your neighbour’s. Press **E** to eat once the plate arrives. To get another serving, stand up and sit down again.
+7. Move or press **E** at the **Stand up** prompt to leave. This clears your order and frees the seat.
 
 ## Cats
 

@@ -128,7 +128,7 @@ function cleanRim(p, width) {
 }
 export const textures = {
   name: "sprites",
-  setup(build) {
+  setup(build, register) {
     build.onLoad({ filter: /\.png$/ }, async ({ path }) => {
       let image = sharp(path);
       const { width, height } = await image.metadata();
@@ -251,6 +251,15 @@ export const textures = {
         image = await packSilhouettes(image, width, height);
       const dining = basename(path).startsWith("dining-");
       let frames = [];
+      const moss = basename(path) === "moss.png";
+      if (moss) {
+        const alpha = await image
+          .clone()
+          .extractChannel("alpha")
+          .raw()
+          .toBuffer();
+        frames = bounds(alpha, width, height, 3, 2);
+      }
       const work =
         /^(barber|bear|mechanic|ink|cook|tailor(?:-front|-back)?)\.png$/.test(
           basename(path),
@@ -391,7 +400,11 @@ export const textures = {
       const data = await image
         .resize({
           width:
-            closeup || motion || booth || basename(path) === "rain-stride.png"
+            moss ||
+            closeup ||
+            motion ||
+            booth ||
+            basename(path) === "rain-stride.png"
               ? width
               : portrait || salon || clients || laundry || work || containers
                 ? 1536
@@ -412,7 +425,13 @@ export const textures = {
         })
         .webp({
           quality:
-            signs || portrait || containers || closeup || motion || booth
+            moss ||
+            signs ||
+            portrait ||
+            containers ||
+            closeup ||
+            motion ||
+            booth
               ? 95
               : owner || chef || stock || takeaway
                 ? 92
@@ -420,12 +439,15 @@ export const textures = {
           effort: 2,
         })
         .toBuffer();
+      const source = register
+        ? register(path, data)
+        : JSON.stringify("data:image/webp;base64," + data.toString("base64"));
       return {
         loader: "js",
         contents:
-          'export default "data:image/webp;base64,' +
-          data.toString("base64") +
-          '";export const cells=' +
+          "export default " +
+          source +
+          ";export const cells=" +
           JSON.stringify(frames) +
           ";export const aspect=" +
           width / height,

@@ -1,10 +1,15 @@
 // Roads run along x = -32, 0, 32 and z = -48, -16, 16, 48.
-export const seed =
+export let seed =
   document.documentElement.dataset.seed ||
   new URLSearchParams(location.search || location.hash.slice(1)).get("seed") ||
   String(crypto.getRandomValues(new Uint32Array(1))[0]);
-let state = 2166136261;
-for (const c of seed) state = Math.imul(state ^ c.charCodeAt(0), 16777619);
+let state;
+export function setSeed(code) {
+  seed = code;
+  state = 2166136261;
+  for (const c of seed) state = Math.imul(state ^ c.charCodeAt(0), 16777619);
+}
+setSeed(seed);
 export function random() {
   state = (Math.imul(1664525, state) + 1013904223) >>> 0;
   return state / 4294967296;

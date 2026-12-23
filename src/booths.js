@@ -79,35 +79,43 @@ export function placeSetting(guest, scene) {
       const height = spirit ? a.height * 0.86 : 1.39 + (a.height - 1.7) * 0.22;
       a.walkMaterial ??= mesh.material;
       mesh.material = a.walkMaterial;
-      if (!bar) {
-        if (!a.seatMaterial) {
-          const m = a.walkMaterial;
-          a.seatMaterial = new T.ShaderMaterial({
-            vertexShader: m.vertexShader,
-            fragmentShader: m.fragmentShader,
-            defines: { WALL_CONTACT: 1, SEATED: 1 },
-            uniforms: {
-              ...m.uniforms,
-              wallNormal: { value: new T.Vector3() },
-              wallOffset: { value: 0 },
-            },
-          });
-        }
-        mesh.material = a.seatMaterial;
-        const u = mesh.material.uniforms,
-          normal = u.wallNormal.value.set(-dir * n.z, 0, dir * n.x);
-        u.wallOffset.value = x * normal.x + z * normal.z - 0.32;
+      if (!a.seatMaterial) {
+        const m = a.walkMaterial;
+        a.seatMaterial = new T.ShaderMaterial({
+          vertexShader: m.vertexShader,
+          fragmentShader: m.fragmentShader,
+          defines: { WALL_CONTACT: 1, SEATED: 1 },
+          uniforms: {
+            ...m.uniforms,
+            wallNormal: { value: new T.Vector3() },
+            wallOffset: { value: 0 },
+          },
+        });
       }
+      mesh.material = a.seatMaterial;
+      const u = mesh.material.uniforms,
+        normal = u.wallNormal.value;
+      // At the bar keep opaque pixels in front of the stool's 0.129 m rim.
+      // Transparent gaps still reveal the post between the guest's legs.
+      if (bar) normal.set(Math.sin(view), 0, Math.cos(view));
+      else normal.set(-dir * n.z, 0, dir * n.x);
+      u.wallOffset.value = x * normal.x + z * normal.z + (bar ? 0.14 : -0.32);
       mesh.material.uniforms.sheet.value = catalog.get(sheet);
       frame(
         mesh,
         sheet,
         index,
-        (spirit ? Math.sin(angle) > 0 : Math.sin(angle) < 0) && col !== 0 && col !== 3,
+        (spirit ? Math.sin(angle) > 0 : Math.sin(angle) < 0) &&
+          col !== 0 &&
+          col !== 3,
         height,
       );
       const seatLift = guest.sheet === 16 && guest.bottom ? 0.255 : 0.33;
-      const base = spirit ? (bar ? 0.69 : 0.421) - height * 0.12 : bar ? seatLift : 0.116;
+      const base = spirit
+        ? (bar ? 0.69 : 0.421) - height * 0.12
+        : bar
+          ? seatLift
+          : 0.116;
       mesh.position.set(x, base + height / 2, z);
       mesh.rotation.y = view;
       mesh.userData.action = ["listen", "eat", "talk"][guest.pose];

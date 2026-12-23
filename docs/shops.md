@@ -37,7 +37,7 @@ Street food includes taiyaki, tempura, onigiri, gyoza, curry, takoyaki, sushi, e
 | Post Office | A visitor leaves a box on the counter. The clerk accepts it and can return it to the same visitor 45 seconds later. Her hands are empty between visits. You can talk to her, but only the recipient can collect the parcel. |
 | Barbershop | The barber moves around the client. The mirror faces the chair. |
 | Nail Salon | A bear in a hard hat works across a table from the client. The polish bottles are props. |
-| Tattoo Studio | The artist and client appear separately. The studio has a mirror. |
+| Tattoo Studio | The artist works beside a seated client. From behind, the padded backrest covers the client's back. The studio has a mirror. |
 | Cinema | The projectionist threads a projector on a platform to one side. Small rooms have three TVs and large ones have five. Each shows the first frame of a different film. Select a TV for a nine-frame trailer with its own theme. The screen resets when the trailer ends or you choose another TV. The films are Scarlet Express, Amber Tides, Ghost Garden, Punch Circuit and Deep Signal. |
 | Cycle Repair and Electronics Repair | A mechanic works on a wheel and an electronics specialist repairs an android. You can view the workers and equipment from different sides. |
 | Watches, radios and drone repairs | Watch the owners work and listen to their conversations with visitors. |
@@ -49,6 +49,8 @@ The barber, nail salon and tattoo studio each have six client designs. Come with
 ## Alternative storefronts
 
 The watch shop, camera shop, bookshop, synth shop, tattoo studio, record shop, florist and gallery have alternative signs and décor. For example, After Hours Manga can replace the ordinary bookshop. The main activity stays the same. Tenants stay in place throughout a visit.
+
+Moss Garden displays four miniature landscapes in a corner shop or six in a wide shop. Look for a maple and stone lantern, a glass terrarium, orchids, a shrine gate, a waterfall and a driftwood arch. The hanging panel shows the first pedestal. Choose **Change arrangement** to move the collection along one place. Visitors can change it too.
 
 ## Five special attractions
 

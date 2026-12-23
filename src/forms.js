@@ -1,5 +1,24 @@
 import * as T from "three";
 
+export function paperLantern(place, x, y, z, width, height, tint) {
+  const shell = height - 0.068;
+  place("lantern", x, y, z, width / 0.45, shell / 0.62, width / 0.45, tint, -6);
+  for (const side of [-1, 1]) {
+    const rim = y + side * (shell / 2 + 0.012);
+    place("drum", x, rim, z, width * 0.54, 0.044, width * 0.54, 0x301923);
+    place(
+      "drum",
+      x,
+      rim - side * 0.011,
+      z,
+      width * 0.55,
+      0.008,
+      width * 0.55,
+      0xb88545,
+    );
+  }
+}
+
 // Curved profiles are authored in local meters. The instance transform
 // supplies the placement and, for reusable parts, the final dimensions.
 function profile(points, segments = 16) {
@@ -154,7 +173,7 @@ export function forms() {
         [0.107, 0.31],
         [0, 0.31],
       ],
-      20,
+      32,
     ),
     bollard: profile(
       [

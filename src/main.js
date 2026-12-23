@@ -22,17 +22,19 @@ function progress(value) {
   loadingButton.textContent = "LOADING " + next + "%";
   loadingButton.style.setProperty("--loaded", next + "%");
 }
-progress(5);
-const { camera, canvas, draw, scene, ready } = renderer(progress);
+progress(72);
+const engine = renderer(progress);
+const { camera, canvas, ready } = engine;
 
-canvas.dataset.seed = seed;
 const map = blockMap(camera);
 const pos = camera.position;
-const service = servicePrompt(camera, scene, (y, p) => {
+let service,
+  changing = false;
+function turn(y, p) {
   yaw = y;
   pitch = p;
   camera.rotation.set(p, y, 0, "YXZ");
-});
+}
 const $ = (s) => document.querySelector(s);
 const clamp = (x, m) => Math.max(-m, Math.min(m, x));
 let yaw = 0,
@@ -49,21 +51,87 @@ function reset() {
   yaw = 0;
   pitch = 0.052;
 }
-reset();
-const arrival = gates.find(
-  (g) => g.key === document.documentElement.dataset.arrival,
-);
-if (arrival) {
-  const [x, z] = arrival.point;
-  pos.set(x, 1.58, z).addScaledVector(arrival.normal, 1.18);
-  yaw = Math.atan2(-arrival.normal.x, -arrival.normal.z);
-  camera.rotation.set(pitch, yaw, 0, "YXZ");
+enterBlock(document.documentElement.dataset.arrival);
+function enterBlock(door) {
+  service = servicePrompt(camera, engine.scene, turn, travel);
+  reset();
+  const arrival = gates.find((g) => g.key === door);
+  if (arrival) {
+    const [x, z] = arrival.point;
+    pos.set(x, 1.58, z).addScaledVector(arrival.normal, 1.18);
+    yaw = Math.atan2(-arrival.normal.x, -arrival.normal.z);
+    camera.rotation.set(pitch, yaw, 0, "YXZ");
+  }
+  canvas.dataset.seed = seed;
+}
+async function travel({ code, door }) {
+  if (changing) return;
+  changing = true;
+  $("#travel strong").textContent = "BLOCK " + code;
+  $("#travel").hidden = false;
+  service.dispose();
+  map.show(false);
+  held.clear();
+  look = null;
+  step = dx = dz = 0;
+  setSprint(false);
+  const mute = $("#sound").classList.contains("on") ? 0 : 1;
+  const hash = "#seed=" + code + "&door=" + door + "&mute=" + mute;
+  try {
+    // Let the browser paint the destination before the synchronous build.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    await engine.changeBlock(code);
+    enterBlock(door);
+    document.documentElement.dataset.seed = code;
+    document.documentElement.dataset.arrival = door;
+    document.title = "BLOCK " + code;
+    clearTimeout(feedback);
+    codeButton.textContent = code;
+    history.replaceState(history.state, "", hash);
+    // The next RAF timestamp can predate the end of scene construction.
+    epoch = null;
+    changing = false;
+  } catch (error) {
+    console.error(error);
+    $("#travel").hidden = true;
+    footer.textContent = "Could not enter block. Reload to retry.";
+    footer.style.opacity = 1;
+  }
 }
 function hide() {
   $("footer").style.opacity = 0;
 }
+// Capture typing before the gameplay listeners, including the E action.
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (!map.open) return;
+    const query = map.query;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (query !== null) e.stopImmediatePropagation();
+      return;
+    }
+    if (query === null && e.key !== "?") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (query === null) {
+      if (!e.repeat) {
+        held.clear();
+        map.filter("");
+      }
+    } else if (["?", "Enter", "Tab", "Escape"].includes(e.key)) {
+      if (!e.repeat) map.filter(null);
+    } else if (e.key === "Backspace") {
+      map.filter(Array.from(query).slice(0, -1).join(""));
+    } else if (Array.from(e.key).length === 1) {
+      map.filter(query + e.key);
+    }
+  },
+  true,
+);
 window.onkeydown = (e) => {
-  if (document.getElementById("menu")) return;
+  if (document.getElementById("menu") || changing) return;
   if (e.code === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     if (!e.repeat) map.show(!map.open);
@@ -71,6 +139,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (e.code === "Escape") {
+    if (e.repeat) return;
     map.show(false);
     if (locked()) document.exitPointerLock();
     return;
@@ -93,6 +162,7 @@ function rotate(x, y) {
   pitch = clamp(pitch - y * 0.004, 1.38);
 }
 document.addEventListener("pointerlockchange", () => {
+  if (!locked() && map.query !== null) map.filter(null);
   look = null;
   footer.innerHTML = hints;
   footer.style.opacity = locked() ? 0 : 1;
@@ -101,6 +171,7 @@ document.addEventListener("mousemove", (e) => {
   if (locked()) rotate(e.movementX, e.movementY);
 });
 canvas.onpointerdown = async (e) => {
+  if (changing) return;
   if (e.pointerType === "mouse") {
     if (e.button !== 0) return;
     if (locked()) return service.vend();
@@ -217,14 +288,19 @@ function free(x, z) {
   return (
     Math.abs(x) < 34 &&
     Math.abs(z) < 50 &&
-    passable(pos, x, z, scene.userData.walkers) &&
+    passable(pos, x, z, engine.scene.userData.walkers) &&
     !walls.some(([l, r, b, t]) => x > l && x < r && z > b && z < t)
   );
 }
 let last = performance.now(),
   epoch = last;
 function frame(now) {
-  const dt = Math.min(0.064, (now - last) / 1000);
+  if (changing) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (epoch === null) epoch = last = now;
+  const dt = Math.max(0, Math.min(0.064, (now - last) / 1000));
   last = now;
   const key = (k) => Number(held.has(k));
   yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 1.85;
@@ -250,14 +326,15 @@ function frame(now) {
   if (canvas.dataset.pose !== pose) canvas.dataset.pose = pose;
   if (map.open) map.locate();
   service(now);
-  soundscape(camera, now * 0.001, scene.userData.walkers);
-  draw((now - epoch) * 0.001);
+  soundscape(camera, now * 0.001, engine.scene.userData.walkers);
+  engine.draw((now - epoch) * 0.001);
+  if (now === epoch) $("#travel").hidden = true;
 
   requestAnimationFrame(frame);
 }
 ready
   .then(async () => {
-    draw(0);
+    engine.draw(0);
     progress(100);
     await new Promise(requestAnimationFrame);
     requestAnimationFrame((now) => {

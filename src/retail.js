@@ -1,4 +1,5 @@
 import { showcase } from "./showpieces.js";
+import { paperLantern } from "./forms.js";
 import { signSize } from "./shops.js";
 import { recordShop } from "./records.js";
 import { stage as comedyStage } from "./comedy.js";
@@ -18,6 +19,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
   const { id, tint, kind } = shop;
   const x = -corner * 1.48,
     w = corner ? 4.29 : 7.29;
+  shop.frontage = w;
   const hand = corner || (id % 2) * 2 - 1;
   const has = (list) => list.split(" ").includes(kind);
   const layout =
@@ -708,7 +710,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     if (!shop.chair) desk(merch, -0.42, width * 0.76);
 
     if (kind === "repair") shelf(opposite, -2.48, 1.28, 2, 2);
-  } else if (shop.variant !== undefined) {
+  } else if (shop.variant !== undefined && !shop.demo?.gardens) {
     shop.host = pos(x, 0, -1.74);
     const span = w * 0.33;
     for (const side of [-1, 1]) {
@@ -743,8 +745,16 @@ export function retail(shop, corner, place, obstacle, light, pos) {
         const u = x + sign * (w * 0.36 - 0.17 * k),
           z = -0.42 - k * (corner ? 1.49 : 0.94);
         const high = 0.51 + 0.26 * ((k + id + (sign > 0 ? 1 : 0)) % 3);
-        plinth(u, z, 0.72, high, 0.61, layout === "garden" ? wood : metal);
-        item(u, high + 0.144, z, 1, k + 1);
+        const top = plinth(
+          u,
+          z,
+          0.72,
+          high,
+          0.61,
+          layout === "garden" ? wood : metal,
+        );
+        if (shop.demo?.gardens) shop.demo.gardens.push(pos(u, top, z));
+        else item(u, high + 0.144, z, 1, k + 1);
       }
     shop.host = pos(x, 0, -1.91);
   } else if (layout === "workshop") {
@@ -822,7 +832,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     for (const k of [-1, 1]) {
       const u = x + k * w * 0.346;
       place("rod", u, 2.55, 0.32, 0.02, 0.25, 0.02);
-      ornament(pos, shop.normal, "lantern", u, 2.17, 0.32, 0.38, 0.57, tint);
+      paperLantern(place, u, 2.17, 0.32, 0.38, 0.57, tint);
       light(u, 2.17, 0.32, tint, 2.9, 0.64, 0.69);
     }
     for (let k = -2; k <= 2; k++)

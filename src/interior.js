@@ -1,4 +1,5 @@
-import { ornament, vessel } from "./props.js";
+import { vessel } from "./props.js";
+import { paperLantern } from "./forms.js";
 // Ground floor in local shop coordinates. Positive Z points out to the street.
 export function diningRoom(place, light, obstacle, pos, shop, coffee) {
   shop.layout = "cafe";
@@ -84,18 +85,8 @@ export function diningRoom(place, light, obstacle, pos, shop, coffee) {
     place("lamp", x, 2.409, -0.65, 1, 1, 1, wood);
     place("globe", x, 2.396, -0.65, 0.49, 0.13, 0.49, 0xffdea2, -2);
     light(x, 2.396, -0.65, 0xffbb73, 3.7, 1.03, 1.1);
-    place("rod", s * 3.12, 2.45, 0.34, 0.03, 0.77, 0.03);
-    ornament(
-      pos,
-      shop.normal,
-      "lantern",
-      s * 3.12,
-      2.06,
-      0.34,
-      0.45,
-      0.62,
-      0xff643b,
-    );
+    place("rod", s * 3.12, 2.59, 0.34, 0.022, 0.48, 0.022);
+    paperLantern(place, s * 3.12, 2.06, 0.34, 0.45, 0.62, 0xff643b);
     light(s * 3.12, 2.06, 0.34, 0xff7241, 2, 0.65, 1.4);
   }
 }

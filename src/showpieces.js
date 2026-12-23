@@ -1,4 +1,5 @@
 import instruments from "./assets/guitars.png";
+import * as moss from "./assets/moss.png";
 import express from "./assets/cinema-express.png";
 import tides from "./assets/cinema-tides.png";
 import garden from "./assets/cinema-garden.png";
@@ -58,6 +59,7 @@ export function showcase(s, x, w, hand, pos, place) {
     at: -Infinity,
     count: 0,
   };
+  if (s.variant === 6) s.demo.gardens = [];
 }
 export function tryDemo(s, index) {
   const d = s.demo;
@@ -141,8 +143,58 @@ function previewMonitors(scene, shop) {
         continue;
       }
       track.frame = frame.value = cuts.findIndex((end) => end > at);
-      exposure.value = 0.22 + 0.78 * Math.min(1, at / 0.18, (duration - at) / 0.32);
+      exposure.value =
+        0.22 + 0.78 * Math.min(1, at / 0.18, (duration - at) / 0.32);
     }
+  };
+}
+function mossGarden(scene, { demo, normal }) {
+  const map = loadSprites(moss.default);
+  // Each cutout is anchored at the bottom of its bowl. The hanging panel
+  // previews the first pedestal and cycles the entire collection.
+  const frames = moss.cells.map(([l, t, r, b]) => {
+    const w = (r - l) * moss.aspect,
+      h = b - t,
+      span = Math.max(w, h);
+    const geo = new T.PlaneGeometry(w / span, h / span);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(i, l + uv.getX(i) * (r - l), 1 - b + uv.getY(i) * h);
+    return { geo, height: h / span };
+  });
+  const make = (size) => {
+    const mesh = new T.Mesh(
+      frames[0].geo,
+      new T.MeshBasicMaterial({ map, alphaTest: 0.46 }),
+    );
+    mesh.scale.setScalar(size);
+    mesh.material.color.setScalar(0.77);
+    scene.add(mesh);
+    return mesh;
+  };
+  const pots = frames.map(({ geo }) => {
+    const mesh = make(0.64);
+    mesh.geometry = geo;
+    return mesh;
+  });
+  const panel = make(demo.size * 0.91);
+  panel.position.copy(demo.point);
+  panel.rotation.y = Math.atan2(normal.x, normal.z);
+  return (camera) => {
+    const selected = demo.count % frames.length;
+    panel.geometry = frames[selected].geo;
+    pots.forEach((mesh, i) => {
+      const base = demo.gardens[(i + frames.length - selected) % frames.length];
+      mesh.visible = !!base;
+      if (!base) return;
+      const frame = frames[i];
+      mesh.position.copy(base);
+      mesh.position.y += mesh.scale.y * frame.height * 0.5;
+      mesh.rotation.y = Math.atan2(
+        camera.position.x - base.x,
+        camera.position.z - base.z,
+      );
+    });
   };
 }
 export function showroom(scene, shops) {
@@ -150,6 +202,7 @@ export function showroom(scene, shops) {
   const screens = shops
     .filter((s) => s.demo)
     .map((s) => {
+      if (s.demo.gardens) return mossGarden(scene, s);
       if (s.demo.guitars) {
         const map = loadSprites(instruments);
         const meshes = s.demo.guitars.map(({ point, size }, i) => {

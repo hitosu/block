@@ -231,6 +231,31 @@
     #blockCode:hover {
       color: #fff;
     }
+    #travel:not([hidden]) {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 10px;
+      background: #060916dc;
+      font: 800 12px system-ui;
+      letter-spacing: .28em;
+    }
+    #travel strong {
+      color: #ffa2bb;
+      font-size: clamp(18px, 4vw, 30px);
+      letter-spacing: .14em;
+    }
+    #travel svg {
+      width: 42px;
+      fill: #ffa2bb;
+      animation: pulseMark .65s ease-in-out infinite alternate;
+    }
+    @keyframes pulseMark {
+      to { opacity: .45; }
+    }
     #note {
       position: fixed;
       z-index: 2;
@@ -392,6 +417,34 @@
     .mapTitle strong {
       color: #ffacc5;
     }
+    .mapSearch,
+    .matchCount,
+    .searching .mapIdentity,
+    .searching .searchHint,
+    .touch .searchHint {
+      display: none;
+    }
+    .searchHint {
+      color: #a5e5f7;
+      letter-spacing: 0;
+    }
+    .searching .mapSearch {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      white-space: pre;
+      letter-spacing: 0.4px;
+      border-right: 2px solid #ffacc5;
+      padding-right: 3px;
+    }
+    .searching .matchCount {
+      display: block;
+      color: #69ffed;
+      letter-spacing: 0;
+    }
+    .building span.dimmed {
+      opacity: 0.24;
+    }
     .north {
       margin-left: auto;
     }
@@ -506,6 +559,11 @@
       />
     </symbol>
   </svg>
+  <div id="travel" role="status" hidden>
+    <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#mark" /></svg>
+    LOADING
+    <strong></strong>
+  </div>
   <form id="menu">
     <a class="creator" href="https://hitosu.github.io/" title="HITOSU">
       <img src="hitosu.webp" alt="HITOSU" width="1240" height="384" />
@@ -596,7 +654,11 @@
   </nav>
   <section id="blockMap" hidden aria-label="Block map">
     <div class="mapTitle">
-      BLOCK <strong></strong><span class="north"></span>
+      <span class="mapIdentity">BLOCK <strong></strong></span>
+      <span class="searchHint">? FIND</span>
+      <span class="mapSearch"></span>
+      <span class="matchCount" aria-live="polite"></span>
+      <span class="north"></span>
       <span class="you">▲ YOU</span>
     </div>
     <div class="streets">

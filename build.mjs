@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { textures } from "./textures.mjs";
+import { mediaPacks } from "./scripts/packs.mjs";
 import { context } from "esbuild";
 import { watch } from "node:fs";
 import { promises as fs } from "node:fs";
@@ -23,9 +23,9 @@ for (const file of ["menu.js", "menu.css"]) {
 await fs.copyFile(new URL("../LICENSE", import.meta.resolve("three")), "dist/three-license.txt");
 const build = await context({
   entryPoints: ["src/main.js"],
-  loader: { ".mp3": "dataurl" },
   bundle: true,
-  plugins: [textures],
+  metafile: true,
+  plugins: [mediaPacks(process.argv.includes("--web"))],
   minify: true,
   outfile: "dist/city.min.js",
 });

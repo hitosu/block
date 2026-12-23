@@ -91,8 +91,33 @@ varying float depthCoefficient;
 uniform sampler2D sheet;
 uniform vec4 rect;
 varying vec2 v;
+#ifdef TATTOO_CHAIR
+uniform bool backrest;
+// The rear atlas column includes the lower bolster and hinge. Fit the
+// upholstered upper panel to that hinge, in the same plane as the client.
+vec4 chairBack(vec2 uv,vec4 base){
+ vec2 q=vec2(abs(uv.x-.5),abs(uv.y-.662));
+ vec2 edge=q-vec2(.358,.123);
+ float d=length(max(edge,0.))+min(max(edge.x,edge.y),0.)-.046;
+ if(d>0.)return base;
+ vec3 leather=vec3(.145,.13,.17)+.055*cos(7.*uv.x-2.)+.035*(uv.y-.5);
+ leather+=vec3(.11,.09,.13)*smoothstep(.78,.83,uv.y);
+ if(d>-.022)leather=vec3(.065,.052,.084);
+ if(abs(d+.016)<.0028)leather=vec3(.52,.25,.36);
+ if(abs(d+.036)<.0018&&fract((q.x+q.y*2.)*46.)<.55)leather=vec3(.41,.32,.38);
+ if(q.x<.078 && uv.y<.69){
+   leather=q.x>.064?vec3(.055,.048,.068):vec3(.28,.26,.31)+.12*cos(uv.x*52.);
+   float bolt=length(vec2(q.x-.032,(uv.y-.665)*2.));
+   if(bolt<.013)leather=vec3(bolt<.008?.54:.09);
+ }
+ return vec4(leather,1.);
+}
+#endif
 void main(){
  vec4 ink=texture2D(sheet,rect.xy+rect.zw*v,-.58);
+ #ifdef TATTOO_CHAIR
+ if(backrest)ink=chairBack(v,ink);
+ #endif
  #ifdef STEAM
  if(ink.a<.12)discard;
  #else

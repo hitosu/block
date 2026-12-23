@@ -55,12 +55,14 @@ import * as tailorBack from "./assets/tailor-back.png";
 import * as tailor from "./assets/tailor.png";
 const angles = [turn0, turn1, turn2, turn3, turn4, turn5, turn6];
 // Original owner atlas order stays stable across tenant changes.
-const turnIndex = shops.filter(
-  (s) =>
-    !["arcade", "barber", "ink", "nails", "repair", "movie", "bike"].includes(
-      s.kind,
-    ),
-);
+const turnIndex = shops
+  .filter(
+    (s) =>
+      !["arcade", "barber", "ink", "nails", "repair", "movie", "bike"].includes(
+        s.kind,
+      ),
+  )
+  .map((s) => s.id);
 const crew = [
   crew0,
   crew1,
@@ -84,7 +86,9 @@ const specialties = {
   skewer: cook,
   cloth: tailor,
 };
-const lineup = shops.filter((s) => s.kind !== "cafe" && !specialties[s.kind]);
+const lineup = shops
+  .filter((s) => s.kind !== "cafe" && !specialties[s.kind])
+  .map((s) => s.id);
 
 const cooks = [line0, line1, line2, line3, line4, line5, line6];
 // Fraction of standing height visible in each working pose, by sheet and column.
@@ -99,9 +103,9 @@ const workingHeight = [
   [0.66, 0.67, 0.68, 0.66, 0.69],
 ];
 const cooksByShop = [
-  ...lineup.filter((s) => s.dish >= 0 && ![21, 22, 58].includes(s.id)),
-  shops[3],
-  shops[9],
+  ...lineup.filter((id) => shops[id].dish >= 0 && ![21, 22, 58].includes(id)),
+  3,
+  9,
 ];
 const counterPortraits = new Map([
   [0, optics],
@@ -118,7 +122,7 @@ function design(shop) {
   if (shop.dish === 34) return [galaxy, 0];
   if (shop.dish === 27) return [iceCream, 0];
   if (shop.display) return [hosts, shop.exhibit];
-  const n = lineup.indexOf(shop);
+  const n = lineup.indexOf(shop.id);
   if (n < 0)
     return [specialties[shop.kind] || kitchens[Math.floor(shop.id / 12)], 0];
   if (counterPortraits.has(shop.ware))
@@ -128,7 +132,7 @@ function design(shop) {
       shop.ware < 4 ? traders : daily,
       shop.ware < 4 ? shop.ware : shop.ware - 4,
     ];
-  const k = cooksByShop.indexOf(shop);
+  const k = cooksByShop.indexOf(shop.id);
   if (k >= 0) return [cooks[Math.floor(k / 5)], k % 5];
   if (Math.floor(n / 5) === 7) return [daily, 4];
   return [crew[Math.floor(n / 5)], n % 5];
@@ -198,7 +202,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
         return salon(scene, plane, shared, vertex, fragment, shop);
       const [original, n] = design(shop);
       const sheet = original;
-      const index = turnIndex.indexOf(shop);
+      const index = turnIndex.indexOf(shop.id);
       const waist =
         sheet === iceCream || sheet === counterPortraits.get(shop.ware);
       const portrait =

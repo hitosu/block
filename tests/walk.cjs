@@ -49,6 +49,8 @@ const assert = require("node:assert/strict");
     await page.waitForSelector("#menu", { state: "detached" });
     const steps = await page.evaluate(() => window.loadingSteps);
     assert.equal(steps[0], 0);
+    assert.ok(steps.some((n) => n > 0 && n < 10));
+    assert.ok(steps.includes(70));
     assert.ok(steps.some((n) => n > 10 && n < 100));
     assert.equal(steps.at(-1), 100);
     assert.deepEqual(
@@ -77,6 +79,23 @@ const assert = require("node:assert/strict");
     assert.equal(await map.isVisible(), true);
     assert.equal(await map.locator(".building span").count(), 72);
     await page.screenshot({ path: "tests/map.png" });
+    for (const exit of ["?", "Enter", "Tab", "Escape"]) {
+      await page.keyboard.press("?");
+      await page.keyboard.type("RcAdEx");
+      assert.equal(await map.locator(".matchCount").textContent(), "0/72");
+      await page.keyboard.press("Backspace");
+      assert.equal(await map.locator(".mapSearch").textContent(), "RcAdE");
+      assert.equal(await map.locator(".matchCount").textContent(), "1/72");
+      assert.equal(
+        await map.locator(".building span:not(.dimmed)").textContent(),
+        "Arcade",
+      );
+      await page.keyboard.press(exit);
+      assert.ok(await map.isVisible());
+      assert.equal(await map.locator(".dimmed").count(), 0);
+      assert.equal(await map.locator(".mapSearch").isVisible(), false);
+    }
+    assert.deepEqual(await position(), initial);
     await page.keyboard.press("Tab");
     assert.equal(await map.isVisible(), false);
     await page.locator("#mapButton").tap();

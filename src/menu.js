@@ -93,7 +93,8 @@ const entry = new URL(location.href);
 const fragment = entry.hash.split("?")[0];
 const travel = new URLSearchParams(fragment.slice(1));
 const returning = travel.get("menu");
-const initial = returning || travel.get("seed") || entry.searchParams.get("seed");
+const initial =
+  returning || travel.get("seed") || entry.searchParams.get("seed");
 entry.search = "";
 entry.hash = returning ? "" : fragment;
 if (entry.href !== location.href) {
@@ -121,6 +122,84 @@ reroll.onclick = () => {
   while (next === seedInput.value) next = roll();
   update(next);
 };
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => {
+      script.remove();
+      resolve();
+    };
+    script.onerror = () => reject(new Error("Failed to load " + src));
+    document.body.append(script);
+  });
+}
+function loadFailed(error) {
+  console.error(error);
+  start.textContent = "Load failed. Reload to retry.";
+}
+function downloadPack(url, size, report) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("GET", url);
+    request.responseType = "blob";
+    request.onprogress = (event) => report(Math.min(size, event.loaded));
+    request.onerror = () => reject(new Error("Failed to download " + url));
+    request.onload = () => {
+      if (request.status !== 200 || request.response.size !== size)
+        reject(new Error("Invalid pack " + url));
+      else resolve(request.response);
+    };
+    request.send();
+  });
+}
+
+// Called by the generated pack list. Only keep a few transfers in flight.
+async function loadPacks(files) {
+  const total = files.reduce((sum, pack) => sum + pack.size, 0);
+  let received = 0,
+    percent = 0,
+    failed = false;
+  window.blockAssets = Object.create(null);
+  async function worker() {
+    while (!failed && files.length) {
+      const { file, size, parts } = files.shift();
+      const url = "packs/" + file;
+      let previous = 0;
+      function report(bytes) {
+        received += bytes - previous;
+        previous = bytes;
+        const next = Math.floor((70 * received) / total);
+        if (!failed && next > percent) {
+          percent = next;
+          start.textContent = "LOADING " + percent + "%";
+          start.style.setProperty("--loaded", percent + "%");
+        }
+      }
+      if (parts) {
+        const blob = await downloadPack(url, size, report);
+        let offset = 0;
+        for (const [id, length] of parts) {
+          const type = id.endsWith(".mp3") ? "audio/mpeg" : "image/webp";
+          const part = blob.slice(offset, offset + length, type);
+          window.blockAssets[id] = URL.createObjectURL(part);
+          offset += length;
+        }
+      } else {
+        await loadScript(url);
+      }
+      report(size);
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: 6 }, worker));
+    await loadScript("city.min.js");
+  } catch (error) {
+    failed = true;
+    loadFailed(error);
+  }
+}
+
 form.onsubmit = (e) => {
   e.preventDefault();
   if (start.disabled) return;
@@ -155,12 +234,7 @@ form.onsubmit = (e) => {
   seedInput.blur();
   start.textContent = "LOADING 0%";
   form.setAttribute("aria-busy", "true");
-  const script = document.createElement("script");
-  script.src = "city.min.js";
-  script.onerror = () => {
-    start.textContent = "Load failed. Reload to retry.";
-  };
-  document.body.append(script);
+  loadScript("packs.js").catch(loadFailed);
 };
 if (/^[0-3]-\d+$/.test(travel.get("door")) && seedInput.value === initial) {
   document.documentElement.dataset.arrival = travel.get("door");

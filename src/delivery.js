@@ -38,6 +38,7 @@ export function courier(scene, a, guests, stops, speak) {
       (g) =>
         !g.a.sprite.userData.conversation &&
         g.stage === "street" &&
+        !g.invited &&
         !g.group &&
         !g.a.chat &&
         g.goal !== "meet" &&

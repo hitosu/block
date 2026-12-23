@@ -34,6 +34,8 @@ function actor(scene, plane, shared, vertex, fragment, sheet, name) {
     const angle = yaw - view;
     const sector = Math.round((Math.acos(Math.cos(angle)) * 4) / Math.PI);
     const col = Math.min(3, sector);
+    if (sheet === tattoos)
+      sprite.material.uniforms.backrest.value = col === 3;
     const flipped = Math.sin(angle) < 0 !== left;
     const [l, t, r, b] = sheet.cells[row * 4 + col];
     rect.set(flipped ? r : l, 1 - b, (flipped ? -1 : 1) * (r - l), b - t);
@@ -74,6 +76,10 @@ export function salon(scene, plane, shared, vertex, fragment, shop) {
     ink ? tattoos : hair ? haircuts : manicures,
     shop.name + " client",
   );
+  if (ink) {
+    guest.sprite.material.defines = { TATTOO_CHAIR: 1 };
+    guest.sprite.material.uniforms.backrest = { value: false };
+  }
   if (shop.tableTop) {
     for (const { sprite } of [staff, guest]) {
       const mat = sprite.material;
@@ -94,6 +100,7 @@ export function salon(scene, plane, shared, vertex, fragment, shop) {
   guest.sprite.userData.salon = shop.id;
   const front = Math.atan2(n.x, n.z);
   const chairYaw = front + (ink ? 0 : hair ? Math.PI : Math.PI / 2);
+  const right = ink && new T.Vector3();
   let visited = false,
     awaySince = null;
   return (camera, time) => {
@@ -147,6 +154,15 @@ export function salon(scene, plane, shared, vertex, fragment, shop) {
       !hair && !ink,
       hair ? 0.1 : 0.095,
     );
+    if (ink) {
+      // Each actor keeps its own pose, but both seats share the screen's
+      // horizontal axis even when viewed from very close above.
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      guest.sprite.rotation.y = staff.sprite.rotation.y = Math.atan2(
+        -right.z,
+        right.x,
+      );
+    }
   };
 }
 

@@ -5,6 +5,7 @@ import {
   activityStop,
   startActivity,
   rushHours,
+  shopAt,
   watchProjection,
 } from "./neighborhood.js";
 import { courier } from "./delivery.js";
@@ -30,6 +31,9 @@ import {
   speakerVisible,
 } from "./dialogue.js";
 import { purchase } from "./counters.js";
+
+const soloSeconds = 30;
+const tableRemarks = [2, 6, 13, 17, 32, 39, 47, 54];
 
 // Sheet neighbours share an atlas, never a timetable.
 export function cafeVisits(scene, actors) {
@@ -72,7 +76,14 @@ export function cafeVisits(scene, actors) {
           available: () =>
             !group.player &&
             !group.guests.some((v) => v.dir === dir && v.stage === "meal"),
+          leave() {
+            group.player = null;
+            if (booth) shop.playerMeal = null;
+            if (group.guests.some((v) => v.stage === "meal"))
+              group.linger = 4 + random() * 3;
+          },
           join() {
+            group.linger = null;
             // An approaching guest can yield an empty chair to the player.
             const pending = group.guests.find((v) => v.dir === dir);
             if (pending) {
@@ -101,6 +112,7 @@ export function cafeVisits(scene, actors) {
               };
             }
             group.askToJoin = false;
+            group.resting = false;
             group.rollIn = 5;
             group.clock = 0;
             group.lastLine = -1;
@@ -172,10 +184,25 @@ export function cafeVisits(scene, actors) {
   const meetingLine = caption(scene);
   let meeting = null,
     nextMeeting = 10;
+  function endMeeting() {
+    meetingLine();
+    meeting = null;
+    nextMeeting = 48 + random() * 50;
+  }
   function travel(v, goal, end) {
+    // Detach both before deciding again: decide() itself calls travel().
+    if (meeting?.pair.includes(v)) {
+      const partner = meeting.pair.find((other) => other !== v);
+      endMeeting();
+      decide(partner);
+    }
+    v.invited = false;
     const { a } = v,
       start = [a.x, a.z];
     a.route = [start, ...connect(start, end)];
+    // A fresh route has not taken a step yet. A second invitation this tick
+    // must not immediately take the released partner as well.
+    a.streetWalking = false;
     a.next = 1;
     a.wait = 0;
     v.goal = goal;
@@ -191,8 +218,9 @@ export function cafeVisits(scene, actors) {
         clock: 0,
         lastLine: -1,
         chatOnly: random() < 0.18,
+        prefersSolo: !sitting && !g.player && random() < 0.2,
         served: false,
-        chat: null,
+        chats: null,
         closing: false,
       });
     const dir = g.player
@@ -274,8 +302,9 @@ export function cafeVisits(scene, actors) {
       (g) =>
         g.shop !== v.stop &&
         !g.player &&
+        g.linger == null &&
         (!g.guests.length ||
-          (!g.closing && g.guests.length === 1 && g.clock < 9)),
+          (!g.prefersSolo && !g.closing && g.guests.length === 1 && g.clock < 9)),
     );
     const open = available.filter((g) => g.guests.length);
     if (
@@ -363,6 +392,8 @@ export function cafeVisits(scene, actors) {
         v.stage = "meeting";
         return true;
       }
+      const invited = v.invited;
+      v.invited = false;
       if (v.group) {
         v.stage = "entering";
         v.nodes = v.path.slice();
@@ -373,7 +404,7 @@ export function cafeVisits(scene, actors) {
         if (!startActivity(v)) decide(v);
         return true;
       }
-      if (random() < 0.65 && startActivity(v)) return true;
+      if ((invited || random() < 0.65) && startActivity(v)) return true;
       v.stop.queue.push(v);
       v.stage = "queue";
       v.elapsed = 0;
@@ -391,7 +422,10 @@ export function cafeVisits(scene, actors) {
         if (v.group) {
           const g = v.group;
           g.guests.splice(g.guests.indexOf(v), 1);
-          if (g.player && !g.guests.length) g.rollIn = 20 + 5;
+          if (g.player && !g.guests.length) {
+            g.resting = true;
+            g.rollIn = 20 + 5;
+          }
           v.group = null;
           v.last = "meal";
         } else v.last = "shopping";
@@ -504,28 +538,85 @@ export function cafeVisits(scene, actors) {
       break;
     }
   }
-  function invite(g, dt) {
-    if (!g.player || g.guests.length) return;
-    g.rollIn -= dt;
-    if (g.rollIn > 1e-8) return;
-    g.rollIn += 5;
-    if (random() >= 0.3) return;
+  // Shared by player tables, the open mic and quiet storefronts.
+  function redirectWalker(shop, group) {
     const passing = guests.filter(
       (v) =>
-        v.sheet !== null &&
+        (!group || v.sheet !== null) &&
+        v.a.streetWalking &&
+        !v.a.transit &&
+        v.a.wait <= 0 &&
         !v.a.sprite.userData.conversation &&
         v.stage === "street" &&
-        v.goal !== "meet" &&
         !v.rush &&
-        v.goal !== "arcade" &&
-        !v.stop?.dropPoint &&
+        !v.invited &&
+        ["shopping", "takeout", "meet"].includes(v.goal) &&
         !v.pickupOrder &&
         !v.group &&
         !v.a.chat,
     );
-    if (!passing.length) return;
-    const visitor = choose(passing);
-    reserve(visitor, g);
+    if (!passing.length) return false;
+    const distance = ({ a }) =>
+      (a.x - shop.entry.x) ** 2 + (a.z - shop.entry.z) ** 2;
+    const visitor = passing.reduce((a, b) =>
+      distance(a) <= distance(b) ? a : b,
+    );
+    if (group) reserve(visitor, group);
+    else visit(visitor, shop);
+    visitor.invited = true;
+    return true;
+  }
+  let watchedShop,
+    quiet = 0;
+  function fillQuietShop(dt) {
+    const shop = shopAt(shops, player);
+    if (shop !== watchedShop) {
+      watchedShop = shop;
+      quiet = 0;
+    }
+    if (!shop) return;
+    if (
+      guests.some(
+        (v) =>
+          v.stop === shop &&
+          (v.invited ||
+            ![
+              "street",
+              "meeting",
+              "departing",
+              "receiving",
+              "returning",
+            ].includes(v.stage)),
+      )
+    ) {
+      quiet = 0;
+      return;
+    }
+    quiet += dt;
+    if (quiet <= 8 + 1e-8) return;
+    let group;
+    if (dining.includes(shop)) {
+      const free = tables.filter((g) => g.shop === shop && !g.guests.length);
+      group =
+        free.find((g) => g.player && !g.resting) ?? free.find((g) => !g.player);
+      if (!group) return;
+    }
+    if (
+      shop.mic &&
+      guests.some(
+        (v) => v.stop === shop && v.goal === "comedy" && v.stage === "street",
+      )
+    )
+      return;
+    if (redirectWalker(shop, group)) quiet = 0;
+  }
+  function invite(g, dt) {
+    if (!g.player || g.guests.length) return;
+    g.rollIn -= dt;
+    if (g.rollIn > 1e-8) return;
+    g.resting = false;
+    g.rollIn += 5;
+    if (random() < 0.3) redirectWalker(g.shop, g);
   }
   function dine(g, dt, camera) {
     invite(g, dt);
@@ -549,25 +640,30 @@ export function cafeVisits(scene, actors) {
         shop.task = { elapsed: 0, group: g, table: g.table };
     }
     if (seated.length !== guests.length) return;
-    if (g.chat === null && seated.length === 2) {
-      g.chat = exchange(
-        seated.map((v) => v.a),
-        true,
-      );
+    if (!g.chats && seated.length === 2) {
+      const actors = seated.map((v) => v.a);
+      // Draw consecutive scripts from the shuffled decks to avoid repeats.
+      g.chats = [exchange(actors, true), exchange(actors, true)];
       g.clock = 0;
     }
-    if (g.clock < 5.8 || g.served || g.chatOnly) g.clock += dt;
+    const together = seated.length === 2 || !!g.player;
+    g.clock += dt;
+    const leaving =
+      g.linger != null
+        ? (g.linger -= dt) <= 0
+        : g.clock >= soloSeconds * (together ? 2 : 1);
     const t = g.clock,
+      half = t < soloSeconds ? 0 : 1,
+      chat = g.chats?.[half],
       line =
         seated.length === 2
-          ? g.chat.line(t)
-          : [2, 6, 13, 17].findIndex((start) => t >= start && t < start + 2.8);
+          ? chat.line(t - half * soloSeconds)
+          : tableRemarks.findIndex((start) => t >= start && t < start + 2.8);
     for (const [k, v] of seated.entries()) {
       const companion = g.player && seated.length === 1;
       const talk =
         line >= 0 &&
-        line < 4 &&
-        (companion || (seated.length === 2 && line % 2 === k));
+        (companion || (seated.length === 2 && line < 4 && line % 2 === k));
       if (talk && companion) {
         const data = v.a.sprite.userData;
         if (g.lastLine !== line) {
@@ -584,13 +680,14 @@ export function cafeVisits(scene, actors) {
             true,
             true,
           );
-      } else if (talk) g.say(v.a, g.chat.id, line, camera, true);
+      } else if (talk) g.say(v.a, chat.id, line, camera, true);
       v.pose = talk
         ? 2
         : g.served && g.table && (t + v.dir * 1.4) % 5.2 < 2.05
           ? 1
           : 0;
-      if (t > 23) {
+      if (leaving) {
+        g.linger = null;
         g.closing = true;
         v.stage = "leaving";
         v.nodes = v.path.slice(0, -1).reverse();
@@ -609,6 +706,7 @@ export function cafeVisits(scene, actors) {
             !v.a.sprite.userData.conversation &&
             v.stage === "street" &&
             !v.rush &&
+            !v.invited &&
             v.goal !== "arcade" &&
             !v.stop?.dropPoint &&
             !v.pickupOrder &&
@@ -620,9 +718,10 @@ export function cafeVisits(scene, actors) {
       if (free.length < 2) return;
       const pair = free.slice(0, 2),
         place = choose(shops);
-      pair.forEach((v, i) =>
-        travel(v, "meet", lane(place, place.entry, i ? 0.86 : -0.86)),
-      );
+      pair.forEach((v, i) => {
+        v.stop = null;
+        travel(v, "meet", lane(place, place.entry, i ? 0.86 : -0.86));
+      });
       meeting = { pair, t: 0, id: exchange(pair.map((v) => v.a)) };
     }
     const { pair, id } = meeting;
@@ -639,10 +738,8 @@ export function cafeVisits(scene, actors) {
     if (line < 0) return meetingLine();
     if (line < 4) meetingLine(pair[line % 2].a, id.id, line, camera);
     else {
-      meetingLine();
+      endMeeting();
       pair.forEach(decide);
-      meeting = null;
-      nextMeeting = 48 + random() * 50;
     }
   }
   function update(dt, camera) {
@@ -694,30 +791,10 @@ export function cafeVisits(scene, actors) {
           (v.stage === "watch" ||
             (v.stage === "street" && v.goal === "comedy")),
       );
-      if (audience.length < capacity) {
-        const near = guests.filter(
-          (v) =>
-            v.stage === "street" &&
-            v.a.streetWalking &&
-            !v.a.transit &&
-            v.a.wait <= 0 &&
-            !v.group &&
-            !v.rush &&
-            !v.a.chat &&
-            !v.a.sprite.userData.conversation &&
-            !v.pickupOrder &&
-            v.stop !== club &&
-            ["shopping", "takeout"].includes(v.goal),
-        );
-        near.sort(
-          (a, b) =>
-            a.a.sprite.position.distanceToSquared(club.entry) -
-            b.a.sprite.position.distanceToSquared(club.entry),
-        );
-        for (const v of near.slice(0, capacity - audience.length))
-          visit(v, club);
-      }
+      for (let i = audience.length; i < capacity; i++)
+        if (!redirectWalker(club)) break;
     }
+    fillQuietShop(dt);
     rush(dt, camera);
     rendezvous(dt, camera);
     for (const shop of stops) line(shop, dt, camera);

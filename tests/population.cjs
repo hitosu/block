@@ -109,10 +109,32 @@ module.exports = async function checkPopulation(browser) {
      let sales=0,peakLine=0;const lines=new Set()
      const food=new Map(staff.filter(p=>shops[p.userData.owner].kind==="cafe").map(p=>[p,new Set()]))
      const activities=new Map(people.map(p=>[p,new Set()]))
+     const groups=new Set(scene.userData.seats.map(s=>s.group))
+     const completed=new Set()
+     const spoken=new WeakMap()
+     for(const g of groups){
+       if(!g.say)continue
+       const say=g.say
+       g.say=(...args)=>{
+         if(args[0]&&g.chats){
+           if(!spoken.has(g.chats))spoken.set(g.chats,new Set())
+           spoken.get(g.chats).add(args[1]+"/"+args[2])
+         }
+         return say(...args)
+       }
+     }
      for(let tick=0;tick<=7800;tick++){
       const before=people.map(p=>p.position.clone())
       const names=people.map(p=>p.name)
       animate(camera,tick*.1)
+      for(const g of groups){
+        if(!g.closing)continue
+        const seconds=g.chats?60:30
+        if(g.clock<seconds||g.clock>seconds+.11)throw Error("Unexpected visit duration "+g.clock)
+        if(g.chats&&g.chats[0].id===g.chats[1].id)throw Error("Repeated table conversation")
+        if(g.chats&&spoken.get(g.chats)?.size!==8)throw Error("Incomplete table conversations")
+        completed.add(seconds)
+      }
       if(new Set(people.map(p=>p.name)).size!==42)throw Error("Duplicate resident")
       people.forEach((p,i)=>{
        seen.add(p.name)
@@ -175,6 +197,7 @@ module.exports = async function checkPopulation(browser) {
       })
      }
      for(const action of ["approach","queue","shopping","pickup","delivery","handoff"])if(!activities.get(people[5]).has(action))throw Error("Courier missed "+action)
+     if(completed.size!==2)throw Error("Missing solo or paired visit")
      checkParcel=false
      if(!postal)throw Error("No parcel collected")
      if(!collected)throw Error("No laundry collected")
@@ -199,7 +222,8 @@ module.exports = async function checkPopulation(browser) {
        continue
       }
       if(p===people[4]||[5,6,7].some(i=>people[i]===p))continue
-      for(const stage of ['entering','talk','listen','leaving','street'])if(!states.has(stage))throw Error(p.name+' missed '+stage+' states '+[...states])
+      // A solo guest can finish a meal without speaking.
+      for(const stage of ['entering','listen','leaving','street'])if(!states.has(stage))throw Error(p.name+' missed '+stage+' states '+[...states])
      }
      if([...activities.values()].filter(a=>a.has('eat')).length<20)throw Error('Too few meals')
      if(scene.children.filter(p=>p.name==='Litter').length!==MAX_LITTER)throw Error('litter pool')
@@ -286,7 +310,10 @@ module.exports = async function checkPopulation(browser) {
      if(left.flight||right.flight||right.empty||!left.empty||machine.player)throw Error("Transfer not cleared")
      for(let step=41;step<=78;step++)animate(camera,780+step*.1)
      if(left.empty||store.refill)throw Error("Second slot not restocked")
-     const targetSeat=scene.userData.seats.find(s=>s.group.table && !s.group.guests.length)
+     const emptyTable=()=>scene.userData.seats.find(s=>s.group.table && !s.group.guests.length)
+     let now=787.8
+     for(let i=0;i<1200&&!emptyTable();i++)animate(camera,now+=.1)
+     const targetSeat=emptyTable()
      if(!targetSeat)throw Error("No empty table for companion test")
      if(targetSeat){
        const g=targetSeat.group
@@ -297,9 +324,9 @@ module.exports = async function checkPopulation(browser) {
        if(g.player!==targetSeat)throw Error("Player table not reserved")
        const meal=g.shop.playerMeal
        if(meal?.state!=="waiting")throw Error("Missing player order")
-       let ate=false,joined=false,leftAt=0,talked=false
+       let ate=false,joined=false,leftAt=0,talked=false,satAt=0
        for(let tick=1;tick<3000;tick++){
-         animate(camera,787.8+tick*.1)
+         animate(camera,now+=.1)
          if(meal.state==="ready"){
            if(ate||g.shop.task?.group!==g||g.shop.task.elapsed<5.9)throw Error("Incorrect table service")
            camera.lookAt(meal.origin)
@@ -310,8 +337,11 @@ module.exports = async function checkPopulation(browser) {
            ate=true
          }
          if(g.guests.length>1||g.guests[0]?.dir===targetSeat.dir)throw Error("Double booking")
+         if(!satAt && g.guests[0]?.stage==="meal")satAt=tick
+         if(satAt && tick-satAt<599 && g.guests[0]?.stage!=="meal")throw Error("Short companion visit")
+         if(satAt && tick-satAt>601 && g.guests[0]?.stage==="meal")throw Error("Long companion visit")
          if(!joined && g.guests.length){
-           if(tick%50)throw Error("Unexpected invite timing")
+           if(tick%50 && tick<=80)throw Error("Unexpected early invite")
            joined=true
          }
          if(g.guests[0]?.pose===2){
@@ -331,7 +361,7 @@ module.exports = async function checkPopulation(browser) {
        if(g.shop.playerMeal?.state!=="waiting")throw Error("Missing repeat visit order")
        prompt.stand()
      }
-     let now=1100
+     now=Math.max(now,1100)
      for(const format of ["bar","cafe"]){
        const neighbor=()=>scene.userData.seats.find(s=>s.group.shop.format===format && s.available() && s.group.guests.some(v=>v.stage==="meal"&&v.dir!==s.dir))
        for(let i=0;i<2500&&!neighbor();i++)animate(camera,now+=.1)
@@ -346,7 +376,14 @@ module.exports = async function checkPopulation(browser) {
        for(let i=0;i<24;i++)animate(camera,now+=.1)
        if(g.guests[0]?.pose!==2)throw Error("Missing neighbor reply "+format)
        if(g.remark>=400)throw Error("Seated neighbor asked to join")
+       const companion=g.guests[0]
        prompt.stand()
+       {
+         for(let i=0;i<39;i++)animate(camera,now+=.1)
+         if(companion.stage!=="meal")throw Error("Companion left too early")
+         for(let i=0;i<33;i++)animate(camera,now+=.1)
+         if(companion.stage==="meal")throw Error("Companion stayed too long")
+       }
      }
      for(const shop of shops.filter(s=>["barber","nails","ink"].includes(s.kind))){
        const owner=staff.find(p=>p.userData.owner===shop.id)
@@ -436,6 +473,23 @@ module.exports = async function checkPopulation(browser) {
        heights.add(tailor.scale.y)
      }
      if(views.size!==8||Math.max(...heights)-Math.min(...heights)>.08)throw Error('Tailor rotation or scale')
+     const inkStudio=shops.find(s=>s.kind==="ink")
+     const client=scene.children.find(o=>o.userData.salon===inkStudio.id)
+     const artist=staff.find(o=>o.userData.owner===inkStudio.id)
+     for(let i=0;i<8;i++){
+       const offset=inkStudio.normal.clone().applyAxisAngle(new T.Vector3(0,1,0),i*Math.PI/4)
+       camera.position.copy(inkStudio.chair).addScaledVector(offset,1)
+       camera.position.y=1.5
+       camera.lookAt(inkStudio.chair.clone().lerp(inkStudio.host,.5).setY(.93))
+       camera.updateMatrixWorld()
+       animate(camera,now)
+       if(client.material.uniforms.backrest.value!==(i>=3&&i<=5))throw Error("Wrong tattoo chair angle "+i)
+       for(const sprite of [client,artist]){
+         sprite.updateMatrixWorld()
+         const edge=x=>new T.Vector3(x,-.4,0).applyMatrix4(sprite.matrixWorld).project(camera).y
+         if(Math.abs(edge(-.5)-edge(.5))>1e-6)throw Error("Tilted tattoo seat "+i)
+       }
+     }
      const regular=staff.filter(o=>{const s=shops[o.userData.owner];return !s.chair&&!s.station})
      if(regular.length!==65)throw Error("Missing shopkeeper angles "+regular.length)
      for(const actor of regular){
@@ -450,6 +504,37 @@ module.exports = async function checkPopulation(browser) {
          animate(camera,now)
          if(actor.userData.view!==view||!actor.visible||!(actor.scale.y>.85&&actor.scale.y<2.4)||!(actor.scale.x>.14&&actor.scale.x<3.4))throw Error(actor.name+" "+view+" got "+actor.userData.view+" "+actor.scale.toArray())
        }
+     }
+     {
+     // Intercept a real rendezvous while the second walker is already waiting.
+     camera.position.set(0,1.58,0)
+     const guests=scene.userData.walkers.map(a=>a.guest).filter(Boolean)
+     let pair
+     for(let tick=0;tick<4000;tick++){
+       animate(camera,now+=.1)
+       pair=guests.filter(v=>v.goal==="meet")
+       if(pair.length===2 && pair.every(v=>v.stage==="street"))break
+     }
+     if(pair.length!==2)throw Error("Missing rendezvous")
+     const [walker,partner]=pair
+     partner.stage="meeting"
+     walker.a.wait=20
+     const empty=shops.find(s=>s.format==="shop"&&!s.mic&&!guests.some(v=>v.stop===s))
+     camera.position.copy(empty.entry).addScaledVector(empty.normal,-.6)
+     camera.position.y=1.58
+     for(let tick=0;tick<80;tick++)animate(camera,now+=.1)
+     if(guests.some(v=>v.invited&&v.stop===empty))throw Error("Early shop invitation")
+     const a=walker.a
+     a.wait=0
+     a.streetWalking=true
+     a.x=empty.entry.x+empty.normal.x*4
+     a.z=empty.entry.z+empty.normal.z*4
+     for(const other of guests)if(other!==walker)other.a.streetWalking=false
+     animate(camera,now+=.1)
+     if(!walker.invited||walker.stop!==empty)throw Error("No invitation after eight seconds")
+     if(partner.stage!=="street"||partner.goal==="meet"||!partner.stop)throw Error("Abandoned meeting partner")
+     for(let tick=0;tick<150&&walker.stage==="street";tick++)animate(camera,now+=.1)
+     if(walker.stage==="street"||walker.stop!==empty)throw Error("Visitor did not arrive")
      }
      return [new Set(cast.map(p=>p.name)).size,Math.min(...distances)]
     }

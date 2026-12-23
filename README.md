@@ -59,6 +59,8 @@ npm run dev
 
 Open [localhost:8080](http://127.0.0.1:8080). For a portable build run `npm run build` and open `dist/index.html` directly. Keep all files in `dist/` together. START keeps the title visible while the artwork loads and the renderer prepares the first frame.
 
+For an HTTP server, `npm run build -- --web` writes binary media packs to the same directory. Run `npm run build` again to switch back to portable packs. Both builds keep the engine separate from the artwork and audio. Pack names depend on their contents so the browser can reuse unchanged files.
+
 Enter a six-character code such as `M7Q-4Z2` or use REROLL. The seed controls the shop layout and initial population. A code recreates the starting district, without saving a live session. To prefill the menu append `#seed=M7Q-4Z2` to the URL.
 
 ## Controls
@@ -66,6 +68,7 @@ Enter a six-character code such as `M7Q-4Z2` or use REROLL. The seed controls th
 | Input | Action |
 | --- | --- |
 | Tab or map button | Toggle the map while walking |
+| ? with the map open | Find shops by part of their name. Backspace deletes a character. Press ?, Enter, Tab or Esc to clear the search and keep the map open. |
 | WASD, Shift | Walk, sprint |
 | Click the scene, Esc | Capture or release the mouse |
 | Arrow keys | Walk forward or backward and turn |

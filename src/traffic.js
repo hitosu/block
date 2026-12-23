@@ -72,6 +72,7 @@ export function gateTraffic(actors, visits) {
             !v.pickupOrder &&
             !v.group &&
             !v.rush &&
+            !v.invited &&
             ["shopping", "takeout"].includes(v.goal)
         : i >= 32 && i <= 35 && a.next < a.route.purchaseIndex;
     });

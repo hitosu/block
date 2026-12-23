@@ -195,21 +195,25 @@ const attractions = [
 }));
 shopCatalog.push(...attractions, club);
 // Rotate two of the five installations without displacing cafes or the arcade.
-export const shops = selectShops(
-  templates,
-  shopCatalog.filter((s) => s.exhibit === undefined && s !== club),
-);
-if (seed !== "classic") {
-  const code = parseInt(seed.replace("-", ""), 36) || 0;
-  if (code % 3 === 1)
-    shops[club.template] = { ...templates[club.template], ...club };
-  const first = code % 5,
-    second = (first + 1 + (Math.floor(code / 5) % 4)) % 5;
-  for (const a of [attractions[first], attractions[second]]) {
-    const id = a.template;
-    shops[id] = { ...templates[id], ...a };
+export let shops;
+export function resetShops() {
+  shops = selectShops(
+    templates,
+    shopCatalog.filter((s) => s.exhibit === undefined && s !== club),
+  );
+  if (seed !== "classic") {
+    const code = parseInt(seed.replace("-", ""), 36) || 0;
+    if (code % 3 === 1)
+      shops[club.template] = { ...templates[club.template], ...club };
+    const first = code % 5,
+      second = (first + 1 + (Math.floor(code / 5) % 4)) % 5;
+    for (const a of [attractions[first], attractions[second]]) {
+      const id = a.template;
+      shops[id] = { ...templates[id], ...a };
+    }
   }
 }
+resetShops();
 // Each illustration sheet has two storefronts per row. Keep the main sign
 // and the perpendicular blade on adjacent tiles for the facade shader.
 const sheets = [block0, block1, block2, block3, block4, block5];
@@ -236,6 +240,7 @@ export function signSize(shop, maxWidth, maxHeight, vertical = false) {
 function tileOrigin(tile) {
   return [(tile % 8) * 512, Math.floor(tile / 8) * 128];
 }
+const signImages = new Map();
 export function signAtlas(gates) {
   const ctx = canvas(4096, 3072);
   ctx.fillStyle = "#090e19";
@@ -251,10 +256,15 @@ export function signAtlas(gates) {
   const images = new Map();
   map.userData.ready = Promise.all(
     [...new Set(faces.map(([, [sheet]]) => sheet))].map(async (sheet) => {
-      const image = new Image();
-      image.src = sheet.default;
-      await image.decode();
-      images.set(sheet, image);
+      if (!signImages.has(sheet)) {
+        const image = new Image();
+        image.src = sheet.default;
+        signImages.set(
+          sheet,
+          image.decode().then(() => image),
+        );
+      }
+      images.set(sheet, await signImages.get(sheet));
     }),
   ).then(() => {
     for (const [tile, [sheet, cell, cols, rows, crop = 1]] of faces) {

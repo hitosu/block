@@ -1,5 +1,11 @@
 import * as T from "three";
 let seed = 791;
+export function checkpointArt() {
+  const start = seed;
+  return () => {
+    seed = start;
+  };
+}
 export function rand() {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
