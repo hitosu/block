@@ -10,6 +10,7 @@ await fs.mkdir("dist", { recursive: true });
 const html = () => fs.copyFile("src/index.html", "dist/index.html");
 await html();
 await fs.copyFile("src/assets/hitosu.webp", "dist/hitosu.webp");
+await fs.copyFile("src/assets/preview.jpg", "dist/preview.jpg");
 await fs.copyFile("src/audio/CREDITS.md", "dist/audio-credits.md");
 await sharp("src/assets/title.png")
   .webp({ quality: 92 })
