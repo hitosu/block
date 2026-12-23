@@ -173,8 +173,8 @@
 }
 #menu .creator {
   position: absolute;
-  top: 4cqh;
-  right: 4cqw;
+  top: 3cqh;
+  left: calc(8cqw - 6px);
   padding: 6px;
   filter: drop-shadow(0 2px 6px #030614);
 }
@@ -182,4 +182,12 @@
   display: block;
   width: clamp(110px, 13cqw, 190px);
   height: auto;
+}
+@container (orientation: landscape) and (max-height: 600px) {
+  #menu {
+    padding-top: 48px;
+  }
+  #menu .creator img {
+    width: 110px;
+  }
 }
