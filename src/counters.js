@@ -1,3 +1,4 @@
+import { finishDrink, updateVision } from "./drinksVision.js";
 import { parcels } from "./parcels.js";
 import washers from "./assets/washers.png";
 import * as T from "three";
@@ -333,7 +334,11 @@ export function counters(
         const h = Math.min(0.32, (cafe ? 0.35 : 0.49) / ratio) * scale;
         const flip = mirrored[variant];
         rect.set(flip ? r : l, 1 - b, (flip ? -1 : 1) * (r - l), b - t);
-        mesh.scale.set(h * ratio, h, 1);
+        mesh.scale.set(
+          h * ratio * (s.kind === "melon" && meal ? 0.83 : 1),
+          h,
+          1,
+        );
         mesh.position.copy(point);
         if (meal || flat) {
           const support = point.y;
@@ -490,6 +495,7 @@ export function counters(
       for (const slot of s.slots) {
         const { point, origin, flight } = slot;
         if (flight && transfer(slot, point, cam, dt)) {
+          finishDrink(cam, s, flight.buyer);
           slot.flight = null;
           point.copy(origin);
         }
@@ -507,5 +513,8 @@ export function counters(
       );
     });
   }
-  return (cam, dt) => ticks.forEach((run) => run(cam, dt));
+  return (cam, dt) => {
+    updateVision(cam, dt);
+    ticks.forEach((run) => run(cam, dt));
+  };
 }

@@ -76,6 +76,9 @@ export function comedy(scene, s) {
     playerSet = false;
   const extraLine = (speaker, index, camera) =>
     say(speaker, Math.floor(index / 4), index % 4, camera, false, true);
+  // A listener still occupies the spot on the tick its wait expires.
+  const listening = ([v, spot]) =>
+    spot !== 0 && v.nodes.length === 1 && v.nodes[0][2] === 0;
   const say = caption(scene),
     responses = [caption(scene), caption(scene)];
   const stand = {
@@ -117,11 +120,7 @@ export function comedy(scene, s) {
       playerSet = false;
     }
     if (!m.comic) {
-      const waiting = m.player
-        ? [...(s.audience ?? [])].filter(
-            ([v, spot]) => spot !== 0 && v.a.wait > 0,
-          )
-        : [];
+      const waiting = m.player ? [...(s.audience ?? [])].filter(listening) : [];
       if (!waiting.length) {
         silence = 0;
         nextCall = 10;
@@ -150,7 +149,7 @@ export function comedy(scene, s) {
       m.comic.a &&
       !m.elapsed &&
       !m.inRoom(camera.position) &&
-      ![...(s.audience ?? [])].some(([v, spot]) => spot !== 0 && v.a.wait > 0)
+      ![...(s.audience ?? [])].some(listening)
     ) {
       m.comic.a.wait += dt;
       return;
@@ -187,9 +186,7 @@ export function comedy(scene, s) {
     }
     if (t >= 7) {
       if (!m.reaction[set]) {
-        const crowd = [...(s.audience?.keys() ?? [])].filter(
-          (v) => v !== m.comic && v.a.wait > 0,
-        );
+        const crowd = [...(s.audience ?? [])].filter(listening).map(([v]) => v);
         m.reaction[set] = crowd.map((v) => [
           v,
           Math.random() < 0.6 ? 96 + good() : 108 + bad(),

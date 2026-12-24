@@ -1,3 +1,14 @@
+import frostbite from "./audio/riff-frostbite.mp3";
+import sakura from "./audio/riff-sakura.mp3";
+import hazard from "./audio/riff-hazard.mp3";
+import ghost from "./audio/riff-ghost.mp3";
+import express from "./audio/trailer-express.mp3";
+import tides from "./audio/trailer-tides.mp3";
+import garden from "./audio/trailer-garden.mp3";
+import circuit from "./audio/trailer-circuit.mp3";
+import signal from "./audio/trailer-signal.mp3";
+import night from "./audio/night.mp3";
+import thunder from "./audio/thunder.mp3";
 import cameraTick from "./audio/tick.mp3";
 import shutter from "./audio/shutter.mp3";
 import tuning from "./audio/tune.mp3";
@@ -5,7 +16,22 @@ import broadcast from "./audio/broadcast.mp3";
 import crystal from "./audio/crystal.mp3";
 import bass from "./audio/bass.mp3";
 import pad from "./audio/pad.mp3";
-import { recordSound } from "./records.js";
+import record0 from "./audio/record-0.mp3";
+import record1 from "./audio/record-1.mp3";
+import record2 from "./audio/record-2.mp3";
+import record3 from "./audio/record-3.mp3";
+import record4 from "./audio/record-4.mp3";
+import record5 from "./audio/record-5.mp3";
+import record6 from "./audio/record-6.mp3";
+import record7 from "./audio/record-7.mp3";
+import record8 from "./audio/record-8.mp3";
+import record9 from "./audio/record-9.mp3";
+import record10 from "./audio/record-10.mp3";
+import record11 from "./audio/record-11.mp3";
+import record12 from "./audio/record-12.mp3";
+import record13 from "./audio/record-13.mp3";
+import record14 from "./audio/record-14.mp3";
+import record15 from "./audio/record-15.mp3";
 import { shopAt } from "./shopAt.js";
 import { ambience, rooms, streetClips, kitchen, dispenser } from "./foley.js";
 const { rainfall, murmur, taxi, scooter, cycle, metro, chime, sole, heel } =
@@ -38,13 +64,18 @@ function roomMix() {
       // Different cycle lengths keep the two layers from repeating in sync.
       source.playbackRate.value = i ? 1.27 - rate * 0.28 : rate;
       level.gain.value = (i ? balance : 1) / Math.hypot(1, balance);
+      if ((i ? support : main) === rainfall) {
+        room.shower = level.gain;
+        room.rainLevel = level.gain.value;
+        level.gain.value = 0;
+      }
       source.connect(level).connect(filter);
       source.start(now, Math.random() * buffer.duration);
       return source;
     });
     nextUpdate = 0;
   }
-  return (shop, now, playing) => {
+  return (shop, now, playing, intensity) => {
     if (shop !== current?.shop) {
       if (current?.sources) {
         current.gain.setTargetAtTime(0, now, 0.14);
@@ -55,6 +86,8 @@ function roomMix() {
     }
     if (!current?.gain || now < nextUpdate) return;
     nextUpdate = now + 0.08;
+    if (current.shower)
+      current.shower.setTargetAtTime(current.rainLevel * intensity, now, 0.3);
     const { entry, normal } = shop;
     const outside = Math.max(
       0,
@@ -106,15 +139,30 @@ function streetMix() {
       .catch(console.warn);
     return level.gain;
   }
-  loop(rainfall, 0.095);
+  const showers = loop(rainfall, 0);
   const voices = loop(murmur, 0);
   const strides = new WeakMap();
   let nextStep = 0,
     nextChime = 0,
     nextCrowdUpdate = 0;
-  return (inside, now, walkers, shop) => {
+  return (inside, now, walkers, shop, intensity, strike) => {
+    if (strike) {
+      decode(thunder)
+        .then((buffer) => {
+          if (!active) return;
+          const source = audio.createBufferSource(),
+            level = audio.createGain();
+          source.buffer = buffer;
+          source.playbackRate.value = 0.87 + Math.random() * 0.2;
+          level.gain.value = 0.34;
+          source.connect(level).connect(bus);
+          source.start();
+        })
+        .catch(console.warn);
+    }
     if (now >= nextCrowdUpdate) {
       nextCrowdUpdate = now + 0.12;
+      showers.setTargetAtTime(intensity * 0.17, now, 0.3);
       let density = 0,
         closest = 16,
         walker,
@@ -197,6 +245,21 @@ function nightMusic() {
   const level = audio.createGain();
   level.gain.value = 0;
   level.connect(master);
+  // Decode the long mono recording at its native rate to avoid doubling
+  // its memory footprint on devices with a 48 kHz audio context.
+  let continuation;
+  fetch(night)
+    .then((r) => r.arrayBuffer())
+    .then((bytes) =>
+      new OfflineAudioContext(1, 1, 24000).decodeAudioData(bytes),
+    )
+    .then((buffer) => {
+      continuation = buffer;
+    })
+    .catch(console.warn);
+  const recording = audio.createGain();
+  recording.gain.value = 0.073;
+  recording.connect(level);
   const chords = [
     [38, 53, 57, 60, 64],
     [34, 53, 57, 62, 65],
@@ -263,6 +326,15 @@ function nightMusic() {
         key(chord[1 + (beat >> 1)], at, 1.6, 0.016, -0.28);
       tick = (tick + 1) % 128;
       at += step;
+      // Let the final notes decay over the entrance of the recorded passage.
+      // The original scheduler resumes under the recording's closing fade.
+      if (!tick && continuation) {
+        const source = audio.createBufferSource();
+        source.buffer = continuation;
+        source.connect(recording);
+        source.start(at);
+        at += continuation.duration - 2;
+      }
     }
   };
 }
@@ -433,7 +505,8 @@ function kitchenSounds(shop, now) {
       continue;
     const point = shop.cookPosition ?? shop.host;
     if (listener.position.distanceToSquared(point) > 36) return;
-    localClip(sounds[i], point, 0.39, end - elapsed).catch(console.warn);
+    const gain = shop.kind === "butcher" ? [0.68, 0.52, 0.48][i] : 0.39;
+    localClip(sounds[i], point, gain, end - elapsed).catch(console.warn);
     lastEvent = now;
   }
 }
@@ -466,7 +539,7 @@ async function nearbySound(shop) {
   filter.frequency.value = 1400 + ((shop.id * 37) % 72) * 58;
   const yaw = listener.rotation.y;
   pan.pan.value = (x * Math.cos(yaw) - z * Math.sin(yaw)) / (d + 0.5);
-  gain.gain.value = 0.13 * (1 - d / 6.8) ** 1.4;
+  gain.gain.value = (shop.kind === "butcher" ? 0.27 : 0.13) * (1 - d / 6.8) ** 1.4;
   source.connect(filter).connect(gain).connect(pan).connect(master);
   source.start();
 }
@@ -484,7 +557,10 @@ let audio,
   lastEvent = -Infinity;
 export function toggleSound(on) {
   active = on;
-  if (!on) stopMarch();
+  if (!on) {
+    stopMarch();
+    trailerMusic(null);
+  }
   if (on) {
     next = 0;
     nextDrop = 0;
@@ -680,8 +756,13 @@ async function playStand(p, type, d) {
   channels.set(d, sources);
   const radio = type === "receiver";
   if (radio && d.pick !== 1) return;
-  const clips = radio
-    ? [[tuning, 0, 0.85, 0, 0.24], [broadcast, (d.frequency ?? 2) * 4, 4, 0.85, 0.48]]
+  const clips = type === "guitar"
+    ? [[[frostbite, sakura, hazard, ghost][d.selected], 0, 4, 0, 0.74]]
+    : radio
+    ? [
+        [tuning, 0, 0.85, 0, 0.24],
+        [broadcast, (d.frequency ?? 2) * 4, 4, 0.85, 0.48],
+      ]
     : [[[crystal, bass, pad][d.pick], 0, 5, 0, 0.48]];
   const buffers = await Promise.all(clips.map(([url]) => decode(url)));
   if (!active || !listener || channels.get(d) !== sources) return;
@@ -719,7 +800,9 @@ export function soundEvent(p, type, cat) {
   lastEvent = audio.currentTime;
   if (type === "shutter" || type === "cameraTick") {
     const snap = type === "shutter";
-    localClip(snap ? shutter : cameraTick, p, snap ? 1.15 : 0.25).catch(console.warn);
+    localClip(snap ? shutter : cameraTick, p, snap ? 1.15 : 0.25).catch(
+      console.warn,
+    );
     return;
   }
   if (type === "patch" || type === "receiver") {
@@ -728,31 +811,7 @@ export function soundEvent(p, type, cat) {
     type = "demo";
   }
   if (type === "guitar") {
-    const { selected: index, beat } = cat;
-    const riff = [
-      [0, 7, 12, 14, 19, 16],
-      [12, 10, 7, 10, 12, 15, 12],
-      [0, 0, 3, 0, 5, 6, 5],
-      [0, 7, 11, 14, 18, 19],
-    ][index];
-    const root = [164.81, 146.83, 82.41, 110][index];
-    riff.forEach((step, i) => {
-      const f = root * 2 ** (step / 12),
-        at = (i * beat) / 1000;
-      const sustain = i === riff.length - 1 ? 1.25 : 0.55;
-      note(p, f, sustain, 0.105, "triangle", at);
-      note(
-        p,
-        f * 1.003,
-        sustain * 0.72,
-        index === 2 ? 0.054 : 0.022,
-        "sawtooth",
-        at,
-      );
-      note(p, f * 3, 0.14, 0.036, "sine", at);
-      if (index === 2) note(p, f * 1.5, 0.34, 0.045, "square", at);
-      if (index === 3) note(p, f * 2, 0.7, 0.042, "sine", at + 0.21);
-    });
+    playStand(p, type, cat).catch(console.warn);
     return;
   }
   if (type === "demo") {
@@ -959,34 +1018,86 @@ function planMusic(display, now) {
   march = { level, end: now + at };
   lastEvent = now;
 }
-// One melodic cue per cut. Only the screen in focus gets the audio channel.
-const themes = [
-  [146.83, "triangle", [0, 7, 0, 10, 9, 3, 7, 14, 12]],
-  [196, "sine", [0, 4, 7, 9, 2, 7, 11, 14, 12]],
-  [293.66, "sine", [12, 7, 3, 2, 7, 0, 10, 15, 7]],
-  [110, "sawtooth", [0, 12, 3, 7, 0, 7, 10, 15, 12]],
-  [130.81, "triangle", [0, 12, 7, 6, 3, -5, 2, 7, 14]],
-];
-let lastScreen, lastCut;
+const trailers = [express, tides, garden, circuit, signal];
+let screenAudio;
 function trailerMusic(track) {
-  if (!track) {
-    lastScreen = null;
-    return false;
+  if (screenAudio && screenAudio.track !== track) {
+    screenAudio.source?.stop();
+    screenAudio = null;
   }
-  if (track === lastScreen && track.frame === lastCut) return true;
-  lastScreen = track;
-  lastCut = track.frame;
-  const { point, film, frame } = track;
-  const [root, wave, melody] = themes[film];
-  const hz = root * 2 ** (melody[frame] / 12);
-  const end = frame === 8;
-  note(point, hz, end ? 1.8 : 0.96, film === 3 ? 0.057 : 0.12, wave);
-  note(point, hz * 2.003, 0.38, 0.036, "sine", 0.025);
-  if (frame === 0 || frame === 4 || end)
-    note(point, root / 2, 1.3, 0.16, "sine", 0, 0.97);
-  if (film === 2 || film === 4)
-    note(point, hz * 1.5, 0.73, 0.046, "sine", 0.24);
-  if (film === 3) note(point, 125, 0.24, 0.14, "sine", 0, 0.34);
+  if (!track) return false;
+  if (!screenAudio) {
+    const current = {
+      track,
+      gain: audio.createGain(),
+      pan: audio.createStereoPanner(),
+    };
+    screenAudio = current;
+    decode(trailers[track.film]).then((buffer) => {
+      // The viewer may have changed TVs or walked back in mid-trailer.
+      if (screenAudio !== current || !active) return;
+      const offset = track.elapsed ?? 0;
+      if (offset >= buffer.duration) return;
+      const source = audio.createBufferSource();
+      current.source = source;
+      source.buffer = buffer;
+      source.connect(current.gain).connect(current.pan).connect(master);
+      source.start(0, offset);
+    }).catch(console.warn);
+  }
+  const { level, pan } = spatial(track.point);
+  screenAudio.gain.gain.setTargetAtTime(level * 0.8, audio.currentTime, 0.03);
+  screenAudio.pan.pan.value = pan;
+  return true;
+}
+const records = [
+  record0,
+  record1,
+  record2,
+  record3,
+  record4,
+  record5,
+  record6,
+  record7,
+  record8,
+  record9,
+  record10,
+  record11,
+  record12,
+  record13,
+  record14,
+  record15,
+];
+let deck;
+function recordSound(r) {
+  const now = performance.now();
+  if (deck && (deck.r !== r || deck.started !== r.started || now >= r.until)) {
+    deck.source?.stop();
+    deck = null;
+  }
+  if (!r || now >= r.until) return false;
+  if (!deck) {
+    const current = (deck = {
+      r,
+      started: r.started,
+      gain: audio.createGain(),
+      pan: audio.createStereoPanner(),
+    });
+    decode(records[r.track])
+      .then((buffer) => {
+        if (deck !== current || performance.now() >= r.until) return;
+        const source = (current.source = audio.createBufferSource());
+        source.buffer = buffer;
+        source.connect(current.gain).connect(current.pan).connect(master);
+        source.start(0, (performance.now() - current.started) / 1000);
+      })
+      .catch(() => {
+        if (deck === current) deck = null;
+      });
+  }
+  const { pan, level } = spatial(r.point);
+  deck.gain.gain.setTargetAtTime(level * 0.8, audio.currentTime, 0.03);
+  deck.pan.pan.value = pan;
   return true;
 }
 export function soundscape(camera, t, walkers = []) {
@@ -1011,8 +1122,14 @@ export function soundscape(camera, t, walkers = []) {
   }
   const inside =
     !!room && camera.position.clone().sub(shop.entry).dot(shop.normal) < 0;
-  street(inside, audio.currentTime, walkers, shop);
-  rain.gain.setTargetAtTime(inside ? 0.025 : 0.065, audio.currentTime, 0.26);
+  const weather = camera.userData.weather,
+    intensity = Math.min(1.55, weather?.rain ?? 0.48);
+  street(inside, audio.currentTime, walkers, shop, intensity, weather?.thunder);
+  rain.gain.setTargetAtTime(
+    (inside ? 0.025 : 0.065) * (1.68 * intensity),
+    audio.currentTime,
+    0.26,
+  );
   hum.gain.setTargetAtTime(
     (0.003 * brightness(shop, t)) / (1 + best * 0.075),
     audio.currentTime,
@@ -1024,11 +1141,10 @@ export function soundscape(camera, t, walkers = []) {
     nextDrop = now + 2 + Math.random() * 4;
   }
   planMusic(shop.exhibit === 0 ? shop.display : null, now);
-  const playing =
-    !!march ||
-    trailerMusic(shop.trailer) ||
-    (shop.vinyl && recordSound(shop.vinyl, note));
-  roomTone(room, now, playing);
+  const screening = trailerMusic(shop.trailer);
+  const playing = recordSound(shop.vinyl) || !!march || screening ||
+    (shop.demo?.guitars && performance.now() - shop.demo.at < 4000);
+  roomTone(room, now, playing, intensity);
   score(now, inside, playing);
   if (playing) return;
   if (now - lastEvent < 2) return;
@@ -1036,7 +1152,7 @@ export function soundscape(camera, t, walkers = []) {
     next = now + 5 + Math.random() * 7;
     lastEvent = now;
     nearbySound(shop).catch(() => {});
-  } else if (!inside && now > nextDrop) {
+  } else if (!inside && intensity > 0.05 && now > nextDrop) {
     nextDrop = now + 4 + Math.random() * 9;
     const theta = Math.random() * Math.PI * 2;
     const drop = {

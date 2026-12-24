@@ -1,3 +1,4 @@
+require("node:fs").mkdirSync("tmp/tests", { recursive: true });
 const { chromium } = require("playwright-core"),
   { build } = require("esbuild");
 (async () => {
@@ -76,7 +77,7 @@ const { chromium } = require("playwright-core"),
       const [names, url] = await page.evaluate(() => window.check());
       console.log(seed, names);
       require("fs").writeFileSync(
-        "tests/arcade-" + seed + ".png",
+        "tmp/tests/arcade-" + seed + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       );
       await page.close();

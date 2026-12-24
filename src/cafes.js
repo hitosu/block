@@ -1,3 +1,4 @@
+import { streetRoute, joinQueue, queueFull, queueSpot } from "./footTraffic.js";
 import { tryDemo } from "./showpieces.js";
 import { comedy } from "./comedy.js";
 import { soundEvent } from "./sound.js";
@@ -10,33 +11,26 @@ import {
 } from "./neighborhood.js";
 import { courier } from "./delivery.js";
 import { shops } from "./shops.js";
-import {
-  seed,
-  local,
-  lane,
-  shuffle,
-  choose,
-  connect,
-  random,
-} from "./routes.js";
+import { seed, local, lane, shuffle, choose, random } from "./routes.js";
 import { placeSetting, preloadSeats } from "./booths.js";
 import {
   caption,
   consultation,
   exchange,
-  greetingDeck,
+  storytelling,
+  barConversation,
+  seatedPause,
   deck,
-  joinRequest,
+  farewellPause,
   serviceVoices,
   speakerVisible,
 } from "./dialogue.js";
 import { purchase } from "./counters.js";
 
 const soloSeconds = 30;
-const tableRemarks = [2, 6, 13, 17, 32, 39, 47, 54];
 
 // Sheet neighbours share an atlas, never a timetable.
-export function cafeVisits(scene, actors) {
+export function cafeVisits(scene, actors, walls) {
   const serving = deck(24, Math.random);
   const dining = shops.filter((s) => s.kind === "cafe" || s.format === "bar");
   const owners = new Map(
@@ -48,8 +42,12 @@ export function cafeVisits(scene, actors) {
     show = comedy(scene, club);
   let nextShow = 1;
   const stops = shops.filter((s) => !dining.includes(s));
-  const tables = dining.flatMap((shop) =>
-    (shop.format === "bar" ? [0] : [-1, 1]).map((table) => ({
+  // Food counters participate in both the walk-up queue and seat reservations.
+  const tables = [
+    ...dining,
+    ...stops.filter((s) => s.format === "counter"),
+  ].flatMap((shop) =>
+    (shop.kind === "cafe" ? [-1, 1] : [0]).map((table) => ({
       shop,
       table,
       guests: [],
@@ -59,7 +57,6 @@ export function cafeVisits(scene, actors) {
   scene.userData.seats = [];
   for (const shop of shops) {
     const groups = tables.filter((g) => g.shop === shop);
-    if (shop.format === "counter") groups.push({ shop, table: 0, guests: [] });
     for (const group of groups)
       for (const dir of [-1, 1]) {
         const n = shop.normal,
@@ -112,11 +109,13 @@ export function cafeVisits(scene, actors) {
                 origin: point.clone().set(x, 0.885, z),
               };
             }
+            // Joining a chat-only diner also places an order for them.
+            group.chatOnly = false;
             group.askToJoin = false;
             group.resting = false;
             group.rollIn = 5;
             group.clock = 0;
-            group.lastLine = -1;
+            group.story = null;
           },
         });
       }
@@ -198,9 +197,10 @@ export function cafeVisits(scene, actors) {
       decide(partner);
     }
     v.invited = false;
+    v.approach = null;
     const { a } = v,
       start = [a.x, a.z];
-    a.route = [start, ...connect(start, end)];
+    a.route = streetRoute(start, end, walls);
     // A fresh route has not taken a step yet. A second invitation this tick
     // must not immediately take the released partner as well.
     a.streetWalking = false;
@@ -213,12 +213,13 @@ export function cafeVisits(scene, actors) {
   }
   function reserve(v, g, sitting = false) {
     const { shop, table } = g,
-      bar = !table;
+      stool = !table;
     if (!g.guests.length)
       Object.assign(g, {
         clock: 0,
-        lastLine: -1,
-        chatOnly: random() < 0.18,
+        story: null,
+        barChat: null,
+        chatOnly: false,
         prefersSolo: !sitting && !g.player && random() < 0.2,
         served: false,
         chats: null,
@@ -231,19 +232,25 @@ export function cafeVisits(scene, actors) {
         : choose([-1, 1]);
     const u = table * 1.94 + dir * 0.54;
     const path = (
-      bar
+      shop.format === "counter"
         ? [
-            [shop.stoolCenter + dir * 0.33, -2.4],
-            [shop.stoolCenter + dir * 0.33, 0.56],
+            [shop.stoolCenter + dir * shop.stoolOffset, -1.25],
+            [shop.stoolCenter + dir * shop.stoolOffset, -0.24],
             [shop.stoolCenter + dir * (shop.stoolOffset - 0.25), 0.56],
           ]
-        : [
-            [dir * 0.27, -2.43],
-            [dir * 0.27, 0.3],
-            [dir * 0.27, 2.01],
-            [u, 2.01],
-            [u, 0.995],
-          ]
+        : stool
+          ? [
+              [shop.stoolCenter + dir * 0.33, -2.4],
+              [shop.stoolCenter + dir * 0.33, 0.56],
+              [shop.stoolCenter + dir * (shop.stoolOffset - 0.25), 0.56],
+            ]
+          : [
+              [dir * 0.27, -2.43],
+              [dir * 0.27, 0.3],
+              [dir * 0.27, 2.01],
+              [u, 2.01],
+              [u, 0.995],
+            ]
     ).map(([x, d]) => local(shop, x, d));
     Object.assign(v, {
       dir,
@@ -252,9 +259,11 @@ export function cafeVisits(scene, actors) {
       stop: shop,
       pose: 0,
       drinkWait: 0,
+      eatingTime: 0,
+      portionTaken: false,
     });
     g.guests.push(v);
-    travel(v, bar ? "bar" : "cafe", lane(shop, shop.entry, dir * 0.84));
+    travel(v, stool ? shop.format : "cafe", lane(shop, shop.entry, dir * 0.84));
     if (sitting) {
       v.stage = "meal";
       [v.a.x, v.a.z] = path.at(-1);
@@ -277,7 +286,7 @@ export function cafeVisits(scene, actors) {
               ? v.pickupOrder
                 ? "collectLaundry"
                 : "dropLaundry"
-              : shop.format === "takeout"
+              : ["takeout", "counter"].includes(shop.format)
                 ? "takeout"
                 : "shopping",
       lane(shop, shop.entry, random() * 2 - 1),
@@ -296,8 +305,8 @@ export function cafeVisits(scene, actors) {
     let ticket = random() * weights.reduce((a, b) => a + b, 0);
     return list.find((_, i) => (ticket -= weights[i]) < 0) ?? list.at(-1);
   }
-  function decide(v) {
-    if (v.pickupOrder && v.pickupOrder.remaining <= 0)
+  function decide(v, turnedAway = false) {
+    if (!turnedAway && v.pickupOrder && v.pickupOrder.remaining <= 0)
       return visit(v, v.pickupOrder.shop);
     const available = tables.filter(
       (g) =>
@@ -335,7 +344,6 @@ export function cafeVisits(scene, actors) {
         (t) => t.shop === shop && t.table === (i < 8 ? -1 : 1),
       );
       guests.filter((v) => v.sheet === i).forEach((v) => reserve(v, g, true));
-      g.chatOnly = false;
     }
   }
   const initial = shuffle(
@@ -374,7 +382,6 @@ export function cafeVisits(scene, actors) {
     } else if (i < 4 + venues.length && seed !== "classic") {
       const g = choose(tables.filter((t) => t.shop === venues[i - 4]));
       reserve(v, g);
-      g.chatOnly = false;
     } else decide(v);
   }
 
@@ -383,10 +390,6 @@ export function cafeVisits(scene, actors) {
   const astronomer = dome && owners.get(dome.id)?.sprite;
   let lastProjection = 0;
   const deliver = courier(scene, actors[5], guests, stops, voices.speak);
-  function leave(v) {
-    v.stage = "returning";
-    v.nodes = [v.a.route.at(-1)];
-  }
   function arrive(v) {
     if (v.arrive) return v.arrive();
     if (v.stage === "receiving") return true;
@@ -396,22 +399,27 @@ export function cafeVisits(scene, actors) {
         v.stage = "meeting";
         return true;
       }
+      const direct = !!v.approach;
+      v.approach = null;
       const invited = v.invited;
       v.invited = false;
       if (v.group) {
         v.stage = "entering";
-        v.nodes = v.path.slice();
+        v.nodes = v.path.slice(direct ? 1 : 0);
         return true;
       }
       v.rush = false;
+      if (queueFull(v.stop)) {
+        // Keep a pending collection for the next trip.
+        decide(v, true);
+        return true;
+      }
       if (v.stop.cabinets || v.stop.mic || v.stop.exhibit === 0) {
         if (!startActivity(v)) decide(v);
         return true;
       }
       if ((invited || random() < 0.65) && startActivity(v)) return true;
-      v.stop.queue.push(v);
-      v.stage = "queue";
-      v.elapsed = 0;
+      joinQueue(v);
       return true;
     }
     if (v.stage === "queue" || v.stage === "shopping" || v.stage === "meeting")
@@ -421,7 +429,11 @@ export function cafeVisits(scene, actors) {
     if (!v.nodes.length) {
       if (v.stage === "entering") {
         v.stage = "meal";
-        v.group.askToJoin = Boolean(v.group.player && v.group.table);
+        v.group.askToJoin = Boolean(v.group.player);
+        // Only guests who actually sit down with the player can skip food.
+        v.group.chatOnly = Boolean(
+          v.group.table && v.group.player && random() < 0.15,
+        );
       } else if (v.stage === "leaving") {
         if (v.group) {
           const g = v.group;
@@ -433,8 +445,8 @@ export function cafeVisits(scene, actors) {
           v.group = null;
           v.last = "meal";
         } else v.last = "shopping";
-        leave(v);
-      } else if (v.stage === "returning") decide(v);
+        decide(v);
+      }
     }
     return true;
   }
@@ -444,9 +456,8 @@ export function cafeVisits(scene, actors) {
     if (!q?.length) return;
     const { entry: p, normal: n } = shop;
     for (const [i, v] of q.entries()) {
-      const a = v.a,
-        depth = (shop.chair ? 0.34 : 0.78) - i * 0.94;
-      const target = [p.x - n.x * depth, p.z - n.z * depth];
+      const a = v.a;
+      const target = queueSpot(shop, i);
       v.nodes = [target];
       if (Math.hypot(a.x - target[0], a.z - target[1]) > 0.02) continue;
       a.yaw = Math.atan2(-n.x, -n.z);
@@ -539,7 +550,7 @@ export function cafeVisits(scene, actors) {
         shop.format === "takeout" ? 0.87 : shop.front ? 0.53 : 0.36;
       v.nodes = [
         [p.x + n.z * offset, p.z - n.x * offset],
-        [p.x + n.z * offset + n.x * 2.3, p.z - n.x * offset + n.z * 2.3],
+        [p.x + n.z * offset + n.x * 1.25, p.z - n.x * offset + n.z * 1.25],
       ];
       break;
     }
@@ -586,13 +597,7 @@ export function cafeVisits(scene, actors) {
         (v) =>
           v.stop === shop &&
           (v.invited ||
-            ![
-              "street",
-              "meeting",
-              "departing",
-              "receiving",
-              "returning",
-            ].includes(v.stage)),
+            !["street", "meeting", "departing", "receiving"].includes(v.stage)),
       )
     ) {
       quiet = 0;
@@ -601,7 +606,11 @@ export function cafeVisits(scene, actors) {
     quiet += dt;
     if (quiet <= 8 + 1e-8) return;
     let group;
-    if (dining.includes(shop)) {
+    if (
+      dining.includes(shop) ||
+      (shop.format === "counter" &&
+        tables.some((g) => g.shop === shop && g.player))
+    ) {
       const free = tables.filter((g) => g.shop === shop && !g.guests.length);
       group =
         free.find((g) => g.player && !g.resting) ?? free.find((g) => !g.player);
@@ -624,10 +633,12 @@ export function cafeVisits(scene, actors) {
     g.rollIn += 5;
     if (random() < 0.3) redirectWalker(g.shop, g);
   }
-  function serveDrinks(shop, seated, dt, leaving) {
+  function serveCounter(shop, seated, dt, leaving) {
+    const food = shop.format === "counter";
     for (const v of seated) {
+      if (food && v.portionTaken) continue;
       v.drinkWait = Math.max(0, v.drinkWait - dt);
-      if (leaving && Math.random() >= 0.4) continue;
+      if (!food && leaving && Math.random() >= 0.4) continue;
       if (leaving || v.drinkWait <= 0) {
         const [x, z] = local(
           shop,
@@ -640,8 +651,13 @@ export function cafeVisits(scene, actors) {
           .filter((slot) => !slot.empty)
           .sort((a, b) => distance(a) - distance(b))[0];
         // An empty counter costs a turn. Departure replaces the next turn.
-        if (!leaving) v.drinkWait = 10 + Math.random() * 10;
-        if (slot) purchase(shop, v.a.sprite, slot);
+        if (food) {
+          // Wait for a real serving. No repeat orders or takeaway roll.
+          if (slot && purchase(shop, v.a.sprite, slot)) v.portionTaken = true;
+        } else {
+          if (!leaving) v.drinkWait = 10 + Math.random() * 10;
+          if (slot) purchase(shop, v.a.sprite, slot);
+        }
       }
     }
   }
@@ -657,66 +673,105 @@ export function cafeVisits(scene, actors) {
     if (!seated.length) return;
     if (g.table && !g.chatOnly && !g.served && !shop.task)
       shop.task = { elapsed: 0, group: g, table: g.table };
+    // A reservation alone does not interrupt a conversation at the bar.
+    if (
+      shop.format === "bar" &&
+      !g.player &&
+      seated.length === 1 &&
+      g.linger == null
+    ) {
+      const chat = (g.barChat ??= barConversation());
+      const turn = chat.line(g.clock);
+      const v = seated[0],
+        host = owners.get(shop.id);
+      v.pose = turn >= 0 && turn < 4 && turn % 2 === 0 ? 2 : 0;
+      if (
+        turn >= 0 &&
+        turn < 4 &&
+        host &&
+        !(host.sprite.userData.nextReply > performance.now()) &&
+        !(v.a.sprite.userData.nextReply > performance.now())
+      )
+        g.say(turn % 2 ? host : v.a, chat.id, turn, camera, true, false, true);
+      g.clock += dt;
+      const leaving =
+        guests.length === 1 && g.clock >= chat.duration + farewellPause;
+      serveCounter(shop, seated, dt, leaving);
+      if (leaving) leaveTable(g, v);
+      return;
+    }
     if (seated.length !== guests.length) {
-      if (!g.table) serveDrinks(shop, seated, dt, false);
+      if (!g.table) serveCounter(shop, seated, dt, false);
       return;
     }
     if (!g.chats && seated.length === 2) {
       const actors = seated.map((v) => v.a);
       // Draw consecutive scripts from the shuffled decks to avoid repeats.
       g.chats = [exchange(actors, true), exchange(actors, true)];
+      g.secondAt = g.chats[0].duration + 3 * seatedPause();
       g.clock = 0;
     }
-    const together = seated.length === 2 || !!g.player;
-    g.clock += dt;
+    const companion = g.player && seated.length === 1;
+    const story = companion && (g.story ??= storytelling(g.askToJoin));
+    const t = (g.clock += dt);
+    let chat,
+      line = -1,
+      finished;
+    if (story) {
+      if (story.update(t)) line = story.line ?? 0;
+      finished = story.done;
+    } else if (seated.length === 2) {
+      const second = g.secondAt;
+      chat = g.chats[Number(t >= second)];
+      const elapsed = t >= second ? t - second : t;
+      line = chat.line(elapsed);
+      finished = t >= second + chat.duration + farewellPause;
+    } else finished = t >= soloSeconds;
+    // A busy kitchen can outlast a conversation. Independent diners stay for food.
+    const waitingForFood =
+      ((g.table && !g.player) || shop.format === "counter") &&
+      seated.some((v) => v.eatingTime < 1);
     const leaving =
-      g.linger != null
-        ? (g.linger -= dt) <= 0
-        : g.clock >= soloSeconds * (together ? 2 : 1);
-    if (!g.table) serveDrinks(shop, seated, dt, leaving);
-    const t = g.clock,
-      half = t < soloSeconds ? 0 : 1,
-      chat = g.chats?.[half],
-      line =
-        seated.length === 2
-          ? chat.line(t - half * soloSeconds)
-          : tableRemarks.findIndex((start) => t >= start && t < start + 2.8);
+      g.linger != null ? (g.linger -= dt) <= 0 : finished && !waitingForFood;
+    if (!g.table) serveCounter(shop, seated, dt, leaving);
     for (const [k, v] of seated.entries()) {
-      const companion = g.player && seated.length === 1;
-      const talk =
-        line >= 0 &&
-        (companion || (seated.length === 2 && line < 4 && line % 2 === k));
+      const talk = line >= 0 && (companion || (line < 4 && line % 2 === k));
       if (talk && companion) {
-        const data = v.a.sprite.userData;
-        if (g.lastLine !== line) {
-          g.lastLine = line;
-          const draw = (data.greetings ??= greetingDeck(data.resident % 4));
-          g.remark = line === 0 && g.askToJoin ? joinRequest() : draw();
+        if (!(v.a.sprite.userData.nextReply > performance.now())) {
+          if (story.request != null)
+            g.say(
+              v.a,
+              Math.floor(story.request / 4),
+              story.request % 4,
+              camera,
+              true,
+              true,
+            );
+          else g.say(v.a, "story", line, camera, true);
         }
-        if (!(data.nextReply > performance.now()))
-          g.say(
-            v.a,
-            Math.floor(g.remark / 4),
-            g.remark % 4,
-            camera,
-            true,
-            true,
-          );
       } else if (talk) g.say(v.a, chat.id, line, camera, true);
       v.pose = talk
         ? 2
-        : g.served && g.table && (t + v.dir * 1.4) % 5.2 < 2.05
+        : ((g.served && g.table) || v.portionTaken) &&
+            (t + v.dir * 1.4) % 5.2 < 2.05
           ? 1
           : 0;
-      if (leaving) {
-        g.linger = null;
-        g.closing = true;
-        v.stage = "leaving";
-        v.nodes = v.path.slice(0, -1).reverse();
-        v.setting.clear();
-        v.a.shade.visible = true;
-      }
+      if (v.pose === 1) v.eatingTime += dt;
+      if (leaving) leaveTable(g, v);
     }
+  }
+  function leaveTable(g, v) {
+    g.linger = null;
+    g.closing = true;
+    v.stage = "leaving";
+    v.nodes = v.path.slice(0, -1).reverse();
+    const n = g.shop.normal;
+    const [x, z] = v.nodes.at(-1);
+    const pull =
+      (x - g.shop.origin.x) * n.x + (z - g.shop.origin.z) * n.z - 1.25;
+    v.nodes[v.nodes.length - 1] = [x - pull * n.x, z - pull * n.z];
+    v.setting.clear();
+    v.a.shade.visible = true;
   }
   function rendezvous(dt, camera) {
     if (!meeting) {
@@ -727,6 +782,8 @@ export function cafeVisits(scene, actors) {
           (v) =>
             !v.a.sprite.userData.conversation &&
             v.stage === "street" &&
+            !v.a.shelter &&
+            !v.approach &&
             !v.rush &&
             !v.invited &&
             v.goal !== "arcade" &&
@@ -757,7 +814,8 @@ export function cafeVisits(scene, actors) {
     b.yaw = a.yaw + Math.PI;
     meeting.t += dt;
     const line = id.line(meeting.t);
-    if (line < 0) return meetingLine();
+    if (line < 0 || (line === 4 && meeting.t < id.duration + farewellPause))
+      return meetingLine();
     if (line < 4) meetingLine(pair[line % 2].a, id.id, line, camera);
     else {
       endMeeting();
@@ -795,7 +853,10 @@ export function cafeVisits(scene, actors) {
       for (const [v, spot] of club.audience ?? []) {
         if (spot !== 0 || v.a.wait > 0 || club.mic.comic === v) continue;
         club.audience.delete(v);
-        if (!startActivity(v)) leave(v);
+        if (!startActivity(v)) {
+          v.stage = "leaving";
+          v.nodes = [local(club, club.mic.performerX, -1.25)];
+        }
         break;
       }
     }

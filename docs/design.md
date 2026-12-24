@@ -6,7 +6,13 @@ The [directory](catalog.md) lists the people, places and objects you can encount
 
 Explore a rainy neighbourhood at night in first person. Follow a pedestrian, stop for dinner, listen in on a conversation, try an arcade cabinet or take a door to another block. There is no score, set route or ending. The neighbourhood carries on even when you stand still.
 
+## Shop design
+
+Moss Garden and the planetarium show two ways to combine illustrated objects with a small 3D installation. A plant attracts fireflies. A projector changes the sky and the astronomer responds. Give each shop a distinct action whose result is visible in the room. Let residents discover it too.
+
 ## Block numbers and travel
+
+- Residential entrances have numbered plaques and twelve door designs. Pedestrians can leave or rejoin the street through them. Players can travel only through the boundary gates.
 
 - The title screen suggests a **Block number** in XXX-XXX format. The initial choice uses randomness and the current time. Choose **Reroll** for another suggestion or type six letters or digits, with or without the hyphen.
 - Press **START** to load the block. The button fills from left to right and shows **LOADING** with a percentage. The first 70% tracks media downloads by size. When playing from local files, the indicator advances as each pack finishes loading. The rest covers scene preparation and graphics uploads. It reaches 100% after the first frame appears, then the menu closes. A normal visit starts on the central street.
@@ -46,11 +52,11 @@ Steam rises in pulsing wisps from recessed grates with bolted metal frames. It r
 
 Shopkeepers work at their own venues. The moving population includes pedestrians, four local cats and three drones. Sleepers stay beside the walls, outside the flow of foot traffic.
 
-- **Foot traffic.** At any time, 35 of 43 distinct pedestrians are on the streets or indoors. They may cross the neighbourhood for a meeting, a table, a purchase, a laundry visit or an arcade game. Each walks at a different pace. On long streets they keep different distances from the centre line. Faster walkers pick a side early, hold it until they pass and slow down in tight spaces. They return to their routes before turns and entrances. They steer around you and oncoming traffic. You cannot walk through them.
+- **Foot traffic.** At any time, 35 of 43 distinct pedestrians are on the streets or indoors. They may cross the neighbourhood for a meeting, a table, a purchase, a laundry visit or an arcade game. Each walks at a different pace. On long streets they keep different distances from the centre line. Faster walkers pick a side early, hold it until they pass and slow down in tight spaces. After clearing the doorway they head towards their next destination, merging diagonally when the pavement is clear. A blocked turn keeps them on the straight exit until there is room. They steer around you and oncoming traffic. You cannot walk through them.
 - **Local activity.** When choosing a shop or table, pedestrians give nearby venues up to 25% more weight. The bonus falls to zero at 16 metres from you.
 - **Quiet shops.** Stay inside a shop or within 1.5 metres of its open frontage for more than eight seconds without a visitor and the nearest available pedestrian walking down the street heads over. They walk there and use the shop normally. The shop waits for that visitor to arrive before inviting anyone else. Leaving the area or seeing a customer arrive resets the timer.
 - **Change of plans.** Quiet shops, invitations to your table and Open Mic all draw from passing pedestrians. If someone changes course on the way to a street meeting, their partner immediately picks another destination, even if already waiting. Conversations in progress, reserved seats and collection trips keep their priority.
-- **Arrivals and departures.** Occasionally a free pedestrian leaves through a door as someone from the reserve enters on the opposite side. You never see two copies of the same pedestrian. A changeover cannot interrupt a meal, a handover or a return trip for laundry.
+- **Arrivals and departures.** A free pedestrian may leave through a numbered entrance or a boundary gate. Another resident enters through a different door. When both use boundary gates, they use opposite sides of the block. You never see two copies of the same pedestrian. A changeover cannot interrupt a meal, a handover or a return trip for laundry.
 - **Visitors.** Look for Iris the courier, Reed the crane, Brass the diver and Ember in an orange jacket. Three urban spirits also use the doors. Grove is a ram with a bonsai growing on his head, Static is a moth wearing headphones and Ripple is a river otter with a diving tank. They can join you at a café.
 - **Drones.** The courier queues with customers, collects an actual item and delivers it to a random pedestrian or shopkeeper. After two deliveries to the same type of recipient, the next goes to the other type if possible. You can see the item change hands at both ends. A medical drone occasionally visits a resting cat. A police drone patrols the streets.
 - **Sleepers.** Several residents sleep on the ground along back walls, clear of doorways. Walk around them or talk to them to hear a sleepy mumble.
@@ -61,7 +67,7 @@ Press **E** to talk to a pedestrian or shopkeeper. A pedestrian in the street st
 
 Speech appears above the speaker on a translucent background. Each line is centred in the smallest of four widths that fits the text. The tail stays centred above the speaker. You only see a bubble when you can see the speaker. Once visible, the whole bubble draws over the scene so a wall cannot cut off the text. During a handover, visibility is checked separately for each participant. A short, varied sequence of soft tones marks the start of each line.
 
-There are 72 street conversations, 32 table conversations, 64 scripts for personality pairings and 50 conversations with shopkeepers. Each has four connected lines. Requests to join a table, fortunes and direct responses to you count separately.
+There are 72 street conversations, 32 table conversations, 24 bar exchanges, 64 scripts for personality pairings and 50 conversations with shopkeepers. Each has four connected lines. Requests to join a table, fortunes and direct responses to you count separately.
 
 Two pedestrians may arrange to meet in the street. Neighbours at a table or bar can talk to each other. The dialogue depends on the pairing of couriers, technicians, creative types and neighbours. Line lengths and pauses vary. In venues without goods for sale, visitors can chat with the owner.
 
@@ -81,10 +87,10 @@ Ribbed paper lanterns glow outside cafés and some food stalls. At a bar, the ro
 
 1. Take any free seat, including one beside a guest. A pedestrian still on the way to that chair yields it to you. The camera drops to seated height.
 2. With a neighbouring seat free, every five seconds there is a 30% chance an available visitor will set out to join you. They walk from their current position. Nobody else gets the same invitation until that visit ends.
-3. A guest joining you in a café opens with one of 32 requests to sit down. No button press is needed. If you join someone, the conversation starts with an ordinary remark. Bar guests also use ordinary remarks.
-4. At café tables and bars, a lone visitor stays for 30 seconds. One in five visitors choosing an empty table prefers to sit alone, though you can still join them. A pair stays for a minute from the time both are seated. Two residents have two different conversations, one in each half of the minute. A neighbour sitting with you makes occasional remarks instead.
+3. In cafes and bars, an arriving companion opens with one of 32 requests to sit down. If you join them, they go straight into a personal story. The 64 stories share a shuffled deck. Each has seven lines with variable pauses. **Talk** brings the next line forward. Use it during the final line or the three seconds of silence afterwards to start another story. You can keep the conversation going indefinitely.
+4. One in five residents choosing an empty table prefers to sit alone. A lone cafe visit usually lasts 30 seconds. A solo bar guest chats with the bartender until the conversation ends or someone sits beside them. Residents have one exchange on the street or two when seated together. The pause between seated exchanges is three times a normal pause. Conversations end with three quiet seconds. A shared visit typically lasts about a minute, depending on the lines and pauses.
 5. If you stand up first, your companion stays another four to seven seconds before leaving. Sit back down during that pause to continue together. After a neighbour leaves, there are 20 quiet seconds followed by five seconds until the next check.
-6. The café owner prepares and delivers one dish per sitting. Your order is independent of your neighbour’s. Press **E** to eat once the plate arrives. To get another serving, stand up and sit down again.
+6. The café owner prepares and delivers one dish per sitting. Your order is independent of your neighbour’s. A guest joining you at a cafe has a 15% chance of coming just to talk. Otherwise they order food and eat between lines, even if you have already finished. Solo visitors and pairs who come to a cafe independently always order and stay long enough for each person to eat. Press **E** to eat once the plate arrives. To get another serving, stand up and sit down again.
 7. Move or press **E** at the **Stand up** prompt to leave. This clears your order and frees the seat.
 
 ## Cats
@@ -105,11 +111,13 @@ When the cloud appears, up to three available pedestrians within five metres sto
 
 ## Picture and sound
 
-A quiet electric piano accompanies the walk. It softens indoors and gives way to records playing in the vinyl shop.
+A quiet electric piano accompanies the walk. The original 50-second opening leads into a 242-second recorded passage. The opening returns during its final two seconds, about once every 4 minutes 51 seconds. It softens indoors and gives way to records playing in the vinyl shop.
+
+Weather cycles through drizzle, moderate rain, downpours, easing rain and dry spells. One downpour in ten becomes a cloudburst with 2.6 times the peak normal rain density. Street pedestrians speed up, seek free spots under nearby awnings and resume their routes as rain eases. Fog changes independently, usually staying light and occasionally building into a dense bank over 17 to 39 seconds. Shop equipment, screens and fixtures share the street's distance fog in both direct views and reflections. Rain transitions take 10 to 17 seconds, extending to about 25 seconds for large swings into or out of cloudbursts. Individual streaks fade in and out. Each transition is followed by 9 to 27 seconds of steady weather. The sky texture contains only clouds. Falling drops, splash density and rain volume follow the same intensity. In dry spells the street stays wet and reflective, with no rain or impact rings. A rare lightning strike during heavy rain lights the clouds and streets. Thunder follows 1.1 to 3.2 seconds later. Strikes are at least two minutes apart.
 
 Night traffic hums beneath the rain. Distant voices blend into a murmur that grows clearer as more pedestrians come within eight metres. Speech bubbles have a distinct voice cue. Music and ambient sounds keep their usual levels while characters talk. Nearby walkers make soft footsteps on wet pavement. A taxi, a scooter, a bicycle bell or a passing metro train occasionally cuts through. Walls soften and muffle traffic. New street sounds begin outdoors.
 
-Each of the 87 venues has its own continuous mix, including alternate tenants. Listen for water and a slow pump in the aquarium, a washing drum and splashing at Bubble Wash, or conversation over simmering stock at a noodle counter. The sound fades in over the last 1.5 metres before the entrance, follows the direction of the shop and fades out as you walk away. It softens during record playback and trailers.
+Each of the 87 venues has its own continuous mix, including alternate tenants. Listen for water and a slow pump in the aquarium, a washing drum and splashing at Bubble Wash, or conversation over simmering stock at a noodle counter. The sound fades in over the last 1.5 metres before the entrance, follows the direction of the shop and fades out as you walk away. It softens during record playback, guitar riffs and trailers.
 
 A bell rings as you enter a market stall. Listen near a shop to hear the work inside, from the clink of ice at a bar to scissors at the tailor or a wrench at the repair bench. Each shop template has three cues that vary in pitch and play without immediate repeats. Exhibits have their own sounds.
 
@@ -118,3 +126,8 @@ A bell rings as you enter a market stall. Listen near a shop to hear the work in
 - Signs hang flat on walls or project on double-sided brackets. Indoor and outdoor panels preserve the artwork’s proportions. Light comes from visible lamps, neon and screens. Mirrors at the tailor, barber, nail salon and tattoo studio show an illustrated reflection that shifts with the viewing angle. The frame stays put. Passers-by do not appear in the reflection.
 - Layers of residential towers form the skyline. Streets vary in finishes, silhouettes in lit windows and reflections on wet roads. Clouds should look natural even directly overhead.
 - Sound defaults to on and starts after player input. Sound and fullscreen controls sit at the top right. Rain softens indoors. Occasional local sounds fade with distance from their source. See the [sound credits](../src/audio/CREDITS.md) for details on the sound library.
+
+
+### Bar drinks
+
+A drink reaching the player from a highball, sake or cocktail bar adds one hidden point, up to 15. One point wears off every eight seconds while playing. Each point increases the sway. From ten points on, a second image appears and grows more pronounced with each drink. Transitions are gradual. Movement, aiming and HUD controls are unchanged.

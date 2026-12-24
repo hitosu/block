@@ -40,12 +40,12 @@ async function whiteEdges(buf) {
   }
   return ((100 * white) / Math.max(edges, 1)).toFixed(2);
 }
-fs.mkdirSync("tests/atlas", { recursive: true });
+fs.mkdirSync("tmp/tests/atlas", { recursive: true });
 let sheet = [],
   names = [],
   n = 0;
 async function save() {
-  const base = "tests/alpha-" + n++;
+  const base = "tmp/tests/alpha-" + n++;
   const png = await sharp({
     create: {
       width: 1080,
@@ -77,7 +77,7 @@ for (const name of fs
   const buf = Buffer.from(res.contents.split(",")[1].split('"')[0], "base64");
   if (!(await sharp(buf).metadata()).hasAlpha) continue;
   const url = "atlas/" + cards.length + ".webp";
-  fs.writeFileSync("tests/" + url, buf);
+  fs.writeFileSync("tmp/tests/" + url, buf);
   cards.push(
     `<a href="${url}"><img loading="lazy" src="${url}" alt="${name}"><span>${name} · bright edge ${await whiteEdges(buf)}%</span></a>`,
   );
@@ -93,7 +93,7 @@ for (const name of fs
 if (sheet.length) await save();
 
 fs.writeFileSync(
-  "tests/sprites.html",
+  "tmp/tests/sprites.html",
   `<!doctype html><meta charset=utf-8><title>BLOCK • Sprites</title>
 <style>body{background:#19191f;color:white;font:16px system-ui;margin:0}
 header{position:sticky;top:0;background:#19191f;padding:1em}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--size,350px),1fr));gap:16px;padding:16px}

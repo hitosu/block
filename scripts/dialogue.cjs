@@ -1,6 +1,8 @@
 const fs = require("node:fs");
 let total = 0;
 for (const [name, count] of [
+  ["stories", 64],
+  ["bar", 24],
   ["duel", 3],
   ["reboot", 1],
   ["petting", 3],
@@ -21,7 +23,7 @@ for (const [name, count] of [
     .trim()
     .split(/\r?\n/)
     .map((row) => row.split("|"));
-  const columns = name === "flowers" ? 1 : 4;
+  const columns = name === "flowers" ? 1 : name === "stories" ? 7 : 4;
   if (
     lines.length !== count ||
     lines.some(

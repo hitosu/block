@@ -30,6 +30,8 @@ export function rushHours(stalls, visitors, visit, first) {
     const free = visitors.filter(
       (v) =>
         v.stage === "street" &&
+        !v.a.shelter &&
+        !v.approach &&
         !v.group &&
         ["shopping", "takeout"].includes(v.goal) &&
         !v.pickupOrder &&
@@ -125,6 +127,11 @@ export function startActivity(v) {
       target[3] += Math.PI;
     }
     v.nodes.push(target);
+  } else if (s.press) {
+    v.nodes.push(
+      node(side * s.displaySpan, 0.45, 2, 3 * side),
+      node(spot * 0.54, 0.88, 3, -spot * 0.7),
+    );
   } else if (type === "browse") {
     const span = s.displaySpan;
     for (const dir of crowd.size === 1 ? [side, -side] : [side]) {
@@ -176,7 +183,8 @@ export function activityStop(v) {
     if (v.stop.exhibit === 0) v.switchIn = 1.5 + Math.random() * 1.5;
     else if (v.stop.display) activate(v.stop, v.a.sprite);
     if (v.stop.demo) tryDemo(v.stop);
-    if (v.stop.press) pullPrint(v.stop);
+    if (v.stop.press && !v.nodes.length)
+      pullPrint(v.stop, undefined, v.a.sprite);
     if (v.stop.vinyl) {
       if (performance.now() >= v.stop.vinyl.until) cue(v.stop.vinyl);
     } else if (v.stage === "listen" && !v.stop.demo?.guitars)

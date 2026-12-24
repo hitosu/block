@@ -1,3 +1,4 @@
+require("node:fs").mkdirSync("tmp/tests", { recursive: true });
 const { chromium } = require("playwright-core");
 const { build } = require("esbuild");
 (async () => {
@@ -139,19 +140,19 @@ const { build } = require("esbuild");
         [shift, t],
       );
       require("fs").writeFileSync(
-        "tests/mail-" + name + ".png",
+        "tmp/tests/mail-" + name + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       );
     }
     const pair = await page.evaluate(() => window.pair());
     require("node:fs").writeFileSync(
-      "tests/galaxy-pair.png",
+      "tmp/tests/galaxy-pair.png",
       Buffer.from(pair.split(",")[1], "base64"),
     );
     for (const side of [0, 1.15]) {
       const url = await page.evaluate((side) => window.chef(side), side);
       require("node:fs").writeFileSync(
-        "tests/chef-" + side + ".png",
+        "tmp/tests/chef-" + side + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       );
     }
@@ -161,7 +162,7 @@ const { build } = require("esbuild");
         side,
       );
       require("node:fs").writeFileSync(
-        "tests/noodles-" + side + ".png",
+        "tmp/tests/noodles-" + side + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       );
     }
@@ -177,7 +178,7 @@ const { build } = require("esbuild");
         [id, t],
       );
       require("node:fs").writeFileSync(
-        "tests/worker-" + id + "-" + t + ".png",
+        "tmp/tests/worker-" + id + "-" + t + ".png",
         Buffer.from(shot.split(",")[1], "base64"),
       );
     }
@@ -206,7 +207,7 @@ const { build } = require("esbuild");
     ]) {
       const url = await page.evaluate((p) => window.shot(...p), pose);
       require("node:fs").writeFileSync(
-        "tests/" + name + ".png",
+        "tmp/tests/" + name + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       );
     }
@@ -226,18 +227,18 @@ const { build } = require("esbuild");
         [id, t, sale],
       );
       require("node:fs").writeFileSync(
-        "tests/" + name + ".png",
+        "tmp/tests/" + name + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       );
     }
     const shell = await page.evaluate(() => window.tea(29));
     require("node:fs").writeFileSync(
-      "tests/shell.png",
+      "tmp/tests/shell.png",
       Buffer.from(shell.split(",")[1], "base64"),
     );
     const detail = await page.evaluate(() => window.tea());
     require("node:fs").writeFileSync(
-      "tests/tea-close.png",
+      "tmp/tests/tea-close.png",
       Buffer.from(detail.split(",")[1], "base64"),
     );
     for (const [kind, side, t] of [
@@ -253,7 +254,7 @@ const { build } = require("esbuild");
         [kind, side, t],
       );
       require("node:fs").writeFileSync(
-        "tests/" + kind + "-view" + side + ".png",
+        "tmp/tests/" + kind + "-view" + side + ".png",
         Buffer.from(shot.split(",")[1], "base64"),
       );
     }
@@ -264,7 +265,7 @@ const { build } = require("esbuild");
           [shift, kind],
         );
         require("node:fs").writeFileSync(
-          "tests/mirror-" +
+          "tmp/tests/mirror-" +
             (kind === "barber" ? "" : kind + "-") +
             shift +
             ".png",
@@ -289,24 +290,24 @@ const { build } = require("esbuild");
         [id, t],
       );
       require("node:fs").writeFileSync(
-        "tests/" + name + ".png",
+        "tmp/tests/" + name + ".png",
         Buffer.from(shot.split(",")[1], "base64"),
       );
     }
     const cat = await page.evaluate(() => window.cat());
     require("node:fs").writeFileSync(
-      "tests/perch.png",
+      "tmp/tests/perch.png",
       Buffer.from(cat.split(",")[1], "base64"),
     );
     const plate = await page.evaluate(() => window.dinner());
     require("node:fs").writeFileSync(
-      "tests/player-meal.png",
+      "tmp/tests/player-meal.png",
       Buffer.from(plate.split(",")[1], "base64"),
     );
     const mist = await page.evaluate(() => window.walker());
     if (mist)
       require("node:fs").writeFileSync(
-        "tests/mist.png",
+        "tmp/tests/mist.png",
         Buffer.from(mist.split(",")[1], "base64"),
       );
   } finally {

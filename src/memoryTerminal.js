@@ -1,6 +1,4 @@
-import { finishMap } from "./finishes.js";
 import * as T from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { canvas } from "./art.js";
 
 import { shuffle } from "./routes.js";
@@ -269,65 +267,25 @@ export function sectorLines(sector) {
   }).slice(0, 7);
 }
 export function memoryTerminal(scene, shop) {
-  const d = shop.demo,
-    root = new T.Group();
-  root.position.copy(d.point);
-  root.rotation.y = Math.atan2(shop.normal.x, shop.normal.z);
-  scene.add(root);
-  const mint = 0x60fdd0,
-    ink = 0x101825;
-  function box(color, w, h, depth, x, y, z) {
-    const m = new T.Mesh(
-      new RoundedBoxGeometry(w, h, depth, 3, 0.026),
-      new T.MeshBasicMaterial({
-        color,
-        map:
-          color === mint
-            ? null
-            : finishMap(scene, color === ink ? "paint" : "metal"),
-      }),
-    );
-    m.position.set(x, y, z);
-    root.add(m);
-    return m;
-  }
-  box(0x293145, 1.08, 0.142, 0.67, 0, 0.071, 0);
-  box(0x444e65, 1.12, 0.84, 0.31, 0, 0.54, -0.13);
-  box(ink, 1.08, 0.8, 0.07, 0, 0.54, 0.044);
+  const d = shop.demo;
   const c = canvas(1024, 720),
     map = new T.CanvasTexture(c.canvas);
   map.colorSpace = T.SRGBColorSpace;
   const face = new T.Mesh(
-    new T.PlaneGeometry(1, 0.703125),
+    new T.PlaneGeometry(1.28, 0.9),
     new T.MeshBasicMaterial({ map }),
   );
-  root.add(face);
-  face.position.set(0, 0.54, 0.081);
-  const key = box(mint, 0.48, 0.063, 0.17, 0.264, 0.17, 0.218);
-  const label = canvas(512, 160);
-  label.fillStyle = "#0d1829";
-  label.fillRect(0, 0, 512, 160);
-  label.font = "bold 63px monospace";
-  label.fillStyle = "#72ffde";
-  label.fillText("NEXT  >>", 95, 103);
-  const button = new T.Mesh(
-    new T.PlaneGeometry(0.443, 0.139),
-    new T.MeshBasicMaterial({ map: new T.CanvasTexture(label.canvas) }),
-  );
-  key.add(button);
-  button.position.y = 0.032;
-  button.rotation.x = -Math.PI / 2;
-  box(ink, 0.4, 0.016, 0.108, -0.25, 0.15, 0.22);
-  for (let i = 0; i < 11; i++)
-    box(0xd19b56, 0.017, 0.012, 0.066, -0.42 + i * 0.033, 0.16, 0.22);
+  face.position.copy(d.point);
+  face.rotation.y = Math.atan2(d.normal.x, d.normal.z);
+  scene.add(face);
+  face.updateMatrixWorld(true);
   const ray = new T.Raycaster();
   ray.far = 3.85;
-  root.updateMatrixWorld(true);
   d.switches = {
     hover: -1,
     hit(origin, dir) {
       ray.set(origin, dir);
-      const hit = ray.intersectObjects([face, key], false)[0];
+      const hit = ray.intersectObject(face, false)[0];
       if (hit)
         return { score: hit.distance * 0.14, index: 0, label: d.buttons[0] };
     },
@@ -335,8 +293,7 @@ export function memoryTerminal(scene, shop) {
   let last;
   return (camera) => {
     if (camera.position.distanceToSquared(d.point) > 16) d.reading = false;
-    key.material.color.setHex(d.switches.hover === 0 ? 0xffb647 : mint);
-    key.position.y = performance.now() - d.at < 140 ? 0.148 : 0.17;
+    face.material.color.setHex(d.switches.hover === 0 ? 0xffffff : 0xdcebee);
     if (last === d.memory) return;
     last = d.memory;
     const lines = sectorLines(last);

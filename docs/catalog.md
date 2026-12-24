@@ -4,7 +4,7 @@
 
 ## Street landmarks
 
-Each block has six groups of buildings with twelve entrances apiece. Wall signs are easy to read from across the street. Projecting panels help you spot an entrance from further down the pavement. Aim at a sign to see the name used on the map. At the edge of the neighbourhood, a display above each door identifies the next block. Residents also use these doors.
+Each block has six groups of buildings with twelve shop entrances and eight numbered residential entrances apiece. Wall signs are easy to read from across the street. Projecting panels help you spot an entrance from further down the pavement. Aim at a sign to see the name used on the map. At the edge of the neighbourhood, a display above each door identifies the next block. Residents also use these doors.
 
 | What you see | How it works |
 | --- | --- |
@@ -74,9 +74,9 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Tailor | Change the outfit on the mannequin |
 | Dragon Udon | Table service · Dragon udon |
 | Cycle Repair | Spin the wheel |
-| Vinyl Shop | Preview records |
-| Rebuilt drone parts | Market · a drone · Disconnect at 90–100% charge |
-| Green Cross pharmacy | Market · a box of medicine · Check a simulated pulse |
+| Vinyl Shop | Preview eight of sixteen records |
+| Rebuilt drone parts | Market · a drone · Wake three clockwork pollinators |
+| Green Cross pharmacy | Market · a box of medicine · Scan a mechanical heart and take one of 16 printed reports |
 | Dango | Takeout · dango |
 | Rainbow crepe | Takeout · a rainbow crepe |
 | Melon bubble tea | Takeout · melon bubble tea |
@@ -105,7 +105,7 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Galaxy cocktail bar | Bar · a galaxy cocktail |
 | Okonomiyaki | Seated counter · okonomiyaki |
 | Mochi sweets | Takeout · mochi |
-| Salvaged neural chips | Market · a neural chip · Browse 256 log fragments at the archive terminal |
+| Salvaged neural chips | Market · a neural chip · Browse 256 log fragments on the wall screen |
 | Print Gallery | Make a woodblock print |
 
 ## 15 alternatives

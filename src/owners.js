@@ -318,7 +318,8 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
       );
       body.name = shop.name + " owner";
       body.userData.owner = shop.id;
-      if (cafe || shop.dish >= 0) shop.cookPosition = body.position;
+      if (cafe || shop.dish >= 0 || shop.kind === "butcher")
+        shop.cookPosition = body.position;
       body.userData.design =
         Array.from(maps.keys()).indexOf(sheet) + ":" + Math.max(0, n % 5);
       scene.add(body);
@@ -381,7 +382,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
               : 0;
         } else if (sheet === rocker) {
           const elapsed = performance.now() - shop.demo.at;
-          frame = Number(elapsed < 1320);
+          frame = Number(elapsed < 4000);
           if (frame) body.userData.action = "strum";
         } else if (shop.display) {
           const elapsed = performance.now() - shop.display.since;

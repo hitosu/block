@@ -90,31 +90,21 @@ export function retail(shop, corner, place, obstacle, light, pos) {
   if (corner) {
     place("panel", corner * 2.14, 1.47, 0, 2.97, 2.93, 0.22, wall);
     obstacle(corner * 2.14, 0, 2.97, 0.22);
-    place(
-      "panel",
-      corner * 2.14,
-      1.57,
-      0.132,
-      2.56,
-      1.98,
-      0.035,
-      0x817884,
-      20 + (id % 5),
-    );
-    for (let k = -3; k <= 3; k++)
-      place(
-        "rod",
-        corner * 2.14 + k * 0.35,
-        1.55,
-        0.19,
-        0.037,
-        2.24,
-        0.037,
-        wood,
-      );
-    place("case", corner * 2.14, 0.555, 0.19, 2.83, 0.12, 0.5, metal);
+    const u = corner * 1.44;
+    place("case", u, 1.19, 0.145, 1.2, 2.22, 0.085, dark);
+    place("case", u, 2.435, 0.148, 0.58, 0.226, 0.084, metal);
+    place("bar", u, 2.56, 0.193, 0.54, 0.018, 0.06, 0xffdeaa, -2);
+    const foot = pos(u, 0, 0.49),
+      road = pos(u, 0, 5);
+    shop.entrance = {
+      point: [foot.x, foot.z],
+      road: [road.x, road.z],
+      center: pos(u, 1.19, 0.195),
+      normal: shop.normal,
+    };
   }
-  if (id % 3 !== 0)
+  shop.awning = id % 3 !== 0;
+  if (shop.awning)
     place("awning", 0, 0, 0, 6.72, 1, 0.9, [wall, wood, dark][id % 3]);
   else
     for (const j of [0, 1, 2])
@@ -559,8 +549,10 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     shop.parcels = [];
     const add = (u, y, z, style, width) =>
       shop.parcels.push({ point: pos(u, y, z), style, width });
+    // The first two parcels are the postmark targets on the counter.
+    add(x - w * 0.24, top, -1.64, 8, 0.49);
+    add(x + w * 0.24, top, -1.64, 7, 0.49);
     for (const sign of [-1, 1]) {
-      add(x + sign * w * 0.24, top, -1.64, sign > 0 ? 2 : 1, 0.49);
       const count = corner ? 2 : 3,
         center = x + sign * w * 0.29;
       for (let r = 0; r < 3; r++) {
@@ -571,7 +563,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
             center + (k - (count - 1) / 2) * 0.49,
             y + 0.033,
             -2.61,
-            (k + r + (sign > 0 ? 2 : 0)) % 4,
+            (k + r * count + (sign > 0 ? 6 : 0)) % 12,
             0.39 + 0.045 * ((k + r) % 3),
           );
       }
@@ -715,11 +707,13 @@ export function retail(shop, corner, place, obstacle, light, pos) {
   } else if (shop.format !== "shop") {
     counter(shop, x, w, hand, place, pos, plinth, obstacle, ring);
     if (instrument) stageInstrument(x - hand * (w * 0.5 - 0.92), -0.56);
-    else if (kind === "limb" || kind === "chips") {
+    else if (kind === "chips") {
+      shop.demo.point = pos(x - hand * (w / 2 - 0.145), 1.56, -0.83);
+      shop.demo.normal = pos(hand, 0, 0).sub(shop.origin);
+    } else if (kind === "limb") {
       const u = x - hand * (w * 0.5 - 0.92);
       const top = plinth(u, -0.56, 1.16, 0.79, 0.77, metal);
-      if (kind === "limb") shop.duelPoint = pos(u, top, -0.56);
-      else shop.demo.point = pos(u, top, -0.56);
+      shop.duelPoint = pos(u, top, -0.56);
       place("bar", u, top - 0.14, -0.165, 1.02, 0.026, 0.02, 0x52efda, -2);
     }
   } else if (service) {
@@ -977,26 +971,26 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       place("curtain", x + k * 0.55, 0, 0, 0.54, 1, 0.48, wall);
   }
   if (corner) {
-    const m = corner * 2.06;
-    place("case", m, 1.08, 0.64, 1.02, 1.96, 0.74, wall);
+    const m = corner * 2.84;
+    place("case", m, 0.95, 0.47, 0.89, 1.72, 0.64, wall);
     place(
       "panel",
       m,
-      1.08,
-      1.02,
-      0.99,
-      1.92,
+      0.95,
+      0.8,
+      0.86,
+      1.68,
       0.025,
       0xffffff,
       220 + ((Math.floor(id / 3) + Math.floor(id / 12)) % 4),
     );
-    light(m, 1.43, 1.09, 0x91e7ff, 2.7, 0.8, 1.4);
-    obstacle(m, 0.63, 1.05, 0.83);
+    light(m, 1.28, 0.89, 0x91e7ff, 2.7, 0.8, 1.4);
+    obstacle(m, 0.47, 0.9, 0.68);
     machines.push({
       id,
-      center: pos(m, 0.46, 1.08),
+      center: pos(m, 0.41, 0.85),
       stop: pos(m, 0, 1.99),
-      button: pos(m, 0.97, 1.076),
+      button: pos(m, 0.86, 0.85),
     });
   }
 }

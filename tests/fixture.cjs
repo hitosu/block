@@ -3,7 +3,9 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 // Keep embedded texture data out of the DevTools protocol.
 module.exports = function fixture(output) {
-  const dir = fs.mkdtempSync(path.join(__dirname, ".fixture-"));
+  const scratch = path.join(__dirname, "..", "tmp", "tests");
+  fs.mkdirSync(scratch, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(scratch, ".fixture-"));
   const html = path.join(dir, "fixture.html"),
     js = path.join(dir, "bundle.js");
   fs.writeFileSync(html, "<!doctype html><body>");

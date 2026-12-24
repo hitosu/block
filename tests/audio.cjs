@@ -10,12 +10,23 @@ const assert = require("node:assert/strict");
     (sum, f) => sum + files.statSync(folder + "/" + f).size,
     0,
   );
+  const media = clips.filter(name => /^(trailer|riff)-/.test(name));
+  const mediaBytes = media.reduce((n,f) => n + files.statSync(folder + "/" + f).size, 0);
+  assert.equal(media.length, 9);
+  assert.ok(mediaBytes <= 360 * 1024, "Keep TV and guitar clips under 360 KiB");
   const standBytes = ["crystal", "bass", "pad", "tune", "broadcast"].reduce(
     (sum, name) => sum + files.statSync(folder + "/" + name + ".mp3").size, 0,
   );
   const shutterBytes = files.statSync(folder + "/shutter.mp3").size;
   assert.ok(shutterBytes <= 3 * 1024, "Keep the shutter under 3 KiB");
-  assert.ok(bytes - standBytes - shutterBytes <= 512 * 1024, "Keep ambience and effects under 512 KiB");
+  const vinylBytes = clips.filter(name => name.startsWith("record-"))
+    .reduce((sum, name) => sum + files.statSync(folder + "/" + name).size, 0);
+  const thunderBytes = files.statSync(folder + "/thunder.mp3").size;
+  assert.ok(vinylBytes <= 16 * 70 * 1024, "Keep vinyl previews under 70 KiB each on average");
+  assert.ok(thunderBytes <= 23 * 1024, "Keep thunder under 23 KiB");
+  const scoreBytes = files.statSync(folder + "/night.mp3").size;
+  assert.ok(scoreBytes <= 1.5 * 1024 * 1024, "Keep the night score under 1.5 MiB");
+  assert.ok(bytes - mediaBytes - scoreBytes - vinylBytes - thunderBytes - standBytes - shutterBytes <= 512 * 1024, "Keep ambience and effects under 512 KiB");
   assert.ok(standBytes <= 144 * 1024, "Keep synth and radio clips under 144 KiB");
   const { outputFiles, metafile } = await build({
     metafile: true,
@@ -39,7 +50,7 @@ const assert = require("node:assert/strict");
           }
           if(cats==="orders"){
             for(const s of shops){
-              if((s.kind==="cafe" || s.dish>=0)!==kitchen.has(s.id))throw Error(s.name)
+              if((s.kind==="cafe" || s.kind==="butcher" || s.dish>=0)!==kitchen.has(s.id))throw Error(s.name)
             }
             let starts=[]
             AudioBufferSourceNode.prototype.start=function(at){
@@ -65,6 +76,12 @@ const assert = require("node:assert/strict");
               }
               await check(6+order*3)
             }
+            const butcher=shops.find(s=>s.kind==="butcher")
+            for(const elapsed of [.001,.33,.34,1.5,1.51,3,3.02,3.49]){
+              butcher.refill=elapsed
+              run()
+            }
+            await check(12)
             const stand={}
             const playback=[]
             AudioBufferSourceNode.prototype.start=function(at,offset,duration){
@@ -82,6 +99,31 @@ const assert = require("node:assert/strict");
                 duration!==(radio?4:5)||length<offset+duration-.01||
                 (radio&&Math.abs(at-playback.at(-2)[0]-.85)>.001))throw Error("Stand playback "+i)
             }
+            const durations=[7.95,9.6,9.15,6.45,10.2]
+            const guitar={}
+            let stops=0
+            AudioBufferSourceNode.prototype.stop=()=>stops++
+            AudioBufferSourceNode.prototype.start=function(at,offset){
+              if(!this.loop)starts.push([offset,this.buffer.duration])
+            }
+            starts=[]
+            for(let i=0;i<9;i++){
+              if(i<5){
+                shops[0].trailer={point:p,film:i,elapsed:.2}
+                run()
+                run()
+              }else{
+                shops[0].trailer=null
+                run()
+                guitar.selected=i-5
+                soundEvent(p,"guitar",guitar)
+              }
+              await check(i+1)
+              const [offset,length]=starts[i]
+              if(offset!==(i < 5 ? 0.2 : 0)||Math.abs(length-(durations[i]??4))>.08)
+                throw Error("Wrong recording "+i+" "+length)
+            }
+            if(stops!==8)throw Error("Overlapping recordings")
             AudioBufferSourceNode.prototype.start=function(at){
               if(!this.loop)starts.push(at)
             }

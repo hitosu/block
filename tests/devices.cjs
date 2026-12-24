@@ -41,6 +41,36 @@ const { chromium } = require("playwright-core"),
  if(s.kind!=="bike")prompt(performance.now())
  draw(t+=.1)
  shots.push(document.querySelector("canvas").toDataURL())
+ if(s.kind==="pharmacy"){
+   camera.position.copy(d.point).addScaledVector(s.normal,1.12).setY(1.47)
+   camera.lookAt(anchor)
+   const heart=scene.getObjectByName("Green Cross pulse")
+   if(!heart.material.map.name.includes("circuit enamel"))throw Error("Missing heart finish")
+   const slip=d.switches.keys.find(m=>m.userData.pick===1)
+   const reports=new Set([d.report[0]])
+   const snap=()=>shots.push(document.querySelector("canvas").toDataURL())
+   const next=()=>draw(t+=.1)
+   d.at=performance.now()-1830;next();snap()
+   tryDemo(s,0)
+   if(d.count!==1||slip.visible)throw Error("Interrupted scan")
+   d.at=performance.now()-5000;next()
+   if(!slip.visible||!d.readySlip)throw Error("Print failed")
+   camera.lookAt(slip.getWorldPosition(anchor.clone()))
+   camera.updateMatrixWorld()
+   prompt(performance.now());next();snap()
+   if(d.switches.hover!==1)throw Error("Slip blocked")
+   document.querySelector("#service").click()
+   if(!d.taken)throw Error("Cannot take printout")
+   d.taken-=600;next()
+   if(slip.visible)throw Error("Slip stuck")
+   for(let j=1;j<16;j++){
+     d.at=performance.now()-5000
+     tryDemo(s,0)
+     reports.add(d.report[0])
+   }
+   if(reports.size!==16)throw Error("Repeated report")
+   console.log("16 pharmacy reports")
+ }
  if(s.kind==="optics"){
    for(const method of ["key","click","tap"]){
      if(!d.zoom){d.at=-Infinity;tryDemo(s,0)}
@@ -81,7 +111,7 @@ const { chromium } = require("playwright-core"),
     const shots = await page.evaluate(() => window.check());
     shots.forEach((url, i) =>
       require("fs").writeFileSync(
-        "tests/device"+seed + i + ".png",
+        "tmp/tests/device"+seed + i + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       ),
     );

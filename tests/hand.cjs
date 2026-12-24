@@ -62,7 +62,7 @@ const { chromium } = require("playwright-core"),
  if(![1,2,4].includes(d.bits))throw Error("Missing new fault")
  const chip=shops.find(s=>s.kind==="chips")
  const terminal=chip.demo
- camera.position.copy(terminal.point).addScaledVector(chip.normal,1.32).setY(1.58)
+ camera.position.copy(terminal.point).addScaledVector(terminal.normal,1.32).setY(1.58)
  camera.lookAt(terminal.point.clone().setY(1.41))
  offset+=350;snap()
  const initial=terminal.memory
@@ -89,6 +89,12 @@ const { chromium } = require("playwright-core"),
     if(v.stage==="leaving"){departures.add(shop);continue}
     if(v.drinkWait<10||v.drinkWait>20)throw Error("Bad drink interval "+v.drinkWait)
     intervals.add(v.drinkWait)
+    if(!bars.has(shop)){
+      camera.position.copy(shop.entry).addScaledVector(shop.normal,2.18).setY(1.45)
+      camera.lookAt(shop.entry.clone().setY(.94))
+      draw(time)
+      shots.push(document.querySelector("canvas").toDataURL())
+    }
     bars.add(shop)
    }
   }
@@ -120,7 +126,7 @@ const { chromium } = require("playwright-core"),
     const shots = await page.evaluate(() => window.check());
     shots.forEach((url, i) =>
       require("fs").writeFileSync(
-        "tests/hand" + i + ".png",
+        "tmp/tests/hand" + i + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       ),
     );

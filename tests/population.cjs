@@ -13,7 +13,8 @@ module.exports = async function checkPopulation(browser) {
     import {cast,roster,strideFrame,spriteMaps} from './src/cast.js'
     import {population} from './src/life.js'
     import {streetWind} from './src/wind.js'
-    import {district,walls} from './src/district.js'
+    import {queueSpot,joinQueue,shopApproach,streetRoute} from './src/footTraffic.js'
+    import {district,walls,entrances,gates} from './src/district.js'
     import {shops} from './src/shops.js'
     import {MAX_LITTER,feline,bottlePocket,perchChoice} from './src/streetLife.js'
     import {deck,greetingDeck,caption} from "./src/dialogue.js"
@@ -26,6 +27,37 @@ module.exports = async function checkPopulation(browser) {
      const scene=new T.Scene(),camera=new T.PerspectiveCamera()
      camera.position.set(0,1.58,10.75)
      district(scene,new T.MeshBasicMaterial())
+     for(const shop of shops){
+       const s={...shop,queue:[]}
+       for(const sign of [-1,1]){
+         const {entry:p,normal:n}=s
+         const start=[p.x+n.x*1.25,p.z+n.z*1.25]
+         const end=[p.x+n.x*5+sign*n.z*8,p.z+n.z*5-sign*n.x*8]
+         const route=streetRoute(start,end,walls)
+         const [x,z]=route[1]
+         if(route.at(-1)!==end||((x-start[0])*n.z-(z-start[1])*n.x)*sign<1)
+           throw Error(s.name+" indirect exit "+JSON.stringify(route))
+         for(let j=1;j<=20;j++){
+           const a=start[0]+(x-start[0])*j/20,b=start[1]+(z-start[1])*j/20
+           if(walls.some(([l,r,y,t])=>a>l&&a<r&&b>y&&b<t))throw Error(s.name+" exit obstructed")
+         }
+       }
+       const spots=[0,1,2,3,4].map(i=>queueSpot(s,i))
+       for(const [i,[x,z]] of spots.entries()){
+         if(i && Math.abs(Math.hypot(x-spots[i-1][0],z-spots[i-1][1])-.94)>1e-6)throw Error("Queue spacing")
+         if(i && walls.some(([l,r,b,t])=>x>l&&x<r&&z>b&&z<t))throw Error(s.name+" queue blocked at "+i)
+       }
+       const guest=()=>({stop:s,a:{x:s.entry.x+s.normal.x*4,z:s.entry.z+s.normal.z*4,route:[[0,0],[1,1],[2,2]]}})
+       const first=guest(),second=guest()
+       if(!shopApproach(first,walls)||first.a.next!==2)throw Error(s.name+" indirect approach")
+       for(let i=0;i<3;i++)joinQueue(guest())
+       shopApproach(second,walls)
+       if(!joinQueue(first)||joinQueue(second)||s.queue.length!==4||s.queue[3]!==first)throw Error("Queue admission")
+       const end=shopApproach(second,walls)
+       if(end[0]!==spots[4][0]||end[1]!==spots[4][1])throw Error("Stale queue target")
+       s.queue.shift()
+       if(!joinQueue(second)||s.queue[3]!==second)throw Error("Queue did not advance")
+     }
      {
        const local=new T.Scene(),eye=new T.Vector3(0,1.6,16)
        const barrier=[-.35,.35,2,30]
@@ -163,12 +195,18 @@ module.exports = async function checkPopulation(browser) {
      const food=new Map(staff.filter(p=>shops[p.userData.owner].kind==="cafe").map(p=>[p,new Set()]))
      const activities=new Map(people.map(p=>[p,new Set()]))
      const groups=new Set(scene.userData.seats.map(s=>s.group))
+     const counterMeals=new Set(),toGo=new Set()
      const completed=new Set()
-     const spoken=new WeakMap()
+     const spoken=new WeakMap(),barTurns=new Set()
      for(const g of groups){
        if(!g.say)continue
        const say=g.say
        g.say=(...args)=>{
+         if(args[0]&&args[1]>=332){
+           if(g.table||g.player||g.guests.filter(v=>v.stage==="meal").length!==1)throw Error("Bar conversation without lone guest")
+           if((args[0].sprite.userData.owner===g.shop.id)!==Boolean(args[2]%2))throw Error("Wrong speaker at bar")
+           barTurns.add(args[2])
+         }
          if(args[0]&&g.chats){
            if(!spoken.has(g.chats))spoken.set(g.chats,new Set())
            spoken.get(g.chats).add(args[1]+"/"+args[2])
@@ -177,25 +215,32 @@ module.exports = async function checkPopulation(browser) {
        }
      }
      for(let tick=0;tick<=7800;tick++){
+      for(const g of groups)if(g.shop.format==="counter"){
+        if(g.barChat)throw Error("Bartender at food stall")
+        if(g.guests.some(v=>v.portionTaken&&v.eatingTime>0))counterMeals.add(g.shop.id)
+        if(g.shop.queue?.some(v=>v.goal==="takeout"))toGo.add(g.shop.id)
+      }
       const before=people.map(p=>p.position.clone())
       const names=people.map(p=>p.name)
       animate(camera,tick*.1)
       for(const g of groups){
         if(!g.closing)continue
-        const seconds=g.chats?60:30
-        if(g.clock<seconds||g.clock>seconds+.11)throw Error("Unexpected visit duration "+g.clock)
+        const seconds=g.chats?g.secondAt+g.chats[1].duration+3:g.barChat?g.barChat.duration+3:30
+        if(g.table && (!g.served||g.chatOnly||g.guests.some(v=>v.eatingTime<1)))throw Error("Left before eating")
+        if(g.clock<seconds||g.clock>seconds+(g.table?20:.11))throw Error("Unexpected visit duration "+g.clock)
         if(g.chats&&g.chats[0].id===g.chats[1].id)throw Error("Repeated table conversation")
         if(g.chats&&spoken.get(g.chats)?.size!==8)throw Error("Incomplete table conversations")
-        completed.add(seconds)
+        completed.add(Boolean(g.chats))
       }
       if(new Set(people.map(p=>p.name)).size!==42)throw Error("Duplicate resident")
       people.forEach((p,i)=>{
        seen.add(p.name)
        if(names[i]!==p.name){
-        if(p.userData.action!=="arriving"||before[i].distanceTo(p.position)<65)throw Error("Bad gate transition")
+        if(p.userData.action!=="arriving"||!gates.concat(entrances).some(g=>Math.hypot(g.point[0]-p.position.x,g.point[1]-p.position.z)<.5))throw Error("Bad gate transition")
         swaps++
        }
       })
+      if(shops.some(s=>s.queue?.length>4))throw Error("Queue overflow")
       for(const s of shops)if(s.format==="takeout"&&s.queue?.length>=3){
         const waiting=s.queue.filter(v=>v.nodes.length&&Math.hypot(v.a.x-v.nodes[0][0],v.a.z-v.nodes[0][1])<.12).length
         peakLine=Math.max(peakLine,waiting)
@@ -239,6 +284,7 @@ module.exports = async function checkPopulation(browser) {
        const inShop=shops.some(s=>{
         const dx=x-s.entry.x,dz=z-s.entry.z
         const u=dx*s.normal.z-dz*s.normal.x,d=-dx*s.normal.x-dz*s.normal.z
+        if(s.format==="counter"&&Math.abs(Math.abs(u)-s.stoolOffset)<.4&&d>-.1&&d<.65&&["entering","leaving","listen","eat","talk"].includes(p.userData.action))return true
         const seat=Math.abs(Math.abs(u)-1.94)
         if(s.kind==="cafe"&&Math.abs(u)<3.4&&d>.62&&d<1.36&&seat>.601&&seat<1.23&&["entering","leaving"].includes(p.userData.action))throw Error("Seat collision "+p.name)
         if(["browse","play","watch","listen","leaving"].includes(p.userData.action)&&s.format==="shop"&&Math.abs(u)<(s.cabinets?3.3:2)&&d<1.3&&d>-.1)return true
@@ -250,6 +296,9 @@ module.exports = async function checkPopulation(browser) {
       })
      }
      for(const action of ["approach","queue","shopping","pickup","delivery","handoff"])if(!activities.get(people[5]).has(action))throw Error("Courier missed "+action)
+     if(![...counterMeals].some(id=>toGo.has(id)))throw Error("No dual service")
+     console.log("Food counters, seated and takeaway",counterMeals.size,toGo.size)
+     if(barTurns.size!==4)throw Error("Missing bartender dialogue")
      if(completed.size!==2)throw Error("Missing solo or paired visit")
      checkParcel=false
      if(!postal)throw Error("No parcel collected")
@@ -379,7 +428,8 @@ module.exports = async function checkPopulation(browser) {
        if(g.player!==targetSeat)throw Error("Player table not reserved")
        const meal=g.shop.playerMeal
        if(meal?.state!=="waiting")throw Error("Missing player order")
-       let ate=false,joined=false,leftAt=0,talked=false,satAt=0
+       const lines=new Set()
+       let chatOnly,guestAte=false,ate=false,joined=false,leftAt=0,talked=false,satAt=0
        for(let tick=1;tick<3000;tick++){
          animate(camera,now+=.1)
          if(meal.state==="ready"){
@@ -394,14 +444,20 @@ module.exports = async function checkPopulation(browser) {
          }
          if(g.guests.length>1||g.guests[0]?.dir===targetSeat.dir)throw Error("Double booking")
          if(!satAt && g.guests[0]?.stage==="meal")satAt=tick
-         if(satAt && tick-satAt<599 && g.guests[0]?.stage!=="meal")throw Error("Short companion visit")
-         if(satAt && tick-satAt>601 && g.guests[0]?.stage==="meal")throw Error("Long companion visit")
+         if(satAt && !leftAt && g.guests[0]?.stage!=="meal" && !g.story.done)throw Error("Left during story")
          if(!joined && g.guests.length){
            if(tick%50 && tick<=80)throw Error("Unexpected early invite")
            joined=true
          }
+         if(g.guests[0]?.stage==="meal"){
+           chatOnly??=g.chatOnly
+           if(chatOnly!==g.chatOnly)throw Error("Changed order during story")
+           if(chatOnly && (g.served||g.guests[0].pose===1))throw Error("Served a chat-only companion")
+           if(g.served && g.guests[0].pose===1)guestAte=true
+         }
          if(g.guests[0]?.pose===2){
-           if(g.lastLine===0 ? !(g.remark>=400&&g.remark<432) : g.remark>=400)throw Error("Wrong cafe opener")
+           if(!talked && !(g.story.request>=400&&g.story.request<432))throw Error("Wrong cafe opener")
+           if(g.story.line!=null)lines.add(g.story.line)
            talked=true
          }
          if(joined&&!g.guests.length&&!leftAt)leftAt=tick
@@ -409,7 +465,8 @@ module.exports = async function checkPopulation(browser) {
          if(leftAt && tick-leftAt>=250)break
        }
        if(!ate||meal.state!=="eaten"||g.shop.playerMeal!==meal)throw Error("Player meal was replaced")
-       if(!talked||!leftAt)throw Error("Companion did not complete visit")
+       if(!chatOnly&&!guestAte)throw Error("Companion never ate")
+       if(lines.size!==7||!talked||!leftAt)throw Error("Companion did not complete visit")
        prompt.stand()
        if(g.shop.playerMeal)throw Error("Stale order")
        camera.lookAt(targetSeat.point)
@@ -428,10 +485,19 @@ module.exports = async function checkPopulation(browser) {
        camera.position.y=1.58
        camera.lookAt(seat.point)
        button.click()
+       if(g.chatOnly)throw Error("Joining failed to restore table service")
        if(prompt.getSeat()!==seat||g.clock!==0||g.guests.length!==1)throw Error("Could not join neighbor "+format)
        for(let i=0;i<24;i++)animate(camera,now+=.1)
        if(g.guests[0]?.pose!==2)throw Error("Missing neighbor reply "+format)
-       if(g.remark>=400)throw Error("Seated neighbor asked to join")
+       if(g.story.request!=null)throw Error("Seated neighbor asked to join")
+       const initial=g.story.line
+       for(let j=1;j<=7;j++){
+         if(j===7)for(let k=0;k<54;k++)animate(camera,now+=.1)
+         camera.lookAt(g.guests[0].a.sprite.position.clone().add(new T.Vector3(0,.3,0)))
+         button.click()
+         animate(camera,now+=.1)
+         if(j<7?g.story.line!==initial+j:g.story.line===initial||g.story.line%7!==0)throw Error("Talk failed "+format+" "+j+" "+button.textContent)
+       }
        const companion=g.guests[0]
        prompt.stand()
        {
@@ -591,6 +657,25 @@ module.exports = async function checkPopulation(browser) {
      if(partner.stage!=="street"||partner.goal==="meet"||!partner.stop)throw Error("Abandoned meeting partner")
      for(let tick=0;tick<150&&walker.stage==="street";tick++)animate(camera,now+=.1)
      if(walker.stage==="street"||walker.stop!==empty)throw Error("Visitor did not arrive")
+     }
+     {
+       // Hold a full line in place and follow an actual visitor up to it.
+       let v
+       for(let tick=0;!v&&tick<600;tick++){
+         animate(camera,now+=.1)
+         v=scene.userData.walkers.map(a=>a.guest).find(v=>v?.stage==="street"&&!v.group&&!v.a.chat&&v.a.wait<=0&&!v.pickupOrder&&["shopping","takeout"].includes(v.goal))
+       }
+       if(!v)throw Error("No shopper for overflow test")
+       const shop=shops.find(s=>s.format==="takeout"&&!s.queue?.length)
+       shop.queue=Array.from({length:4},()=>({a:{x:99,z:99}}))
+       const [x,z]=queueSpot(shop,4)
+       Object.assign(v,{stop:shop,approach:null,invited:true})
+       Object.assign(v.a,{x:x+shop.normal.x*2,z:z+shop.normal.z*2})
+       animate(camera,now+=.1)
+       if(v.stop!==shop||v.stage!=="street")throw Error("Visitor turned away early")
+       v.a.x=x;v.a.z=z
+       animate(camera,now+=.1)
+       if(v.stop===shop||!v.stop||shop.queue.length!==4)throw Error("Full queue did not redirect visitor")
      }
      return [new Set(cast.map(p=>p.name)).size,Math.min(...distances)]
     }

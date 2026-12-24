@@ -1,3 +1,4 @@
+import { weather } from "./weather.js";
 import { handGame } from "./handGame.js";
 import { roomActions } from "./roomActions.js";
 import { cameras } from "./instruments.js";
@@ -64,6 +65,59 @@ function bake() {
   t.needsUpdate = true;
   return t;
 }
+const distanceHaze = `
+vec3 distanceHaze(vec3 c,vec3 p){
+ float d=length(p-cameraPosition);
+ float density=.008+.09*mistAmount;
+ float f=1.-exp(-density*max(0.,d-5.));
+ return mix(c,mix(vec3(.33,.43,.54),vec3(.13,.18,.29),smoothstep(7.,55.,p.y)),f);
+}
+`;
+
+// Standalone shop meshes, screens and effects bypass the city shaders.
+// Use the final projected vertex so instancing, billboards and animation
+// agree with the main view and its mirrored camera.
+function fogSceneMaterials(scene, mistAmount) {
+  const seen = new Set();
+  function apply(material) {
+    if (!material?.depthTest || seen.has(material)) return;
+    seen.add(material);
+    if (material.fragmentShader?.includes("mistAmount")) return;
+    const additive = material.blending === T.AdditiveBlending;
+    material.customProgramCacheKey = () => "city-haze-" + additive;
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.mistAmount = mistAmount;
+      shader.vertexShader = `
+        varying vec3 hazePosition;
+        #define main objectVertex
+        ${shader.vertexShader}
+        #undef main
+        void main(){
+          objectVertex();
+          vec3 eye=vec3(gl_Position.x/projectionMatrix[0][0],
+                        gl_Position.y/projectionMatrix[1][1],-gl_Position.w);
+          hazePosition=cameraPosition+eye*mat3(viewMatrix);
+        }`;
+      shader.fragmentShader = `
+        varying vec3 hazePosition;
+        uniform float mistAmount;
+        ${distanceHaze}
+        #define main objectFragment
+        ${shader.fragmentShader}
+        #undef main
+        void main(){
+          objectFragment();
+          gl_FragColor.rgb=distanceHaze(gl_FragColor.rgb,hazePosition);
+          ${additive ? "gl_FragColor.rgb-=distanceHaze(vec3(0.),hazePosition);" : ""}
+        }`;
+    };
+  }
+  scene.traverse(({ material }) => {
+    if (Array.isArray(material)) material.forEach(apply);
+    else apply(material);
+  });
+}
+
 const common = `
 uniform highp sampler3D field;
 uniform sampler2D grain,surfaces,facades,shutters;
@@ -74,18 +128,15 @@ vec3 surfaceColor(float id,vec2 q){
  float avg=id==0.? .58:id==1.?.32:id==2.?.42:id==3.?.34:id==4.?.24:id==5.?.34:id==6.?.32:.48;
  return clamp((tex-.04)/avg,vec3(.22),vec3(1.85));
 }
-uniform float time;
+uniform float time,intensity,mistAmount;
 varying vec3 p;
 float noise(vec2 q){return texture2D(grain,q/256.).r;}
 float fb(vec2 q){return .55*noise(q)+.28*noise(q*2.3)+.17*noise(q*6.4);}
 vec3 irradiance(vec3 a){
  return texture(field,(a+vec3(40.25,.25,54.25))/vec3(80.,20.,108.)).rgb;
 }
-vec3 haze(vec3 c){
- float d=length(p-cameraPosition);
- float f=1.-exp(-.017*max(0.,d-5.));
- return mix(c,mix(vec3(.33,.43,.54),vec3(.13,.18,.29),smoothstep(7.,55.,p.y)),f);
-}
+${distanceHaze}
+vec3 haze(vec3 c){return distanceHaze(c,p);}
 `;
 const facade = `
 uniform sampler2D art,signs,machines;uniform float glowLevel[72];
@@ -115,10 +166,15 @@ void main(){
    float span=mat==3.?1.7:mat==4.?.63:mat==1.?2.3:mat==8.?2.5:3.8;
    vec3 tex;
    if(mat>=10.){
-    float idx=mat-10.;
+    float idx=floor(mat-10.+.5);
     vec2 tile=vec2(mod(idx,4.),3.-floor(idx*.25));
-    vec2 repeatUV=1.-abs(mod(coords/(2.7+.29*mod(idx,5.))+fract(center.xz*.177),2.)-1.);
-    vec3 sampleColor=texture2D(facades,(tile+.018+.964*repeatUV)*.25).rgb;
+    // Use a continuous horizontal phase around interior corners.
+    vec2 wallUV=abs(n.y)>.53?coords:vec2(p.x+p.z,p.y-.09);
+    // Keep the first vertical repeat above every shop ceiling. The painted
+    // atlas has uneven borders, particularly on the brick and tile rows.
+    float pitch=max(3.12,2.7+.29*mod(idx,5.));
+    vec2 repeatUV=1.-abs(mod(wallUV/pitch,2.)-1.);
+    vec3 sampleColor=texture2D(facades,(tile+.085+.83*repeatUV)*.25).rgb;
     tex=clamp((sampleColor-.13)*2.48,vec3(.22),vec3(2.35));
    }else tex=surfaceColor(mat,coords/span);
    c*=mix(vec3(1.),tex,mat==4.?.55:.85);
@@ -184,6 +240,24 @@ void main(){
 }`;
 const street = `
 uniform sampler2D reflection;
+// One jittered impact per cell, entirely in street coordinates.
+vec2 rings(vec2 q, float pool, float dist){
+ if(intensity<=0. || dist>10. || pool<.04) return vec2(0.);
+ vec2 grid=q*2.05;
+ vec2 cell=floor(grid);
+ float cycle=time*1.45+textureLod(grain,(cell+.5)/256.,0.).r;
+ vec3 h=fract(vec3(cell,floor(cycle))*vec3(.1031,.1030,.0973));
+ h+=dot(h,h.yzx+33.33);
+ h=fract((h.xxy+h.yzz)*h.zyx);
+ float chance=intensity*(.25+.75*intensity);
+ if(h.z>=chance) return vec2(0.);
+ vec2 delta=fract(grid)-.5-(h.xy-.5)*.45;
+ float t=fract(cycle);
+ float x=length(delta)-.24*t;
+ float wave=max(0.,1.-abs(x)*37.)-.48*max(0.,1.-abs(x+.05)*34.);
+ float fade=pool*(1.-smoothstep(5.,10.,dist))*smoothstep(0.,.12,t)*(1.-t);
+ return vec2(wave*fade*smoothstep(0.,.015,chance-h.z),delta.y);
+}
 uniform vec2 size;
 void main(){
  vec2 q=p.xz;
@@ -193,10 +267,13 @@ void main(){
  float grit=noise(q*85.);
  vec2 uv=gl_FragCoord.xy/size;
  uv.y=1.-uv.y;
- float ripple=noise(q*vec2(4.,48.)+time*.66)-.5;
+ float ripple=(noise(q*vec2(4.,48.)+time*.66)-.5)*intensity;
  float bump=fb(q*vec2(6.,24.))-.5;
  float amp=(1.-.79*pool)*min(1.,11./dist);
  uv+=vec2(bump*.046,(bump*.28+ripple*.052))*amp;
+ vec2 ring=rings(q,pool,dist);
+ if(intensity>1.) ring.x+=rings(q+vec2(4.67,2.39),pool,dist).x*smoothstep(1.,2.6,intensity);
+ uv.y+=ring.x*ring.y*.15;
  vec3 refl=vec3(0.);
  for(int i=-3;i<=3;i++)refl+=texture2D(reflection,uv+vec2(0.,float(i)*amp*.014)).rgb/7.;
  vec2 lanes=abs(mod(q+16.,32.)-16.);
@@ -209,6 +286,7 @@ void main(){
  base*=mix(vec3(1.),asphalt,.81);
  pool*=clamp(asphalt.g+.14,.35,1.);
  vec3 c=mix(haze(base),refl,.16+pool*.47)+refl*refl*.48;
+ c+=ring.x*(vec3(.16,.21,.26)+refl*.55);
  gl_FragColor=vec4(c,1.);
 }`;
 // Reconstruct only nearby poses. Keep separate pools so a crowd cannot
@@ -308,7 +386,12 @@ export function renderer(progress) {
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.magFilter = tex.minFilter = T.LinearFilter;
   tex.needsUpdate = true;
+  const forecast = weather();
   const uniforms = {
+    intensity: { value: 0.48 },
+    mistAmount: { value: 0.1 },
+    flash: { value: 0 },
+    direction: { value: 0 },
     grain: { value: tex },
     facades: { value: new T.TextureLoader().load(facades) },
     shutters: { value: new T.TextureLoader().load(shutters) },
@@ -362,6 +445,8 @@ export function renderer(progress) {
         ...options,
       });
     }
+    const vertex =
+      "void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}";
     const cull = district(
       scene,
       shader(
@@ -376,15 +461,24 @@ export function renderer(progress) {
         facade,
         { side: T.DoubleSide },
       ),
+      shader(
+        vertex,
+        "uniform vec3 cableColor; void main(){ gl_FragColor=vec4(haze(cableColor),1.); }",
+        {
+          uniforms: {
+            mistAmount: uniforms.mistAmount,
+            cableColor: { value: new T.Color(0x171a27) },
+          },
+        },
+      ),
     );
     uniforms.signs.value = signAtlas(gates);
     uniforms.surfaces.value.anisotropy = 4;
+    uniforms.facades.value.anisotropy = 4;
     const drawProps = smallProps(scene, uniforms, common);
     const rat = sewerRat(scene, vents, walls);
     const blow = streetWind(scene, walls, shader);
     uniforms.field.value = bake();
-    const vertex =
-      "void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}";
     const road = new T.Mesh(
       new T.PlaneGeometry(240, 240),
       shader(vertex, street),
@@ -397,6 +491,13 @@ export function renderer(progress) {
         vertex,
         `
  uniform sampler2D panorama,condos;
+ uniform float flash,direction;
+ float bolt(float x,float y){
+   float offset=.15*(fb(vec2(y*9.,direction*33.))-.5)
+     +.025*(noise(vec2(y*121.,direction*61.))-.5);
+   float r=abs(x-offset);
+   return .86*(1.-smoothstep(.0007,.0032,r))+.35*exp(-r*78.);
+ }
  // Project onto three concentric panoramas. Each band has independent parallax.
  vec3 city(vec3 base,vec3 d,float radius,float high,float top,float bottom,float rotation){
   vec2 v=normalize(d.xz);
@@ -430,12 +531,26 @@ export function renderer(progress) {
   sky+=vec3(.26,.39,.57)*exp(-9.*r);
   float rock=fb(d.xy*94.)*.19+fb(d.xy*270.)*.11;
   sky=mix(sky,vec3(.97,1.02,1.1)-rock*1.49,1.-smoothstep(.046,.048,r));
+  if(flash>0.){
+    vec2 axis=vec2(sin(direction),-cos(direction));
+    float facing=dot(axis,d.xz);
+    float x=dot(vec2(-axis.y,axis.x),d.xz);
+    float y=d.y;
+    float light=.35+.65*max(facing,0.);
+    if(facing>0. && abs(x)<.42 && y>.12 && y<.98){
+      float stroke=bolt(x+.16*(y-.6),y);
+      stroke+=.57*bolt(x+.16*(y-.6)+max(0.,.71-y)*.63,y)*smoothstep(.41,.65,y);
+      light+=stroke*2.*smoothstep(.12,.38,y)*(1.-smoothstep(.86,.98,y));
+    }
+    sky+=flash*light*vec3(.45,.58,.91);
+  }
   if(d.y<.85){
   sky=city(sky,d,350.,169.,.004,.302,.56);
   sky=city(sky,d,194.,86.,.317,.615,1.28);
   sky=city(sky,d,109.,32.,.631,.995,.25);
   }
-  gl_FragColor=vec4(sky,1.);
+  float veil=smoothstep(.05,1.,mistAmount)*(1.-smoothstep(.12,.88,d.y));
+  gl_FragColor=vec4(mix(sky,vec3(.28,.37,.48),veil*.93),1.);
  }`,
         { side: T.BackSide, depthWrite: false },
       ),
@@ -474,7 +589,7 @@ export function renderer(progress) {
  varying vec4 color;varying vec2 v;
  void main(){
   float r=length(v);
-  gl_FragColor=vec4(color.rgb,color.a*pow(max(0.,1.-2.*r),2.1)*exp(-.028*distance(p,cameraPosition)));
+  gl_FragColor=vec4(color.rgb,color.a*pow(max(0.,1.-2.*r),2.1)*exp(-(.019+.09*mistAmount)*distance(p,cameraPosition)));
  }`,
         { transparent: true, blending: T.AdditiveBlending, depthWrite: false },
       ),
@@ -502,9 +617,23 @@ export function renderer(progress) {
       buffer.needsUpdate = true;
       gl.render(scene, view);
     }
+    // A small plan of the fabric awnings keeps streaks off sheltered people.
+    const cover = new Uint8Array(640 * 864);
+    for (const shop of shops) {
+      if (!shop.awning) continue;
+      const n = shop.normal;
+      for (let i = -26; i <= 26; i++)
+        for (let j = 0; j <= 8; j++) {
+          const x = Math.floor(320 + 8 * shop.origin.x + n.z * i + n.x * j);
+          const z = Math.floor(432 + 8 * shop.origin.z - n.x * i + n.z * j);
+          cover[z * 640 + x] = 255;
+        }
+    }
+    const canopy = new T.DataTexture(cover, 640, 864, T.RedFormat);
+    canopy.needsUpdate = true;
     const drops = new T.BufferGeometry();
     const points = [];
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 15340; i++) {
       const x = rand() * 28,
         y = rand() * 12,
         z = rand() * 28;
@@ -516,16 +645,22 @@ export function renderer(progress) {
       shader(
         `
  uniform float time;
+ uniform float intensity;
+ varying float visibility;
  void main(){
- p=vec3(float(gl_VertexID%2))*vec3(.014,.18,0.)+mod(position-vec3(time*.61,time*9.,0.)-cameraPosition,vec3(28.,12.,28.))+cameraPosition-vec3(14.,4.,14.);
+ float threshold=float(gl_VertexID/2)/5900.;
+ visibility=smoothstep(0.,min(.12,.012+threshold*.32),intensity-threshold);
+ p=vec3(float(gl_VertexID%2))*vec3(.014,.10+.16*min(intensity,1.6),0.)+mod(position-vec3(time*.61,time*9.,0.)-cameraPosition,vec3(28.,12.,28.))+cameraPosition-vec3(14.,4.,14.);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`,
-        `void main(){
+        `uniform sampler2D canopy; varying float visibility; void main(){
+        if(p.y<2.67 && texture2D(canopy,p.xz/vec2(80.,108.)+.5).r>.5)discard;
         if(min(abs(mod(p.x+16.,32.)-16.),abs(mod(p.z+16.,32.)-16.))>5. && p.y<3.1)discard;
-        gl_FragColor=vec4(vec3(.63,.77,.9)+irradiance(p),.104);}`,
+        gl_FragColor=vec4(vec3(.63,.77,.9)+irradiance(p),visibility*(.058+.092*min(intensity,1.9)));}`,
         { transparent: true, depthWrite: false },
       ),
     );
+    rain.material.uniforms = { ...uniforms, canopy: { value: canopy } };
     rain.frustumCulled = false;
     scene.add(rain);
     for (const shop of shops) if (shop.mirror) salonMirror(scene, shop);
@@ -540,6 +675,7 @@ export function renderer(progress) {
     if (armShop) armShop.duel = handGame(scene, armShop);
     const rooms = roomActions(scene, shops, gates);
     scene.userData.activities = rooms.targets;
+    fogSceneMaterials(scene, uniforms.mistAmount);
     const walkers = scene.children.filter((o) => isWalker(o.userData.resident));
     const staff = scene.children.filter((o) => o.userData.owner !== undefined);
     // All TextureLoader requests were issued in this same task. Wait for the
@@ -582,12 +718,19 @@ export function renderer(progress) {
       animate,
       ready,
       draw(t) {
+        const storm = forecast(t);
+        camera.userData.weather = storm;
+        uniforms.intensity.value = storm.rain;
+        uniforms.mistAmount.value = storm.fog;
+        uniforms.flash.value = storm.flash;
+        uniforms.direction.value = storm.direction;
+        drops.setDrawRange(0, 2 * Math.round(5900 * storm.rain));
         rooms.update();
         lenses.before();
         screens(t);
         updateExhibits(camera, t);
-        updateVinyl(camera);
-        updatePress(camera);
+        updateVinyl(camera, t);
+        updatePress(camera, t);
         show(camera, t);
         animate(camera, t);
         armShop?.duel.update(camera);

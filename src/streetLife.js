@@ -3,6 +3,7 @@ import { lane, choose, random, connect } from "./routes.js";
 import * as T from "three";
 import drinks, { cells as labels, aspect } from "./assets/drinks.png";
 import { loadSprites } from "./cast.js";
+import { streetRoute } from "./footTraffic.js";
 import { walls } from "./district.js";
 import { machines } from "./retail.js";
 import { shops } from "./shops.js";
@@ -84,7 +85,7 @@ export function errands(i, start, previous) {
   const shop = shops[m.id],
     n = shop.normal,
     road = lane(shop, m.stop);
-  const path = [start, ...connect(start, road)];
+  const path = streetRoute(start,road,walls);
   path.machine = m;
   path.purchaseIndex = path.length;
   path.push([m.stop.x, m.stop.z, 3.6, Math.atan2(-n.x, -n.z)], road);

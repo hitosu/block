@@ -1,3 +1,4 @@
+require("node:fs").mkdirSync("tmp/tests", { recursive: true });
 const { chromium } = require("playwright-core");
 const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
@@ -23,7 +24,7 @@ const assert = require("node:assert/strict");
       console.log(e);
     });
     await page.goto(pathToFileURL("dist/index.html").href);
-    await page.screenshot({ path: "tests/title.png" });
+    await page.screenshot({ path: "tmp/tests/title.png" });
     const input = page.locator("#seed");
     const first = await input.inputValue();
     assert.match(first, /^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
@@ -68,7 +69,7 @@ const assert = require("node:assert/strict");
             requestAnimationFrame(() => requestAnimationFrame(() => r())),
           ),
       );
-      return page.screenshot({ path: "tests/" + name + ".png" });
+      return page.screenshot({ path: "tmp/tests/" + name + ".png" });
     };
     const position = () =>
       page.locator("canvas").getAttribute("data-pose").then(JSON.parse);
@@ -78,7 +79,7 @@ const assert = require("node:assert/strict");
     const map = page.locator("#blockMap");
     assert.equal(await map.isVisible(), true);
     assert.equal(await map.locator(".building span").count(), 72);
-    await page.screenshot({ path: "tests/map.png" });
+    await page.screenshot({ path: "tmp/tests/map.png" });
     for (const exit of ["?", "Enter", "Tab", "Escape"]) {
       await page.keyboard.press("?");
       await page.keyboard.type("RcAdEx");

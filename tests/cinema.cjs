@@ -208,7 +208,7 @@ const { chromium } = require("playwright-core"),
       for (const [names, url] of await page.evaluate(() => window.check())) {
         console.log(seed, names);
         require("fs").writeFileSync(
-          "tests/detail-" + names + ".png",
+          "tmp/tests/detail-" + names + ".png",
           Buffer.from(url.split(",")[1], "base64"),
         );
       }

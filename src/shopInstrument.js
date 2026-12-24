@@ -1,3 +1,7 @@
+import { pharmacy } from "./pharmacy.js";
+import enamel from "./assets/enamel.png";
+import pollen from "./assets/pollen.png";
+import insects from "./assets/pollinators.png";
 import { ceramics, foxMask } from "./antiques.js";
 import { finishMap } from "./finishes.js";
 import * as T from "three";
@@ -135,19 +139,19 @@ export function shopInstrument(scene, s) {
     ctx.scale(2, 2);
     const m = face(ctx, w, h, x, y, z);
     m.rotation.x = tilt;
-    const sheet =
-      s.variant === 2 || s.kind === "salvage" ? loadSprites(art) : null;
+    const sheet = s.variant === 2 ? loadSprites(art) : null;
     let last;
     updates.push((age) => {
       if (sheet && !sheet.image) return;
       const animate =
         d.capture ||
-        d.connected != null ||
         (s.kind === "radio" && d.pick === 1 && age < 4.85) ||
         ((s.kind === "pharmacy" || s.variant === 3) && age < 6);
-      const id = [d.count, d.revision, animate ? 1 + Math.floor(age * 20) : 0].join(
-        "/",
-      );
+      const id = [
+        d.count,
+        d.revision,
+        animate ? 1 + Math.floor(age * 20) : 0,
+      ].join("/");
       if (last === id) return;
       last = id;
       ctx.fillStyle = "#0a1421";
@@ -386,7 +390,8 @@ export function shopInstrument(scene, s) {
       right.rotation.y = -0.12 - (age < 0.5 ? 0.53 * Math.sin(age * 6.28) : 0);
     });
   } else if (s.kind === "bike") {
-    const rubber = 0x91929e, alloy = 0xdce5ff;
+    const rubber = 0x91929e,
+      alloy = 0xdce5ff;
     const wheel = add(new T.Group(), 0, 0, 0);
     box(ink, 0.55, 0.055, 0.43, 0, -0.428, 0);
     for (const side of [-1, 1]) {
@@ -649,46 +654,162 @@ export function shopInstrument(scene, s) {
       beam.material.color.copy(glass.material.color);
     });
   } else if (s.kind === "pharmacy") {
-    box(cream, 0.63, 0.632, 0.292, -0.207, 0.317, -0.08);
-    action(display(0.534, 0.512, -0.207, 0.358, 0.07));
-    const ring = action(
-      mesh(
-        new T.TorusGeometry(0.166, 0.056, 16, 40),
-        steel,
-        0.325,
-        0.258,
-        0.09,
-      ),
-    );
-    ring.material.map = finishMap(scene, "weave");
-    box(ink, 0.354, 0.073, 0.425, 0.323, 0.04, 0);
-    const led = box(teal, 0.22, 0.022, 0.022, -0.207, 0.053, 0.072, root, true);
-    updates.push((age) => {
-      ring.scale.setScalar(age < 5 ? 1 - 0.08 * Math.sin(age * 8) ** 2 : 1);
-      led.visible = age > 5 || Math.sin(age * 8) > 0;
+    pharmacy(d, {
+      box,
+      mesh,
+      disc,
+      text,
+      face,
+      action,
+      display,
+      updates,
+      root,
     });
   } else if (s.kind === "salvage") {
-    box(ink, 1.03, 0.125, 0.65, 0, 0.063, 0);
-    box(steel, 0.55, 0.497, 0.133, -0.208, 0.364, -0.17);
-    display(0.51, 0.455, -0.208, 0.366, -0.1);
-    const cells = [];
-    for (let i = 0; i < 3; i++) {
-      const x = 0.156 + 0.134 * i;
-      action(disc(steel, 0.062, 0.42, x, 0.34, -0.08)).rotation.x = 0;
-      disc(brass, 0.039, 0.05, x, 0.553, -0.08).rotation.x = 0;
-      cells.push(box(teal, 0.055, 0.34, 0.018, x, 0.34, -0.018, root, true));
+    const atlas = loadSprites(insects);
+    box(ink, 1.1, 0.092, 0.58, 0, 0.046, 0);
+    const now = () => performance.now() / 1000;
+    const glow = canvas(64);
+    const halo = glow.createRadialGradient(32, 32, 0, 32, 32, 32);
+    halo.addColorStop(0, "white");
+    halo.addColorStop(0.32, "rgba(255,255,255,.85)");
+    halo.addColorStop(0.65, "rgba(255,255,255,.24)");
+    halo.addColorStop(1, "rgba(255,255,255,0)");
+    glow.fillStyle = halo;
+    glow.fillRect(0, 0, 64, 64);
+    const glowMap = new T.CanvasTexture(glow.canvas);
+    // The dragonfly's wings extend into its neighbours' transparent margins.
+    // Follow the gaps in the 960 x 320 sheet without stretching the artwork.
+    const seams = [
+      [0, 301, 663],
+      [60, 301, 663],
+      [76, 311, 649],
+      [94, 315, 643],
+      [109, 315, 647],
+      [126, 310, 656],
+      [142, 316, 660],
+      [166, 320, 644],
+      [320, 320, 640],
+    ];
+    const pads = [];
+    // Project the motif across the convex face without a seam at the pole.
+    function decorate(m, texture, column = 0, columns = 1) {
+      const { normal, uv } = m.geometry.attributes;
+      for (let j = 0; j < uv.count; j++)
+        uv.setXY(
+          j,
+          (column + 0.5 + 0.48 * normal.getX(j)) / columns,
+          0.5 + 0.48 * normal.getZ(j),
+        );
+      m.material.map = loadSprites(texture);
+      return m;
     }
-    key("START", 0, -0.226, 0.19, 0.216, 0.31);
-    key("CUT", 1, 0.226, 0.19, 0.216, 0.31);
+    for (let i = 0; i < 3; i++) {
+      const x = (i - 1) * 0.345,
+        y = i === 1 ? 0.48 : 0.29;
+      const color = [0xffbc31, teal, pink][i];
+      const stem = disc(brass, 0.027, y, x, y / 2, 0);
+      stem.rotation.x = 0;
+      const pad = action(disc(steel, 0.092, 0.045, x, y, 0), i);
+      pad.rotation.x = 0;
+      const petals = [];
+      for (let j = 0; j < 7; j++) {
+        const pivot = add(new T.Group(), x, y + 0.041, 0);
+        pivot.rotation.order = "YXZ";
+        pivot.rotation.y = (j * 2 * Math.PI) / 7;
+        const rim = globe(brass, 0.05, 0, 0, 0.083, pivot);
+        rim.scale.set(0.84, 0.2, 1.61);
+        const petal = action(
+          decorate(globe(0xffffff, 0.05, 0, 0, 0.083, pivot), enamel, i, 3),
+          i,
+        );
+        petal.scale.set(0.8, 0.25, 1.55);
+        petals.push(pivot);
+      }
+      const eye = action(
+        decorate(globe(0xffffff, 0.052, x, y + 0.042, 0, root, true), pollen),
+        i,
+      );
+      eye.rotation.x = 0.62;
+      const geo = new T.PlaneGeometry(0.34, 0.34, 1, seams.length - 1);
+      const { uv, position } = geo.attributes;
+      seams.forEach(([row, left, right], k) => {
+        const edges = [0, left, right, 960];
+        for (const side of [0, 1]) {
+          const col = edges[i + side],
+            vertex = k * 2 + side;
+          uv.setXY(vertex, col / 960, 1 - row / 320);
+          position.setXY(
+            vertex,
+            (col / 320 - i - 0.5) * 0.34,
+            (0.5 - row / 320) * 0.34,
+          );
+        }
+      });
+      const bug = action(
+        add(
+          new T.Mesh(
+            geo,
+            new T.MeshBasicMaterial({
+              map: atlas,
+              alphaTest: 0.45,
+              side: T.DoubleSide,
+            }),
+          ),
+          x,
+          y + 0.18,
+          0,
+        ),
+        i,
+      );
+      const trail = Array.from({ length: 8 }, (_, j) => {
+        const material = new T.SpriteMaterial({
+          map: glowMap,
+          color,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.68 * (1 - j / 8) ** 1.5,
+        });
+        return add(new T.Sprite(material), x, y, 0);
+      });
+      pads.push({ bug, eye, petals, trail, x, y });
+    }
     updates.push(() => {
-      const charge =
-        d.connected != null
-          ? (performance.now() - d.connected) / 28
-          : (d.charge ?? 0);
-      cells.forEach((m, i) => {
-        m.scale.y = Math.max(0.03, Math.min(1, charge * 0.03 - i));
-        m.position.y = 0.17 + 0.17 * m.scale.y;
-        m.material.color.setHex(charge > 100 ? pink : teal);
+      const clock = now();
+      pads.forEach(({ bug, eye, petals, trail, x, y }, i) => {
+        const t = clock - (d.launch?.[i] ?? -Infinity) / 1000;
+        const flying = t < 8;
+        const lift = flying ? Math.min(1, t, 8 - t) : 0;
+        const all = pads.every(
+          (_, j) => clock - (d.launch?.[j] ?? -Infinity) / 1000 < 8,
+        );
+        eye.scale.setScalar(1 + lift * 0.55);
+        petals.forEach((p, j) => {
+          // Local +Z points outwards. Positive pitch would push the tip below the dock.
+          const open = -0.14 + 0.06 * Math.sin(clock * 4 + j);
+          p.rotation.x = T.MathUtils.lerp(-0.62, open, lift);
+        });
+        function path(point, u) {
+          const f = u > 0 && u < 8 ? Math.min(1, u, 8 - u) : 0;
+          const phase = f ? u * [2.4, 3.2, 1.6][i] + i * 2.1 : 0;
+          point.set(
+            x + f * (0.39 * Math.sin(phase) - x * 0.8),
+            y +
+              0.18 +
+              0.012 * Math.sin(clock * 3 + i) +
+              f * (0.48 + 0.12 * Math.sin(phase * (i === 1 ? 2 : 1))),
+            f * (0.19 + 0.24 * Math.cos(phase)),
+          );
+        }
+        path(bug.position, t);
+        bug.rotation.z = lift * 0.24 * Math.cos(clock * 4 + i);
+        bug.scale.x = 1 - lift * 0.19 * (1 + Math.sin(clock * 38));
+        trail.forEach((dot, j) => {
+          dot.visible = flying;
+          if (!flying) return;
+          path(dot.position, t - 0.046 * (j + 1));
+          dot.scale.setScalar(lift * (1 - j / 12) * (all ? 0.084 : 0.054));
+        });
       });
     });
   }
@@ -701,10 +822,23 @@ export function shopInstrument(scene, s) {
     hit(origin, dir) {
       if (!root.visible) return;
       ray.set(origin, dir);
-      const hit = ray.intersectObjects(hits, false)[0];
+      const hit = ray
+        .intersectObjects(hits, false)
+        .find((h) => h.object.visible);
       if (!hit) return;
       const index = hit.object.userData.pick;
-      return { index, label: d.buttons[index], score: hit.distance * 0.14 };
+      if (s.kind === "pharmacy") {
+        if (index === 1 && !d.readySlip) return;
+        if (index === 0 && performance.now() - d.at < 4600) return;
+      }
+      return {
+        index,
+        label:
+          index === 1 && s.kind === "pharmacy"
+            ? "Take printout"
+            : d.buttons[index],
+        score: hit.distance * 0.14,
+      };
     },
   });
   let hover = -1;
@@ -719,6 +853,6 @@ export function shopInstrument(scene, s) {
       }
     }
     const age = (performance.now() - d.at) / 1000;
-    for (const animate of updates) animate(age);
+    for (const animate of updates) animate(age, camera);
   };
 }

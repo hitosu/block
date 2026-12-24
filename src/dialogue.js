@@ -1,3 +1,5 @@
+import barText from "../dialogue/bar.txt";
+import storyText from "../dialogue/stories.txt";
 import petText from "../dialogue/petting.txt";
 import rebootText from "../dialogue/reboot.txt";
 import duelText from "../dialogue/duel.txt";
@@ -21,6 +23,8 @@ const rows = (text) =>
     .split(/\r?\n/)
     .map((row) => row.split("|"));
 export const thanks = flowerText.trim().split(/\r?\n/);
+const bar = rows(barText);
+const stories = rows(storyText);
 const petLines = rows(petText);
 const rebootLines = rows(rebootText);
 export const gestures = ["Rock", "Paper", "Scissors"];
@@ -37,6 +41,8 @@ const greetings = rows(greetingsText),
 
 // Preserve the simulation's row IDs, including the extended street pool.
 export function dialogueLine(id, line, seated = false, greeting = false) {
+  if (id >= 332) return bar[id - 332][line];
+  if (id === "story") return stories[Math.floor(line / 7)][line % 7];
   if (id === "flowers") return thanks[line];
   if (greeting) return greetings[id][line];
   if (id >= 329) return petLines[id - 329][line];
@@ -104,8 +110,47 @@ export function deck(count, rng = random) {
     return order[i++];
   };
 }
+const drawStory = deck(stories.length, Math.random);
+export const farewellPause = 3;
+const bubbleTime = 2.8;
+const drawBar = deck(bar.length, Math.random);
+export function barConversation() {
+  const row = drawBar();
+  return timedLines(332 + row, bar[row], true);
+}
+export const seatedPause = () => 1.8 + Math.random() * 2.4;
+
+export function storytelling(invited) {
+  let next = 2,
+    start = -Infinity;
+  return {
+    advance(now) {
+      start = now;
+      if (invited && this.request == null && this.line == null) {
+        this.request = joinRequest();
+      } else {
+        this.request = null;
+        if (this.line == null || this.last) {
+          this.line = drawStory() * 7;
+          this.last = false;
+        } else this.line++;
+        this.last = this.line % 7 === 6;
+      }
+      this.done = false;
+      next = this.last
+        ? Infinity
+        : now +
+          bubbleTime +
+          (this.request != null ? 1 + Math.random() : 3 + Math.random() * 3.5);
+    },
+    update(now) {
+      if (now >= next) this.advance(now);
+      this.done = this.last && now >= start + bubbleTime + farewellPause;
+      return now < start + bubbleTime;
+    },
+  };
+}
 // Greeting rows 100 through 107 are reserved for new table companions.
-// Keep the invitation shuffle independent of pedestrian routes.
 const invitation = deck(32, Math.random);
 export const joinRequest = () => 400 + invitation();
 export const cafeDeck = deck(32),
@@ -149,13 +194,14 @@ function timedLines(id, sizes, seated) {
   const windows = sizes.map((text) => {
     const start = t;
     const end = start + 1.32 + text.length * 0.052 + random() * 0.42;
-    t = end + (seated ? 1 + random() * 1.7 : 0.22 + random() * 0.93);
+    t = end + (seated ? seatedPause() : 0.22 + random() * 0.93);
     return [start, end];
   });
   return {
     id,
+    duration: windows.at(-1)[1],
     line(time) {
-      if (time >= windows[3][1]) return 4;
+      if (time >= this.duration) return 4;
       return windows.findIndex(([start, end]) => time >= start && time < end);
     },
   };
@@ -261,8 +307,8 @@ export function caption(scene) {
       d = camera.position.distanceTo(p);
     if (d > 10) return;
     const tile =
-      id === "flowers"
-        ? "flowers" + line
+      typeof id === "string"
+        ? id + line
         : ((greeting ? 1024 : seated ? 512 : 0) + id) * 4 + line;
     if (!a.purring && voiced !== tile && !(greeting && (id === 8 || id === 24)))
       speech(p, a.sprite.userData.resident ?? a.sprite.userData.owner ?? 0);
@@ -356,6 +402,7 @@ export function streetTalk(scene, actors) {
         actors.filter(
           (a) =>
             !a.sprite.userData.conversation &&
+            !a.shelter &&
             !a.chat &&
             a.guest?.stage === "street" &&
             a.guest.goal !== "meet" &&
@@ -398,7 +445,8 @@ export function streetTalk(scene, actors) {
       return;
     }
     const line = id.line(t);
-    if (line < 0) return say();
+    if (line < 0 || (line === 4 && t < id.duration + farewellPause))
+      return say();
     if (line < 4) say(pair[line % 2], id.id, line, cam);
     else {
       say();

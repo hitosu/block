@@ -6,7 +6,7 @@ import * as books from "./assets/stock-books.png";
 import { gateTraffic } from "./traffic.js";
 import { trackCats } from "./sound.js";
 import * as clocks from "./assets/stock-clocks.png";
-import { walk } from "./footTraffic.js";
+import { walk, shopApproach, rainStops } from "./footTraffic.js";
 import { walls, restingPlaces } from "./district.js";
 import * as sleepers from "./assets/resting.png";
 import { spawnPoint, seed, random } from "./routes.js";
@@ -444,7 +444,8 @@ export function population(scene, shared, common) {
   const scuffles = catScuffles(scene, cats);
   const audience = fightAudience(scene, walkers);
   const chat = streetTalk(scene, actors);
-  const visits = cafeVisits(scene, actors);
+  const visits = cafeVisits(scene, actors, walls);
+  const takeCover = rainStops(shops, walkers, walls);
   const traffic = gateTraffic(actors, visits);
   let last;
   return (camera, time) => {
@@ -482,9 +483,17 @@ export function population(scene, shared, common) {
       }
       const visiting = !a.transit && guest && guest.stage !== "street";
       const drone = i >= 5 && i <= 7;
+      const rain = camera.userData.weather?.rain ?? 0;
+      const pedestrian = !drone && !feline(i);
+      const cover = pedestrian && takeCover(a, rain, dt, camera.position);
+      const approach =
+        cover?.target ??
+        (!a.transit && !drone && guest?.stage === "street"
+          ? shopApproach(guest, walls)
+          : undefined);
       let [tx, tz, pause = 0, angle = 0, altitude = 0] = visiting
         ? guest.nodes[0] || [a.x, a.z]
-        : route[a.next];
+        : (approach ?? route[a.next]);
       if (i === 5)
         altitude =
           visiting && ["queue", "shopping", "handoff"].includes(guest.stage)
@@ -512,13 +521,25 @@ export function population(scene, shared, common) {
       const jumping = feline(i) && (altitude || route[a.next - 1]?.[4]);
       const fleeing = route.stolen && a.next === route.length - 1;
       const scattering = feline(i) && route[a.next].retreat;
+      const hurry =
+        pedestrian && !visiting && !a.transit
+          ? 1 +
+            0.75 * T.MathUtils.smoothstep(rain, 0.7, 1.4) +
+            0.35 * T.MathUtils.smoothstep(rain, 0.72, 0.92)
+          : 1;
       const step = Math.min(
-        dt * (jumping ? 1.18 / 0.36 : fleeing || scattering ? 3.85 : a.speed),
+        dt *
+          (jumping
+            ? 1.18 / 0.36
+            : fleeing || scattering
+              ? 3.85
+              : a.speed * hurry),
         dist,
       );
       // A crossing or lane waypoint is a guide, not a mandatory spot.
       // An occupied waypoint can be passed within one body width.
       const reachedLane =
+        !cover &&
         !visiting &&
         !drone &&
         !feline(i) &&
@@ -535,22 +556,35 @@ export function population(scene, shared, common) {
           ));
       const talking = !!sprite.userData.conversation;
       let moving =
-        !talking && !a.chat && a.wait <= 0 && dist > 0.01 && !reachedLane;
+        !cover?.waiting &&
+        !talking &&
+        !a.chat &&
+        a.wait <= 0 &&
+        dist > 0.01 &&
+        !reachedLane;
       if (talking) sprite.userData.action = "conversation";
       else if (a.chat)
         sprite.userData.action = a.chat === "scuffle" ? "watchFight" : "chat";
-      else if (a.wait > 0) a.wait -= dt;
+      else if (cover?.waiting) {
+        a.yaw = cover.slot.yaw;
+        sprite.userData.action = "shelter";
+      } else if (a.wait > 0) a.wait -= dt;
       else if (moving) {
         a.yaw = Math.atan2(dx, dz);
         if (!drone && !feline(i) && !visiting) {
           moving = walk(a, walkers, camera.position, walls, dx, dz, step, dist);
-          a.streetWalking = moving && step > 0 && roadDistance(a) <= 5;
+          a.streetWalking =
+            !approach && moving && step > 0 && roadDistance(a) <= 5;
         } else {
           a.x += (dx * step) / dist;
           a.z += (dz * step) / dist;
           a.pace += step;
         }
-      } else if (!checkup && (!drone || Math.abs(altitude - a.h) < 0.07)) {
+      } else if (
+        !cover &&
+        !checkup &&
+        (!drone || Math.abs(altitude - a.h) < 0.07)
+      ) {
         if (a.transit) {
           a.next++;
         } else if (guest && visits.arrive(guest)) {
@@ -663,7 +697,7 @@ export function population(scene, shared, common) {
         });
         scan.material.uniforms.time.value = time;
       }
-      if (!talking && !a.transit) drinks.interact(a, i, dt);
+      if (!cover && !talking && !a.transit) drinks.interact(a, i, dt);
       shade.position.set(x, (pose && a.wait > 0 ? base : floor) + 0.007, z);
       shade.scale.set(
         drone ? 1.26 : height * 0.65,

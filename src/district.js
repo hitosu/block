@@ -1,3 +1,6 @@
+import entrancesArt from "./assets/entrances.png";
+import { loadSprites } from "./cast.js";
+import { canvas } from "./art.js";
 import { doorLink } from "./doors.js";
 import { tenants, seed } from "./routes.js";
 import { props } from "./props.js";
@@ -9,6 +12,7 @@ import * as T from "three";
 import { rand, pick, palette } from "./art.js";
 
 export const gates = [],
+  entrances = [],
   restingPlaces = [],
   walls = [],
   lights = [],
@@ -18,9 +22,10 @@ const iron = 0x192030,
   black = 0x101421,
   pink = 0xff684b;
 const rgb = (c) => new T.Color(c).convertLinearToSRGB();
-export function district(scene, material) {
+export function district(scene, material, cableMaterial) {
   for (const list of [
     gates,
+    entrances,
     restingPlaces,
     walls,
     lights,
@@ -56,7 +61,16 @@ export function district(scene, material) {
       place("panel", x, 0.019, z + side * 0.282, 0.91, 0.022, 0.06, 0x87919a);
       place("panel", x + side * 0.423, 0.019, z, 0.064, 0.022, 0.51, 0x747d88);
       for (const end of [-1, 1])
-        place("panel", x + end * 0.42, 0.032, z + side * 0.282, 0.031, 0.006, 0.031, trim);
+        place(
+          "panel",
+          x + end * 0.42,
+          0.032,
+          z + side * 0.282,
+          0.031,
+          0.006,
+          0.031,
+          trim,
+        );
     }
     for (let n = -4; n <= 4; n++)
       place("panel", x + n * 0.09, 0.019, z, 0.048, 0.017, 0.51, 0x49505c);
@@ -156,6 +170,7 @@ export function district(scene, material) {
       i = entry.id,
       col = entry.tint;
     finish = (i * 7 + slot * 4 + 3) % 16;
+    delete entry.entrance;
     entry.slot = slot;
     entry.origin = pos(0, 0, 0);
     entry.normal = pos(0, 0, 1).sub(entry.origin);
@@ -168,6 +183,48 @@ export function district(scene, material) {
     let hash = 2166136261;
     for (const ch of seed + "/" + slot + "/" + entry.key)
       hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
+    if (entry.entrance) {
+      const door = entry.entrance;
+      const number = entrances.length + 1;
+      const index =
+        (number * 5 +
+          ([...seed].reduce((a, c) => a * 31 + c.charCodeAt(0), 0) % 12)) %
+        12;
+      const geo = new T.PlaneGeometry(1.06, 2.12);
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < 4; i++)
+        uv.setXY(
+          i,
+          ((index % 6) + 0.01 + uv.getX(i) * 0.98) / 6,
+          (1 - Math.floor(index / 6) + 0.01 + uv.getY(i) * 0.98) / 2,
+        );
+      const panel = new T.Mesh(
+        geo,
+        new T.MeshBasicMaterial({
+          map: loadSprites(entrancesArt),
+          color: 0xafaac4,
+        }),
+      );
+      panel.position.copy(door.center);
+      panel.rotation.y = angle;
+      const c = canvas(256, 96);
+      c.fillStyle = "#152238";
+      c.fillRect(0, 0, 256, 96);
+      c.strokeStyle = c.fillStyle = "#ffdfa2";
+      c.lineWidth = 3;
+      c.strokeRect(5, 5, 246, 86);
+      c.textAlign = "center";
+      c.font = "bold 76px monospace";
+      c.fillText(String(number).padStart(2, "0"), 128, 74);
+      const plate = new T.Mesh(
+        new T.PlaneGeometry(0.55, 0.205),
+        new T.MeshBasicMaterial({ map: new T.CanvasTexture(c.canvas) }),
+      );
+      plate.position.copy(door.center).y = 2.435;
+      plate.rotation.y = angle;
+      scene.add(panel, plate);
+      entrances.push(door);
+    }
     const offset = rand(),
       height = rand();
     const mount = (hash >>> 0) % 10;
@@ -335,7 +392,7 @@ export function district(scene, material) {
         const a = (f * Math.PI) / 2;
         frame(cx + 11 * Math.sin(a), cz + 11 * Math.cos(a), a);
         place("panel", 0, 0.1, 1.8, 25.65, 0.13, 0.14, 0x687183);
-        for (let x of [-10, -3, 3, 10]) {
+        for (let x of [-10.86, -3, 3, 10.86]) {
           place("bollard", x, 0.09, 1.61, 1, 1, 1, trim);
           place("drum", x, 0.75, 1.61, 0.133, 0.051, 0.133, 0xf5bb52);
           obstacle(x, 1.61, 0.13, 0.13);
@@ -518,9 +575,12 @@ export function district(scene, material) {
   }
   const lines = new T.BufferGeometry();
   lines.setAttribute("position", new T.Float32BufferAttribute(wire, 3));
-  scene.add(
-    new T.LineSegments(lines, new T.LineBasicMaterial({ color: 0x171a27 })),
+  const cables = new T.LineSegments(
+    lines,
+    cableMaterial ?? new T.LineBasicMaterial({ color: 0x171a27 }),
   );
+  cables.name = "Overhead cables";
+  scene.add(cables);
 
   // Pack only visible instances for each pass, including the reflected view.
   return (camera, frustum) => {

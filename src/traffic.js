@@ -1,5 +1,6 @@
-import { choose, shuffle, connect, random } from "./routes.js";
-import { gates } from "./district.js";
+import { choose, shuffle, random } from "./routes.js";
+import { streetRoute } from "./footTraffic.js";
+import { gates, entrances, walls } from "./district.js";
 import { cast, roster } from "./cast.js";
 import { errands } from "./streetLife.js";
 
@@ -17,12 +18,18 @@ export function gateTraffic(actors, visits) {
       if (a.next < a.route.length) return;
       if (a.transit === "departing") {
         const entry = choose(
-          gates.filter((g) => g.side === (a.exit.side + 2) % 4),
+          entrances.length && random() < 0.5
+            ? entrances.filter((g) => g !== a.exit)
+            : gates.filter(
+                (g) => a.exit.side == null || g.side === (a.exit.side + 2) % 4,
+              ),
         );
         const id = reserve.shift(),
           person = roster[id];
         reserve.push(a.identity);
         const [x, z] = entry.point;
+        const n = entry.normal;
+        const outside = [x + n.x * 1.12, z + n.z * 1.12];
         Object.assign(a, {
           x,
           z,
@@ -32,7 +39,7 @@ export function gateTraffic(actors, visits) {
           speed: person.speed,
           height: person.height,
           frames: person.frames,
-          route: [entry.point, entry.road],
+          route: [entry.point, outside],
           next: 1,
           transit: "arriving",
         });
@@ -60,6 +67,7 @@ export function gateTraffic(actors, visits) {
     const free = actors.filter((a, i) => {
       if (
         a.wait > 0 ||
+        a.shelter ||
         a.chat ||
         a.sprite.userData.conversation ||
         a.carry > 0 ||
@@ -69,6 +77,7 @@ export function gateTraffic(actors, visits) {
       const v = a.guest;
       return v
         ? v.stage === "street" &&
+            !v.approach &&
             !v.pickupOrder &&
             !v.group &&
             !v.rush &&
@@ -80,10 +89,12 @@ export function gateTraffic(actors, visits) {
     const a = (walker = choose(free));
     const distance = (g) => Math.hypot(g.road[0] - a.x, g.road[1] - a.z);
     a.exit = choose(
-      [...gates].sort((l, r) => distance(l) - distance(r)).slice(0, 3),
+      [...(entrances.length && random() < 0.5 ? entrances : gates)]
+        .sort((l, r) => distance(l) - distance(r))
+        .slice(0, 3),
     );
     const start = [a.x, a.z];
-    a.route = [start, ...connect(start, a.exit.road), a.exit.point];
+    a.route = [...streetRoute(start, a.exit.road, walls), a.exit.point];
     a.next = 1;
     a.transit = "departing";
     if (a.guest) a.guest.stage = "departing";

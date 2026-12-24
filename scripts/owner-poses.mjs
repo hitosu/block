@@ -2,6 +2,7 @@ import fs from "node:fs";
 import sharp from "sharp";
 import { build } from "esbuild";
 import { textures } from "../textures.mjs";
+fs.mkdirSync("tmp/tests", { recursive: true });
 const source = fs.readFileSync("src/owners.js", "utf8");
 const { outputFiles } = await build({
   stdin: {
@@ -56,7 +57,7 @@ for (const [id, data, cells, n, name] of m.exports.refs) {
       .composite(items)
       .png()
       .toFile(
-        "tests/ref" +
+        "tmp/tests/ref" +
           Math.floor(m.exports.refs.findIndex((r) => r[0] === id) / 10) +
           ".png",
       );

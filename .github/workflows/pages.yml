@@ -40,3 +40,22 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+  portable:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package and publish portable BLOCK
+        run: python3 scripts/release.py
+        env:
+          GH_TOKEN: ${{ github.token }}

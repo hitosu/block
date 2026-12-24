@@ -1,3 +1,4 @@
+import { scan } from "./pharmacy.js";
 import { soundEvent } from "./sound.js";
 // Inputs are local to each instrument. Nothing pauses the street simulation.
 const manuals = {
@@ -10,8 +11,8 @@ const manuals = {
   books: ["Follow the courier", "Open the envelope"],
   bike: ["Spin the wheel"],
   radio: ["Tune down", "Listen", "Tune up"],
-  pharmacy: ["Check pulse"],
-  salvage: ["Start charging", "Disconnect"],
+  pharmacy: ["Scan pulse"],
+  salvage: ["Wake the brass bee", "Wake the dragonfly", "Wake the silk moth"],
   chips: ["Read next sector"],
   repair: ["Bridge left", "Bridge centre", "Bridge right"],
 };
@@ -27,6 +28,7 @@ export function operate(s, index, player) {
     now = performance.now();
   if (d.capture || (!player && now - (d.lastPlayer ?? -Infinity) < 14000))
     return false;
+  if (s.kind === "pharmacy" && !scan(d, index, player, now)) return false;
   if (player) d.lastPlayer = now;
   d.pick = index;
   const kind = s.kind;
@@ -42,13 +44,9 @@ export function operate(s, index, player) {
           ? index + 1
           : 3 + (d.page - 1) * 2 + index;
   } else if (kind === "salvage") {
-    if (!index) {
-      d.charge = undefined;
-      d.connected = now;
-    } else if (d.connected != null) {
-      d.charge = (now - d.connected) / 28;
-      d.connected = null;
-    }
+    d.launch ??= [];
+    if (now - d.launch[index] < 8000) return false;
+    d.launch[index] = now;
   } else if (kind === "repair") {
     if (d.bits === 7) d.bits = [1, 2, 4][Math.floor(Math.random() * 3)];
     else d.bits ^= [3, 7, 6][index];
@@ -90,17 +88,19 @@ export function cameras(shops, camera) {
         const size = Math.min(source.height, source.width);
         const frame = document.createElement("canvas");
         frame.width = frame.height = 312;
-        frame.getContext("2d").drawImage(
-          source,
-          (source.width - size) / 2,
-          (source.height - size) / 2,
-          size,
-          size,
-          0,
-          0,
-          312,
-          312,
-        );
+        frame
+          .getContext("2d")
+          .drawImage(
+            source,
+            (source.width - size) / 2,
+            (source.height - size) / 2,
+            size,
+            size,
+            0,
+            0,
+            312,
+            312,
+          );
         d.photo = frame;
         d.capture = null;
         soundEvent(origin, "shutter");
@@ -220,42 +220,29 @@ export function instrumentFace(c, s, age) {
     );
     const listening = n && d.pick === 1 && age < 4.85;
     text(listening ? (age < 0.85 ? "TUNING" : "ON AIR") : "READY", 262, 32);
-  } else if (k === "salvage") {
-    const power =
-      d.connected != null ? (now - d.connected) / 28 : (d.charge ?? 0);
-    shade(170, 142);
-    c.fillStyle = power > 100 ? pink : aqua;
-    c.fillRect(25, 190, Math.min(262, power * 2.62), 14);
-    text(
-      power > 100
-        ? "TRIPPED"
-        : power >= 90 && d.connected == null
-          ? "CELL SAVED"
-          : Math.floor(power) + "%   TARGET 90–100",
-      244,
-      21,
-      gold,
-    );
   } else if (k === "pharmacy" && !n) {
     text("PULSE", 132, 36);
-    text("USE CUFF", 197, 23, gold);
+    text("TOUCH TO SCAN", 197, 23, gold);
   } else if (k === "pharmacy" && n) {
     shade();
-    const bpm = 68 + ((n * 7) % 13);
+    const bpm = d.bpm;
     text("PULSE    " + bpm + " BPM", 61, 25);
     for (let i = 0; i <= 12; i++)
       line(12 + i * 24, 86, 12 + i * 24, 230, "#193549", 1);
     for (let i = 0; i <= 6; i++)
       line(12, 86 + i * 24, 300, 86 + i * 24, "#193549", 1);
     // Scroll one continuous trace at the rate shown on the display.
-    const phase = (Math.min(age, 6) * bpm) / 60;
+    const phase = (Math.min(age, 3.6) * bpm) / 60;
     c.beginPath();
     for (let j = 0; j <= 288; j++) {
       const x = (j / 110 + phase) % 1;
       const peak = (at, spread) => Math.exp(-(((x - at) / spread) ** 2));
       const y =
-        165 - 9 * peak(0.17, 0.045) + 14 * peak(0.32, 0.022) -
-        64 * peak(0.37, 0.022) + 28 * peak(0.42, 0.025) -
+        165 -
+        9 * peak(0.17, 0.045) +
+        14 * peak(0.32, 0.022) -
+        64 * peak(0.37, 0.022) +
+        28 * peak(0.42, 0.025) -
         19 * peak(0.68, 0.085);
       c.lineTo(12 + j, y);
     }
@@ -263,7 +250,16 @@ export function instrumentFace(c, s, age) {
     c.lineWidth = 4;
     c.lineJoin = "round";
     c.stroke();
-    text("SIMULATED READING", 277, 18, gold);
+    text(
+      age < 3.6
+        ? "SIMULATED READING"
+        : age < 4.5
+          ? "PRINTING..."
+          : "SCAN COMPLETE",
+      277,
+      18,
+      gold,
+    );
   } else if (k === "keys" && s.variant === 3) {
     for (let i = 0; i < 312; i += 24) {
       line(i, 0, i, 312, "#1a3743", 1);

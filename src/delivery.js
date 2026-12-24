@@ -1,3 +1,4 @@
+import { joinQueue } from "./footTraffic.js";
 import { choose, connect, lane, random, spawnPoint } from "./routes.js";
 
 // The courier uses the same queue and stock transaction as a pedestrian.
@@ -20,7 +21,7 @@ export function courier(scene, a, guests, stops, speak) {
       fly("patrol", connect(start, spawnPoint()));
       return;
     }
-    const busy = sources.filter((s) => s.queue?.length);
+    const busy = sources.filter((s) => s !== v.stop && s.queue?.length);
     v.stop = choose(
       busy.length && random() < 0.6
         ? busy
@@ -38,6 +39,8 @@ export function courier(scene, a, guests, stops, speak) {
       (g) =>
         !g.a.sprite.userData.conversation &&
         g.stage === "street" &&
+        !g.a.shelter &&
+        !g.approach &&
         !g.invited &&
         !g.group &&
         !g.a.chat &&
@@ -82,9 +85,7 @@ export function courier(scene, a, guests, stops, speak) {
     if (v.nodes.length) return true;
     switch (v.stage) {
       case "approach":
-        v.stop.queue.push(v);
-        v.stage = "queue";
-        v.elapsed = 0;
+        if (!joinQueue(v)) goal();
         break;
       case "pickup":
         destination();

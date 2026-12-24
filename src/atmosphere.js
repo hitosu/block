@@ -65,11 +65,13 @@ float jitter(){
 const fog =
   volume +
   `
+uniform float mistAmount;
 void main(){
  vec3 endPoint=surface()-cameraPosition;
  float limit=min(42.,length(endPoint));
  vec3 ray=normalize(endPoint);
  float stepSize=limit/18.;
+ float damp=.45+4.75*mistAmount;
  vec3 samplePos=cameraPosition+ray*(stepSize*jitter());
  vec4 sum=vec4(0.);
  for(int i=0;i<18;i++){
@@ -83,7 +85,7 @@ void main(){
    vec4 light=lighting(p);
    float low=exp(-1.8*p.y);
    float density=(.0025+.008*drift+.038*low*drift)*outside;
-   density*=1.-smoothstep(4.,10.,p.y);
+   density*=(1.-smoothstep(4.,10.,p.y))*damp;
    float scatter=(1.-sum.a)*stepSize*density;
    vec3 color=vec3(.43,.54,.67)+light.rgb*vec3(.89,.72,.68);
    sum+=vec4(color,1.)*scatter;
@@ -163,6 +165,7 @@ export function atmosphere(target, shared, vents) {
   target.depthTexture = new T.DepthTexture(1, 1);
   const buffer = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const uniforms = {
+    mistAmount: shared.mistAmount,
     field: shared.field,
     time: shared.time,
     cloud: { value: turbulence() },

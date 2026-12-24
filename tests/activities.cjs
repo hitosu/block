@@ -242,7 +242,7 @@ const { chromium } = require("playwright-core"),
     const shots = await page.evaluate(() => window.check());
     shots.forEach((url, i) =>
       require("fs").writeFileSync(
-        "tests/grate" + i + ".png",
+        "tmp/tests/grate" + i + ".png",
         Buffer.from(url.split(",")[1], "base64"),
       ),
     );

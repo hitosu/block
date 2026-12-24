@@ -1,3 +1,5 @@
+import { connect } from "./routes.js";
+
 // Fixed service and seating waypoints remain reserved. Steer between them
 // on the pavement, where walkers can actually change lanes.
 const gap = 0.6;
@@ -9,8 +11,190 @@ export function passable(from, x, z, walkers) {
     return d >= gap * gap || d >= (p.x - from.x) ** 2 + (p.z - from.z) ** 2;
   });
 }
+// The customer at the counter counts towards capacity. The fifth spot
+// is only a place to notice a full queue, never a reserved position.
+export const queueLimit = 4;
+export function queueFull(shop) {
+  return shop.queue?.length >= queueLimit;
+}
+export function joinQueue(v) {
+  const q = v.stop.queue;
+  if (queueFull(v.stop)) return false;
+  q.push(v);
+  v.stage = "queue";
+  v.elapsed = 0;
+  return true;
+}
+export function queueSpot(shop, index) {
+  const { entry: p, normal: n } = shop;
+  const depth = index * 0.94 - (shop.chair ? 0.34 : 0.78);
+  return [p.x + n.x * depth, p.z + n.z * depth];
+}
+
+// Segment vs. the same body-padded boxes used for street collisions.
+function clearPath(a, [x, z], walls) {
+  const dx = x - a.x,
+    dz = z - a.z;
+  for (const [l, r, b, t] of walls) {
+    if (
+      Math.max(a.x, x) < l ||
+      Math.min(a.x, x) > r ||
+      Math.max(a.z, z) < b ||
+      Math.min(a.z, z) > t
+    )
+      continue;
+    if (!dx || !dz) return false;
+    const x1 = (l - a.x) / dx,
+      x2 = (r - a.x) / dx,
+      z1 = (b - a.z) / dz,
+      z2 = (t - a.z) / dz;
+    if (
+      Math.max(Math.min(x1, x2), Math.min(z1, z2)) <=
+      Math.min(Math.max(x1, x2), Math.max(z1, z2))
+    )
+      return false;
+  }
+  return true;
+}
+// Project onto the street for routing only. A walker stepping out can
+// merge diagonally instead of visiting the perpendicular projection first.
+export function streetRoute(start, end, walls) {
+  const [x, z] = start;
+  const dx = x - 32 * Math.round(x / 32),
+    dz = z - 16 - 32 * Math.round((z - 16) / 32);
+  if (Math.min(Math.abs(dx), Math.abs(dz)) < 1.85)
+    return [start, ...connect(start, end)];
+  const lane =
+    Math.abs(dx) < Math.abs(dz)
+      ? [x - dx + Math.sign(dx) * 1.15, z]
+      : [x, z - dz + Math.sign(dz) * 1.15];
+  const path = connect(lane, end);
+  const [u, v] = path[0];
+  const length = Math.hypot(u - lane[0], v - lane[1]);
+  const from = { x, z };
+  // Join within the first few metres so a long route cannot graze the
+  // frontage, and retain the straight exit if a fixture blocks the turn.
+  for (const reach of [6, 3, 1.5]) {
+    const k = length > reach ? reach / length : 1;
+    const join = [lane[0] + (u - lane[0]) * k, lane[1] + (v - lane[1]) * k];
+    if (!clearPath(from, join, walls)) continue;
+    if (k === 1) return [start, ...path];
+    return [start, join, ...path];
+  }
+  return [start, lane, ...path];
+}
+export function shopApproach(v, walls) {
+  const { stop: s, a } = v;
+  if (!s || v.goal === "meet") return;
+  const count = s.queue?.length ?? 0;
+  if (v.approach && count === v.lineSize) return v.approach;
+  if (!v.approach && Math.hypot(a.x - s.entry.x, a.z - s.entry.z) > 8) return;
+  const target = v.group ? v.path[0] : queueSpot(s, Math.max(2, count));
+  if (!v.approach && !clearPath(a, target, walls)) return;
+  v.lineSize = count;
+  v.approach = target;
+  a.next = a.route.length - 1;
+  return target;
+}
+// A rain stop is a detour. Keep the route, its current node and the
+// original destination intact while walking to and from the awning.
+export function rainStops(shops, walkers, walls) {
+  const slots = [];
+  for (const shop of shops) {
+    if (!shop.awning) continue;
+    const { origin, normal: n, entry } = shop;
+    for (const u of [-2.56, -1.43, 1.43, 2.56]) {
+      const x = origin.x + n.z * u + n.x * 0.73;
+      const z = origin.z - n.x * u + n.z * 0.73;
+      if (
+        Math.abs(x) > 34 ||
+        Math.abs(z) > 50 ||
+        Math.hypot(x - entry.x, z - entry.z) < 1.25 ||
+        (shop.entrance &&
+          Math.hypot(x - shop.entrance.point[0], z - shop.entrance.point[1]) <
+            1.1) ||
+        !clearPath({ x, z }, [x + n.x, z + n.z], walls)
+      )
+        continue;
+      slots.push({ point: [x, z], yaw: Math.atan2(n.x, n.z) });
+    }
+  }
+  return (a, rain, dt, player) => {
+    let stop = a.shelter;
+    if (stop) {
+      const d = Math.hypot(a.x - stop.target[0], a.z - stop.target[1]);
+      stop.elapsed += dt;
+      if (stop.returning) {
+        if (d < 0.56 || stop.elapsed > 6) return (a.shelter = null);
+      } else {
+        if (d < 0.12) stop.waiting = true;
+        if (rain < 0.68 || (!stop.waiting && stop.elapsed > 7)) {
+          stop.slot.busy = false;
+          stop.target = stop.resume;
+          stop.returning = true;
+          stop.waiting = false;
+          stop.elapsed = 0;
+        }
+      }
+      return stop;
+    }
+    if (rain < 0.68) {
+      a.rainDelay = undefined;
+      return;
+    }
+    const v = a.guest;
+    if (
+      rain < 0.82 ||
+      a.transit ||
+      a.wait > 0 ||
+      a.chat ||
+      a.sprite.userData.conversation ||
+      a.carry > 0 ||
+      a.buying ||
+      (v &&
+        (v.stage !== "street" ||
+          v.group ||
+          v.approach ||
+          v.invited ||
+          v.rush ||
+          v.pickupOrder ||
+          !["shopping", "takeout"].includes(v.goal)))
+    )
+      return;
+    a.rainDelay ??= 0.15 + Math.random() * 2.4;
+    if ((a.rainDelay -= dt) > 0) return;
+    a.rainDelay = 0.8;
+    let best,
+      distance = 8;
+    for (const slot of slots) {
+      if (slot.busy) continue;
+      const [x, z] = slot.point;
+      const d = Math.hypot(x - a.x, z - a.z);
+      if (
+        d >= distance ||
+        Math.hypot(x - player.x, z - player.z) < 0.85 ||
+        !clearPath(a, slot.point, walls) ||
+        walkers.some((b) => a !== b && Math.hypot(x - b.x, z - b.z) < 0.75)
+      )
+        continue;
+      best = slot;
+      distance = d;
+    }
+    if (!best) return;
+    best.busy = true;
+    a.rainDelay = Infinity;
+    return (a.shelter = {
+      slot: best,
+      target: best.point,
+      resume: [a.x, a.z],
+      elapsed: 0,
+    });
+  };
+}
+
 export function walk(a, walkers, player, walls, dx, dz, step, dist) {
-  const target = a.route[a.next],
+  const approach = a.shelter?.target ?? a.guest?.approach,
+    target = approach ?? a.route[a.next],
     fullStep = step,
     dt = step / a.speed;
   const [ox, oz] = a.route[a.next - 1] ?? [a.x, a.z];
@@ -41,7 +225,8 @@ export function walk(a, walkers, player, walls, dx, dz, step, dist) {
   // Steer in the fixed frame of this street segment. A moving bearing to
   // the destination would change the apparent passing side on every step.
   if (a.passing?.target !== target) a.passing = null;
-  const cruising = length > 5 && dist > 1.25 && dx * vx + dz * vz > 0;
+  const cruising =
+    !approach && length > 5 && dist > 1.25 && dx * vx + dz * vz > 0;
   if (cruising) {
     const fx = vx / length,
       fz = vz / length;
@@ -140,7 +325,7 @@ export function walk(a, walkers, player, walls, dx, dz, step, dist) {
     );
     if (road > 4.98 && Math.abs(x) < 32 && Math.abs(z) < 48) return false;
     if (
-      (angle || a.passing) &&
+      (angle || a.passing || approach) &&
       (Math.abs(x) > 34 ||
         Math.abs(z) > 50 ||
         road > 4.5 ||

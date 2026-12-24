@@ -57,7 +57,7 @@ export function placeSetting(guest, scene) {
     show(camera) {
       const sheet = pairs[guest.sheet];
       const { group, dir } = guest,
-        bar = group.shop.format === "bar";
+        bar = group.table === 0;
       const mesh = a.sprite,
         center = group.table * 1.94,
         n = group.shop.normal;
@@ -110,7 +110,9 @@ export function placeSetting(guest, scene) {
           col !== 3,
         height,
       );
-      const seatLift = guest.sheet === 16 && guest.bottom ? 0.255 : 0.33;
+      // Anchor the hips to the stool top even for taller seated figures.
+      const seatLift =
+        0.69 - height * (guest.sheet === 16 && guest.bottom ? 0.35 : 0.31);
       const base = spirit
         ? (bar ? 0.69 : 0.421) - height * 0.12
         : bar

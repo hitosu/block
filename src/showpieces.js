@@ -174,6 +174,7 @@ function previewMonitors(scene, shop) {
     if (!track) return;
     track.start ??= time;
     const at = time - track.start;
+    track.elapsed = at;
     for (const [index, { cuts, frame, exposure }] of monitors.entries()) {
       const duration = cuts.at(-1);
       if (index !== track.index || at >= duration) {
@@ -377,10 +378,10 @@ export function showroom(scene, shops) {
         return () => {
           const t = (performance.now() - s.demo.at) / 1000;
           meshes.forEach((m, i) => {
-            const playing = s.demo.selected === i && t < 1.4;
+            const playing = s.demo.selected === i && t < 4;
             m.material.color.setScalar(playing ? 0.98 : 0.68);
             m.rotation.z = playing
-              ? 0.04 * Math.sin(t * 29) * (1 - t / 1.4)
+              ? 0.04 * Math.sin(t * 29) * (1 - t / 4)
               : 0;
           });
         };

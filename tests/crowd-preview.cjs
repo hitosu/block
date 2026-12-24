@@ -108,9 +108,9 @@ window.mixdown=async()=>{
       );
       frames.push(frame);
       if ([35, 63, 111, 159].includes(i))
-        fs.writeFileSync("tests/crowd-" + i + ".png", frame);
+        fs.writeFileSync("tmp/tests/crowd-" + i + ".png", frame);
     }
-    const pcm = "tests/cat-preview.pcm";
+    const pcm = "tmp/tests/cat-preview.pcm";
     fs.writeFileSync(
       pcm,
       Buffer.from(await page.evaluate(() => window.mixdown()), "base64"),
@@ -141,7 +141,7 @@ window.mixdown=async()=>{
         "[gif]",
         "-loop",
         "0",
-        "docs/cat-crowd.gif",
+        "tmp/tests/cat-crowd.gif",
         "-map",
         "0:v",
         "-map",
@@ -156,7 +156,7 @@ window.mixdown=async()=>{
         "aac",
         "-af",
         "volume=12dB",
-        "docs/cat-crowd.mp4",
+        "tmp/tests/cat-crowd.mp4",
       ],
       { input: Buffer.concat(frames) },
     );

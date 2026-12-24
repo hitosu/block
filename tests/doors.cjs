@@ -1,3 +1,4 @@
+require("node:fs").mkdirSync("tmp/tests", { recursive: true });
 const { chromium } = require("playwright-core");
 const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
@@ -75,7 +76,7 @@ const assert = require("node:assert/strict");
         await page.waitForFunction(
           () => !document.querySelector("#service").hidden,
         );
-        await page.screenshot({ path: "tests/door-preview.png" });
+        await page.screenshot({ path: "tmp/tests/door-preview.png" });
       }
       const expected = label.slice(-7);
       if (expected === "AB1-C23") await page.keyboard.press("e");

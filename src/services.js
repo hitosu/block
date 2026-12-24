@@ -180,7 +180,7 @@ export function servicePrompt(
     else if (target?.demo) tryDemo(target.demo, target.index);
     else if (target?.cheer) target.cheer();
     else if (target?.mic) target.mic.start();
-    else if (target?.printer) pullPrint(printer, target.index);
+    else if (target?.printer) pullPrint(printer, target.index, camera);
     else if (target?.vinyl) cue(vinyl, target.index);
     else if (target?.fitting) {
       fitting.look = (fitting.look + 1) % 4;
@@ -205,7 +205,8 @@ export function servicePrompt(
     else target?.m?.vend();
   }
   function focus(tap) {
-    if (optics?.zoom) return { removeLens: true, label: "Remove telephoto lens" };
+    if (optics?.zoom)
+      return { removeLens: true, label: "Remove telephoto lens" };
     if (tap) {
       camera.updateMatrixWorld();
       ray
@@ -316,13 +317,8 @@ export function servicePrompt(
         test(club.mic.point, 0.47, { mic: club.mic, label: "Tell a joke" });
       if (printer) {
         const { point, options } = printer.press;
-        test(point, 0.36, {
-          printer,
-          label:
-            printer.variant === 7 && Number.isFinite(printer.press.since)
-              ? "Re-ink this block"
-              : "Print next design",
-        });
+        if (performance.now() - printer.press.since >= 1500)
+          test(point, 0.43, { printer, label: "Take print" });
         options.forEach(({ point, size, title }, index) =>
           panel(point, printer.normal, size, size, {
             printer,
@@ -332,19 +328,32 @@ export function servicePrompt(
         );
       }
       if (vinyl) {
-        for (const [index, { point, size, title }] of vinyl.sleeves.entries())
+        for (const { design: index, point, size, title } of vinyl.sleeves)
           panel(point, vinyl.normal, size, size, {
             vinyl,
             index,
             label: "Play " + title,
           });
-        test(vinyl.point, 0.38, {
+        const playback = {
           vinyl,
           label:
             performance.now() < vinyl.until
               ? "Stop record"
               : "Play next record",
-        });
+        };
+        // Keep the centre-ray tolerance and include the outer start button.
+        test(vinyl.point, 0.38, playback);
+        if (ray.y < -0.05) {
+          const t = (vinyl.point.y + 0.06 - camera.position.y) / ray.y;
+          const n = vinyl.normal;
+          diff.copy(camera.position).addScaledVector(ray, t).sub(vinyl.point);
+          if (
+            t > 0 && t <= 3.85 &&
+            Math.abs(diff.dot(n)) <= 0.287 &&
+            Math.abs(diff.x * n.z - diff.z * n.x) <= 0.527 &&
+            (!hit || t * 0.14 < hit.score)
+          ) hit = { ...playback, score: t * 0.14 };
+        }
       }
       if (fitting)
         test(fitting.point, 0.59, { fitting, label: "Change outfit" });
@@ -581,6 +590,14 @@ export function servicePrompt(
           end: now + 3000,
         };
         button.hidden = true;
+        return;
+      }
+      const group = seat?.group;
+      if (
+        group?.story &&
+        group.guests.some((v) => v.stage === "meal" && v.a.sprite === actor)
+      ) {
+        group.story.advance(group.clock);
         return;
       }
       if (now < (actor.userData.nextReply ?? 0)) return;

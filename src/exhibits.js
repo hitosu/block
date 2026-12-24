@@ -183,6 +183,7 @@ export function activate(s, actor, selection, witnessed = false) {
     tree.count = (tree.count + 1) % 5;
   }
   d.value++;
+  if (s.exhibit === 1 && d.subject != null) d.previousSubject = d.subject;
   d.subject = actor?.userData.resident;
   d.since = now;
   if (!d.plan) soundEvent(d.point, "installation", s.exhibit);
@@ -282,6 +283,10 @@ export function displays(scene, shops) {
         rose = "#ff89b9";
       return (camera, t) => {
         const age = (performance.now() - d.since) / 1000;
+        if (s.exhibit === 1 && d.subject == null && age >= 5.22 && d.previousSubject != null) {
+          d.subject = d.previousSubject;
+          previous = undefined;
+        }
         // A printed photo only changes at shutter release and after the flash.
         const tick =
           s.exhibit === 1

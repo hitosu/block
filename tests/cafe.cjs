@@ -1,3 +1,4 @@
+require("node:fs").mkdirSync("tmp/tests", { recursive: true });
 const { chromium } = require("playwright-core");
 (async () => {
   const browser = await chromium.launch({
@@ -26,7 +27,7 @@ const { chromium } = require("playwright-core");
     async function shot(n) {
       await p.waitForTimeout(640);
       console.log(await p.locator("canvas").getAttribute("data-pose"));
-      await p.screenshot({ path: "tests/cafe" + n + ".png" });
+      await p.screenshot({ path: "tmp/tests/cafe" + n + ".png" });
     }
     await shot(1);
     await p.keyboard.down("w");

@@ -65,6 +65,7 @@ recipe([5, 21, 25, 34, 43, 56, 68], sizzle, spatula, cutlery);
 recipe([6, 55, 63, 66], sizzle, tink, paper);
 recipe([7, 67], shaker, ice, glass);
 recipe([8, 22, 28, 69], paper, tap, wood);
+recipe([9], chop, wood, thud);
 recipe([10, 24, 29, 49, 57], sizzle, spatula, lid);
 recipe([11, 47, 59], ice, cutlery, glass);
 recipe([16, 44], ice, shaker, drop);

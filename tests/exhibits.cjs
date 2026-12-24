@@ -71,7 +71,7 @@ const { chromium } = require("playwright-core"),
   }finally{Math.random=original}
   d.since=-1000
  }
- const old=d.value
+ const old=d.value, lastPortrait=d.subject
  if(s.exhibit===1 && !isWalker(d.subject))throw Error("Missing initial portrait")
  button.click()
  if(d.value!==old+1)throw Error(d.label+" blocked by "+button.innerText)
@@ -84,6 +84,9 @@ const { chromium } = require("playwright-core"),
    camera.lookAt(d.point)
    draw(++tick)
    extra.push(['error',document.querySelector('canvas').toDataURL()])
+   d.since=performance.now()-5240
+   draw(++tick)
+   if(d.subject!==lastPortrait)throw Error("Portrait did not return after ERROR")
    const visitor={stop:s,nodes:[[0,0,3,0]],stage:"watch",a:{x:0,z:0,sprite:{userData:{resident:0}}}}
    s.audience??=new Map()
    s.audience.set(visitor,0)
@@ -268,7 +271,7 @@ const { chromium } = require("playwright-core"),
       for (const [names, url] of await page.evaluate(() => window.check())) {
         console.log(seed, names);
         require("fs").writeFileSync(
-          "tests/exhibit-" + names + ".png",
+          "tmp/tests/exhibit-" + names + ".png",
           Buffer.from(url.split(",")[1], "base64"),
         );
       }
