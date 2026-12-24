@@ -1,3 +1,10 @@
+import cameraTick from "./audio/tick.mp3";
+import shutter from "./audio/shutter.mp3";
+import tuning from "./audio/tune.mp3";
+import broadcast from "./audio/broadcast.mp3";
+import crystal from "./audio/crystal.mp3";
+import bass from "./audio/bass.mp3";
+import pad from "./audio/pad.mp3";
 import { recordSound } from "./records.js";
 import { shopAt } from "./shopAt.js";
 import { ambience, rooms, streetClips, kitchen, dispenser } from "./foley.js";
@@ -664,6 +671,39 @@ function strike(p, frequency, level, decay, delay = 0) {
     note(p, f * ratio, decay * tail, level * gain, "sine", delay);
   }
 }
+// Each stand has one playback channel, including while its files decode.
+const channels = new WeakMap();
+async function playStand(p, type, d) {
+  const previous = channels.get(d);
+  if (previous) for (const source of previous) source.stop();
+  const sources = [];
+  channels.set(d, sources);
+  const radio = type === "receiver";
+  if (radio && d.pick !== 1) return;
+  const clips = radio
+    ? [[tuning, 0, 0.85, 0, 0.24], [broadcast, (d.frequency ?? 2) * 4, 4, 0.85, 0.48]]
+    : [[[crystal, bass, pad][d.pick], 0, 5, 0, 0.48]];
+  const buffers = await Promise.all(clips.map(([url]) => decode(url)));
+  if (!active || !listener || channels.get(d) !== sources) return;
+  const { pan, level } = spatial(p);
+  const start = audio.currentTime;
+  clips.forEach(([, offset, duration, delay, volume], i) => {
+    const source = audio.createBufferSource();
+    const gain = audio.createGain();
+    const stereo = audio.createStereoPanner();
+    const at = start + delay;
+    source.buffer = buffers[i];
+    stereo.pan.value = pan;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(volume * level, at + 0.015);
+    gain.gain.setValueAtTime(volume * level, at + duration - 0.08);
+    gain.gain.linearRampToValueAtTime(0, at + duration);
+    source.connect(gain).connect(stereo).connect(master);
+    source.start(at, offset, duration);
+    sources.push(source);
+  });
+}
+
 export function soundEvent(p, type, cat) {
   const fighting =
     type === "yowl" ||
@@ -677,6 +717,16 @@ export function soundEvent(p, type, cat) {
   )
     return;
   lastEvent = audio.currentTime;
+  if (type === "shutter" || type === "cameraTick") {
+    const snap = type === "shutter";
+    localClip(snap ? shutter : cameraTick, p, snap ? 1.15 : 0.25).catch(console.warn);
+    return;
+  }
+  if (type === "patch" || type === "receiver") {
+    playStand(p, type, cat).catch(console.warn);
+    if (type === "patch" || cat.pick === 1) return;
+    type = "demo";
+  }
   if (type === "guitar") {
     const { selected: index, beat } = cat;
     const riff = [
@@ -715,8 +765,8 @@ export function soundEvent(p, type, cat) {
       strike(p, f, 0.06, 1.2);
       strike(p, f * 1.12, 0.048, 0.9, 0.15);
     } else if (tile === 6) {
-      strike(p, 780, 0.055, 0.065);
-      strike(p, 225, 0.05, 0.12, 0.07);
+      // Prime the shutter during the countdown so it fires on the exposure.
+      decode(shutter).catch(console.warn);
     } else if (tile === 5 || tile === 10 || tile === 7) {
       const notes = [
         [0, 4, 7, 12, 7, 4],

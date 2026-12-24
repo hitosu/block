@@ -151,11 +151,6 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     place("ring", u, y, z, d, d, d, c, emit, Math.PI / 2);
   }
   function item(u, y, z, s, j) {
-    if (shop.demo?.tools && !shop.station)
-      shop.demo.tools.push({
-        point: pos(u, y + 0.14, z),
-        index: j % shop.demo.buttons.length,
-      });
     if (kind === "keys") {
       stock.push({
         index: 32 + ((j + Math.round(y * 3)) % 4),
@@ -195,7 +190,6 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       tools: [2],
       repair: [2],
       radio: [5],
-      junk: [6],
       arcade: [7],
       dumpling: [8],
       sushi: [9],
@@ -429,7 +423,12 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     place("bar", u, 0.77, z + 0.39, span * 0.92, 0.024, 0.024, tint, -2);
     shop.perch = pos(u, top, z + 0.065);
   };
-  showcase(shop, x, w, hand, pos, place);
+  showcase(shop);
+  const instrument = shop.demo?.buttons && !has("bike repair chips");
+  function stageInstrument(u, z) {
+    const top = plinth(u, z, 1.16, 0.8, 0.78, metal);
+    shop.demo.point = pos(u, top, z);
+  }
   const role = ["movie", "bike", "repair"].indexOf(kind);
   if (shop.key === "volt") {
     shop.layout = "gallery";
@@ -635,24 +634,20 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     const h = [1.46, 0.91, 0.39][role];
     shop.host = pos(center - (stage ? 0.31 : 0.5), 0, depth + 0.03);
     shop.station = { role, target: pos(target, top, depth) };
-    if (role === 1)
-      shop.demo.tools.push({
-        point: pos(target, top + h / 2, depth),
-        index: 0,
-      });
+    if (role === 1) shop.demo.point = pos(target, top + h / 2, depth);
     if (bench) {
       const u = x + w / 2 - 0.83;
       const y = plinth(u, -0.58, 1.18, 0.78, 0.74, metal);
       shop.demo.point = pos(u, y, -0.58);
     }
-    stock.push({
-      index: 28 + role,
-      rotor: role === 1 ? shop.demo : null,
-      point: pos(target, top + h * 0.5, depth),
-      normal: shop.normal,
-      size: h,
-      angle: bench ? Math.PI / 2 : 0,
-    });
+    if (role !== 1)
+      stock.push({
+        index: 28 + role,
+        point: pos(target, top + h * 0.5, depth),
+        normal: shop.normal,
+        size: h,
+        angle: bench ? Math.PI / 2 : 0,
+      });
     if (stage) obstacle(center, depth, 1.66, 0.94);
     else obstacle(x, -1.68, 2.26, 0.79);
     if (stage) {
@@ -719,7 +714,8 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     } else shelf(x, -2.57, w * 0.68, corner ? 3 : 5, 1);
   } else if (shop.format !== "shop") {
     counter(shop, x, w, hand, place, pos, plinth, obstacle, ring);
-    if (kind === "limb" || kind === "chips") {
+    if (instrument) stageInstrument(x - hand * (w * 0.5 - 0.92), -0.56);
+    else if (kind === "limb" || kind === "chips") {
       const u = x - hand * (w * 0.5 - 0.92);
       const top = plinth(u, -0.56, 1.16, 0.79, 0.77, metal);
       if (kind === "limb") shop.duelPoint = pos(u, top, -0.56);
@@ -795,7 +791,10 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     const span = w * 0.33;
     for (const side of [-1, 1]) {
       const u = x + side * span;
-      if ([2, 5].includes(shop.variant) || side === hand) {
+      if (instrument && side === -hand) {
+        stageInstrument(u, -0.71);
+        shelf(u, -2.49, corner ? 1.03 : 1.64, corner ? 2 : 3, 2);
+      } else if ([2, 5].includes(shop.variant) || side === hand) {
         shelf(u, -2.49, corner ? 1.03 : 1.64, corner ? 2 : 3, 3);
         const top = plinth(u, -0.77, 0.78, 0.71, 0.87, metal);
         item(u, top, -0.77, 0.93, 1);
@@ -818,6 +817,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       const top = plinth(u, -1.69, 0.63, 0.86, 0.63);
       if (kind !== "dance") item(u, top, -1.69, 0.92, sign > 0 ? 1 : 0);
     }
+    if (instrument) stageInstrument(opposite, -0.6);
     if (kind !== "dance") desk(x + hand * w * 0.24, -0.62, width * 0.74);
   } else if (layout === "gallery" || layout === "garden") {
     for (const sign of [-1, 1])
@@ -838,6 +838,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       }
     shop.host = pos(x, 0, -1.91);
   } else if (layout === "workshop") {
+    if (instrument) stageInstrument(opposite, -0.65);
     desk(merch, -0.48, width);
     item(merch + hand * 0.26, 1.06, -0.59, 0.8, 1);
     const end = x + hand * (w * 0.5 - 0.52);
@@ -857,10 +858,89 @@ export function retail(shop, corner, place, obstacle, light, pos) {
         0.031,
         dark,
       );
+  } else if (kind === "junk" && !shop.display) {
+    stageInstrument(opposite, -0.75);
+    desk(merch, -0.6, width);
+    const displayItem = (index, u, y, z, size, angle = 0) =>
+      stock.push({
+        index,
+        point: pos(u, y + size / 2, z),
+        normal: shop.normal,
+        size,
+        angle,
+      });
+    displayItem(
+      21,
+      merch + hand * width * 0.27,
+      1.058,
+      -0.6,
+      0.395,
+      -hand * 0.3,
+    );
+    displayItem(25, merch - hand * width * 0.27, 1.058, -0.6, 0.285);
+    const span = w * 0.84;
+    shop.demo.pottery = [];
+    const rows = corner
+      ? [
+          [24, 5, 20, 27],
+          [14, "jade", "cobalt", 23],
+        ]
+      : [
+          [24, 5, "jade", 20, 27, 14],
+          [13, "cobalt", 23, 22, "ivory"],
+        ];
+    rows.forEach((row, j) => {
+      const y = 0.61 + 0.67 * j;
+      place("case", x, y, -2.485, span, 0.078, 0.48, wood);
+      place("bar", x, y - 0.016, -2.24, span, 0.01, 0.013, 0xca9852);
+      row.forEach((index, k) => {
+        const u = x + ((k + 0.5) / row.length - 0.5) * span;
+        if (typeof index === "string")
+          shop.demo.pottery.push({
+            style: index,
+            point: pos(u, y + 0.039, -2.48),
+          });
+        else
+          displayItem(
+            index,
+            u,
+            y + 0.039,
+            -2.48,
+            {
+              24: 0.395,
+              5: 0.31,
+              20: 0.29,
+              27: 0.34,
+              14: 0.32,
+
+              23: 0.375,
+              13: 0.24,
+              22: 0.29,
+            }[index],
+            k % 2 ? 0.43 : -0.25,
+          );
+      });
+    });
+    obstacle(x, -2.485, span, 0.48);
+    for (const side of [-1, 1]) {
+      const u = x + side * (span / 2 - 0.032);
+      place("case", u, 0.89, -2.49, 0.065, 1.61, 0.45, wood);
+    }
+    const stand = plinth(opposite, -1.76, 0.65, 0.69, 0.59, wood);
+    shop.demo.pottery.push({
+      style: "blossom",
+      point: pos(opposite, stand, -1.76),
+    });
   } else if (layout === "aisles") {
     shop.host = pos(x, 0, -1.95);
     for (const sign of [-1, 1]) {
       const u = x + sign * w * 0.32;
+      if (instrument && sign === -hand) {
+        stageInstrument(u, -0.67);
+        const top = plinth(u, -1.75, 0.68, 0.66, 0.66);
+        item(u, top, -1.75, 0.83, 1);
+        continue;
+      }
       plinth(u, -1.41, 0.62, 0.56, 2.11);
       for (let j = 0; j < 3; j++) item(u, 0.71, -0.67 - j * 0.73, 0.83, j);
     }
@@ -869,8 +949,11 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     desk(merch, -0.6, width);
     item(merch, 1.06, -0.59, 0.8, 0);
     shelf(x - hand * 0.43, -2.46, w * 0.65, corner ? 3 : 5, id % 2 ? 2 : 3);
-    plinth(opposite, -0.99, 0.74, 0.64, 0.71);
-    item(opposite, 0.784, -0.99, 0.91, 1);
+    if (instrument) stageInstrument(opposite, -0.75);
+    else {
+      plinth(opposite, -0.99, 0.74, 0.64, 0.71);
+      item(opposite, 0.784, -0.99, 0.91, 1);
+    }
   }
   if (kind === "bike") {
     const display = x - hand * 1.15;
@@ -882,31 +965,6 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       angle: Math.PI / 2,
     });
     obstacle(display, -1.52, 1.54, 0.37);
-  }
-  if (kind === "junk" && !shop.display) {
-    ornament(
-      pos,
-      shop.normal,
-      "ring",
-      merch,
-      1.98,
-      -0.57,
-      0.71,
-      0.71,
-      0xe7a44f,
-    );
-    for (let j = 0; j < 3; j++)
-      ornament(
-        pos,
-        shop.normal,
-        "ring",
-        merch - 0.53 + j * 0.48,
-        1.48,
-        -2.2,
-        0.39,
-        0.39,
-        accent,
-      );
   }
   if (shop.dish >= 0 && id % 3 !== 0) {
     for (const k of [-1, 1]) {

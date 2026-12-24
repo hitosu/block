@@ -36,11 +36,11 @@ Aim at a visible sign to read the shop name. A label without a key gives informa
 
 ## Street wind
 
-Loose paper, packaging and scraps of cable drift on the roads within 14 metres of you. The wind changes direction and strength every 6–15 seconds, easing into occasional periods of complete calm. Buildings shelter the streets from crosswinds. Gusts sweep along the road and across open intersections. Paper slides, twists and lifts at the edges in stronger gusts. Cable drags slowly along the ground. Debris caught against a kerb settles until the wind can move it again. Bottles and cans stay where they landed.
+There are 27 designs for windblown litter, including torn comics, arcade tickets, a paper crane, broken earphones and charging leads. Loose paper, packaging and scraps of cable drift on the roads within 14 metres of you. The wind changes direction and strength every 6–15 seconds, easing into occasional periods of complete calm. Buildings shelter the streets from crosswinds. Gusts sweep along the road and across open intersections. Paper slides, twists and lifts at the edges in stronger gusts. Cable drags slowly along the ground. Debris caught against a kerb settles until the wind can move it again. Bottles and cans stay where they landed.
 
 Occasionally a small rat darts between two nearby grates, then disappears below the road. It stays on clear stretches of street and is separate from the resident population.
 
-Steam rises from street grates in pulsing wisps. It rises almost vertically at the grate, then drifts with the same local gusts that move the paper. Buildings soften the crosswind. When the wind drops, the plume settles back above the grate.
+Steam rises in pulsing wisps from recessed grates with bolted metal frames. It rises almost vertically at the grate, then drifts with the same local gusts that move the paper. Buildings soften the crosswind. When the wind drops, the plume settles back above the grate.
 
 ## Residents
 
@@ -89,7 +89,9 @@ Ribbed paper lanterns glow outside cafés and some food stalls. At a bar, the ro
 
 ## Cats
 
-The four cats stay when pedestrians rotate. They roam, jump onto accessible surfaces and hop down again. After landing and after each rest, a cat has a 35% chance to sleep for 12 seconds, a 35% chance to sit for six seconds and a 30% chance to leave. Actions can repeat, so a nap can last 24 seconds or more. A cat may also target a ready portion of food, steal it and run away. The seller restocks the empty spot.
+The four cats stay when pedestrians rotate. They roam, jump onto accessible surfaces and hop down again. Only one cat can use a perch at a time, including during jumps. A second cat moves on if the spot is occupied. After landing and after each rest, a cat has a 35% chance to sleep for 12 seconds, a 35% chance to sit for six seconds and a 30% chance to leave. Actions can repeat, so a nap can last 24 seconds or more. A cat may also target a ready portion of food, steal it and run away. The seller restocks the empty spot.
+
+On each visit to a staffed counter, a sitting or sleeping cat has a 60% chance of attracting an idle shopkeeper. The keeper walks over, leans towards the cat and says a few words. The cat answers with a purr without interrupting its nap. Customers and restocking take priority. Food raids and stage appearances skip this encounter.
 
 Sleeping cats only purr when approached and purr softly within earshot. Awake cats are equally likely to meow or purr when you interact. The game synthesises each sound with slight variations.
 

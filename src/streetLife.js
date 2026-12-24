@@ -1,7 +1,7 @@
 import { purchase } from "./counters.js";
 import { lane, choose, random, connect } from "./routes.js";
 import * as T from "three";
-import drinks, { cells as labels } from "./assets/drinks.png";
+import drinks, { cells as labels, aspect } from "./assets/drinks.png";
 import { loadSprites } from "./cast.js";
 import { walls } from "./district.js";
 import { machines } from "./retail.js";
@@ -97,11 +97,28 @@ export function perchChoice(roll = random()) {
   return { sleep: false, seconds: 0 };
 }
 
-export function catPose(a, i, dt, moving, from, to, nearSide) {
+export function catPose(a, i, dt, moving, from, to, nearSide, cats = []) {
   const col = breed(i);
   const up = !!to[4],
     down = !!from[4];
   const club = a.route.destination;
+  // Entering the jump segment reserves the perch through landing back
+  // on the floor. Actors advance in order, even on simultaneous arrivals.
+  if (
+    up &&
+    !moving &&
+    cats.some(
+      (other) =>
+        other !== a &&
+        other.route.destination === club &&
+        (other.route[other.next]?.[4] || other.route[other.next - 1]?.[4]),
+    )
+  ) {
+    a.next = a.route.length - 1;
+    a.wait = 0;
+    a.h = 0;
+    return;
+  }
   if (club?.mic && up && !moving && !a.route.checked) {
     // Recheck only at the foot of the stage. Never reserve it across town.
     a.route.checked = true;
@@ -128,6 +145,17 @@ export function catPose(a, i, dt, moving, from, to, nearSide) {
     const choice = perchChoice();
     a.route.sleep = choice.sleep;
     a.wait += choice.seconds;
+    if (choice.seconds && club?.idleSpan && !a.route.petChecked) {
+      a.route.petChecked = true;
+      if (!club.pet && Math.random() < 0.6)
+        club.pet = {
+          cat: a,
+          route: a.route,
+          elapsed: 0,
+          line: Math.floor(Math.random() * 4),
+          reply: Math.floor(Math.random() * 4),
+        };
+    }
   }
   let pose = -1;
   if ((moving || a.wait <= 0) && (up || down)) {
@@ -177,8 +205,11 @@ const drinksList = labels.map(([l, t, r, b], i) => {
   map.offset.set(l, 1 - b);
   map.repeat.set(r - l, b - t);
   map.needsUpdate = true;
-  const h = [0.168, 0.224, 0.21, 0.134][Math.floor(i / 4)];
-  return { map, h, w: (h * (r - l)) / (b - t) };
+  // The last four labels were painted on oversized cans. Keep both
+  // can styles the same diameter, with a shorter body on the second set.
+  if (i < 4 || i >= 12) return { map, h: i < 4 ? 0.168 : 0.146, w: 0.078 };
+  const h = i < 8 ? 0.224 : 0.21;
+  return { map, h, w: (h * aspect * (r - l)) / (b - t) };
 });
 function dress(sprite, type, fallen = false) {
   const { map, w, h } = drinksList[type];

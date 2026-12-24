@@ -10,14 +10,16 @@ const tau = Math.PI * 2;
 
 export function streetWind(scene, walls, shader, random = Math.random) {
   const pieces = Array.from({ length: 36 }, (_, i) => {
-    const tile = i % sizes.length;
+    // Three sets of nine share the same size and wind response by category.
+    const kind = i % sizes.length;
+    const tile = i % (3 * sizes.length);
     return {
       tile,
-      size: sizes[tile] * (0.85 + random() * 0.3),
+      size: sizes[kind] * (0.85 + random() * 0.3),
       drag:
-        tile === 3 || tile === 8
+        kind === 3 || kind === 8
           ? 0.23
-          : tile === 5
+          : kind === 5
             ? 0.48
             : 0.72 + random() * 0.53,
       point: new T.Vector3(),
@@ -33,7 +35,7 @@ export function streetWind(scene, walls, shader, random = Math.random) {
     varying vec2 st;
     varying float fade;
     void main(){
-      st=(vec2(mod(scrap.x,3.),2.-floor(scrap.x/3.))+.01+.98*uv)/3.;
+      st=(vec2(mod(scrap.x,3.),8.-floor(scrap.x/3.))+.01+.98*uv)/vec2(3.,9.);
       fade=scrap.y;
       vec3 local=position;
       local.z=abs(position.x)*.055+scrap.z*uv.y*uv.y;
@@ -138,7 +140,7 @@ export function streetWind(scene, walls, shader, random = Math.random) {
   function ventWind(point, out) {
     const gust = sampleWind(point.x, point.z, 0, out);
     // Buoyant steam responds even to a breeze too weak to move wet litter.
-    return out.multiplyScalar(strength * (0.48 + 0.52 * gust));
+    return out.multiplyScalar(strength * (0.31 + 0.93 * gust));
   }
   return (eye, time) => {
     const initial = last === undefined;

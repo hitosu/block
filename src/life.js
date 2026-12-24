@@ -79,6 +79,10 @@ void main(){
 // The reflected view uses its own view matrix and therefore its own depth.
 const characterVertex = "\n#define CHARACTER\n" + vertex;
 const fragment = `
+#ifdef STOCK_FINISH
+uniform vec3 finish;
+uniform vec2 hue;
+#endif
 #ifdef WALL_CONTACT
 uniform vec3 wallNormal;
 uniform float wallOffset;
@@ -124,6 +128,12 @@ void main(){
  if(ink.a<.5)discard;
  #endif
  ink.rgb/=ink.a;
+ #ifdef STOCK_FINISH
+ // Change paint while retaining the metal highlights and printed details.
+ vec3 neutral = vec3(dot(ink.rgb,vec3(1./3.)));
+ vec3 pigment = ink.rgb-neutral;
+ ink.rgb = clamp((neutral + hue.x*pigment + hue.y*cross(vec3(.57735),pigment))*finish,0.,1.);
+ #endif
  #ifdef WALL_CONTACT
  // Clamp only the part of the billboard that would extend behind the wall.
  // Perspective depth is affine in inverse distance along the viewing ray.
@@ -295,18 +305,37 @@ export function population(scene, shared, common) {
     map: loadSprites(sheet.default),
     cells: sheet.cells,
   }));
+  const finishes = [0xffffff, 0xc9e8ff, 0xffcfac, 0xded0ff, 0xbafbe3, 0xffc5d3];
+  const copies = new Map();
   const displays = stock.map(
-    ({ index, point, size, normal, angle, fitting, flight, rotor }) => {
+    ({ index, point, size, normal, angle, fitting, flight }) => {
       const { map, cells } = catalogs[Math.floor(index / 4)];
+      const painted =
+        index < 8 ||
+        (index >= 12 && index <= 14) ||
+        (index >= 20 && index < 28) ||
+        (index >= 32 && index < 36);
+      const copy = copies.get(index) || 0;
+      copies.set(index, copy + 1);
+      const hue = copy * 2.4;
       const rect = new T.Vector4();
       const mesh = new T.Mesh(
         plane,
         new T.ShaderMaterial({
-          defines: index >= 16 && index < 20 ? { WALL_CONTACT: 1 } : {},
+          defines:
+            index >= 16 && index < 20
+              ? { WALL_CONTACT: 1 }
+              : painted
+                ? { STOCK_FINISH: 1 }
+                : {},
           uniforms: {
             ...shared,
             sheet: { value: map },
             rect: { value: rect },
+            ...(painted && {
+              finish: { value: new T.Color(finishes[copy % finishes.length]) },
+              hue: { value: new T.Vector2(Math.cos(hue), Math.sin(hue)) },
+            }),
             wallNormal: { value: normal },
             wallOffset: { value: point.dot(normal) - 0.1 },
           },
@@ -320,10 +349,6 @@ export function population(scene, shared, common) {
       scene.add(mesh);
       const yaw = Math.atan2(normal.x, normal.z) + angle;
       return (camera, dt) => {
-        if (rotor) {
-          const t = Math.min(1, (performance.now() - rotor.at) / 3500);
-          mesh.rotation.z = 6 * Math.PI * (1 - (1 - t) ** 3);
-        }
         if (flight?.flying) {
           const { home, target, duration, side } = flight;
           const t = Math.min(1, (flight.elapsed += dt) / duration);
@@ -411,8 +436,10 @@ export function population(scene, shared, common) {
     shared,
     "varying vec3 p;" + characterVertex,
     common + fragment,
+    "varying vec3 p;" + vertex,
+    shadowMaterial,
   );
-  const cats = actors.filter((_, i) => feline(i));
+  const cats = (scene.userData.cats = actors.filter((_, i) => feline(i)));
   trackCats(cats.map((a) => a.sprite));
   const scuffles = catScuffles(scene, cats);
   const audience = fightAudience(scene, walkers);
@@ -572,6 +599,7 @@ export function population(scene, shared, common) {
           route[(a.next + route.length - 1) % route.length],
           route[a.next],
           Math.sin(diff) < 0,
+          cats,
         );
       if (pose) sprite.userData.action = pose[4];
       if (fleeing) sprite.userData.action = "flee";

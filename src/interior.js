@@ -22,15 +22,16 @@ export function diningRoom(place, light, obstacle, pos, shop, coffee) {
   }
   obstacle(0, -3.29, 7.33, 0.71);
   shop.host = pos(1.16, 0, -2.96);
-  shop.front = pos(1.16, 1.096, -2.41);
-  shop.back = pos(0.7, 1.13, -3.32);
+  shop.front = pos(1.16, 1.096, -2.55);
+  shop.back = pos(0.75, 1.13, -3.27);
   shop.product = 64 + Math.floor(shop.id / 12);
   shop.goods = [];
   place("panel", 0, 1.9, -3.51, 6.49, 1.66, 0.06, 0xf4c89f, 21);
   for (let level = 0; level < 2; level++) {
     const y = 1.1 + level * 0.68;
     place("case", 0, y, -3.32, 6.61, 0.055, 0.36, wood);
-    for (let k = -12; k <= 12; k++)
+    for (let k = -12; k <= 12; k++) {
+      if (level === 0 && Math.abs(k - 3) <= 1) continue;
       vessel(
         pos,
         shop.normal,
@@ -40,6 +41,7 @@ export function diningRoom(place, light, obstacle, pos, shop, coffee) {
         0.27 + 0.08 * Math.cos(k * 5 + level),
         (12 + k + level * 3 + shop.id) % 8,
       );
+    }
   }
   place("bar", 0, 2.69, -2.86, 5.94, 0.055, 0.065, 0xffb777, -2);
   light(0, 2.69, -2.86, 0xffb777, 4, 0.95);

@@ -150,8 +150,14 @@ const { chromium } = require("playwright-core"),
    camera.position.y=1.58
    camera.lookAt(d.point)
    d.plan=true
+   const skyBeforePlan=d.variant, switches=d.value
+   d.since=performance.now()-9500
    draw(19.75)
+   if(!d.plan)throw Error("Plan vanished too early")
    extra.push(['plan',document.querySelector('canvas').toDataURL()])
+   d.since=performance.now()-10000
+   draw(19.95)
+   if(d.plan||d.variant!==skyBeforePlan||d.value!==switches)throw Error("Sky not restored after ten seconds")
    const originalRandom=Math.random, variants=new Set()
    for(let i=0;i<6;i++){
     d.since=-1000

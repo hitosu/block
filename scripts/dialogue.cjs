@@ -2,6 +2,8 @@ const fs = require("node:fs");
 let total = 0;
 for (const [name, count] of [
   ["duel", 3],
+  ["reboot", 1],
+  ["petting", 3],
   ["flowers", 10],
   ["greetings", 124],
   ["service", 31],

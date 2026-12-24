@@ -1,11 +1,11 @@
+import { finishMap } from "./finishes.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { canvas } from "./art.js";
-import { caption, deck } from "./dialogue.js";
+import { caption, deck, gestures as names } from "./dialogue.js";
 import { soundEvent } from "./sound.js";
 
-const names = ["Rock", "Paper", "Scissors"];
-const result = ["DRAW", "YOU WIN", "ARM WINS"];
+const result = ["DRAW", "WIN", "LOSE"];
 const colors = ["#ffd483", "#66ffe2", "#ff799f"];
 const duration = 1750;
 
@@ -29,7 +29,19 @@ export function handGame(scene, shop) {
   metal.fillRect(0, 0, 128, 128);
   const cap = new T.CanvasTexture(metal.canvas);
   cap.colorSpace = T.SRGBColorSpace;
-  const finish = (color) => new T.MeshMatcapMaterial({ color, matcap: cap });
+  const finish = (color) =>
+    new T.MeshMatcapMaterial({
+      color,
+      matcap: cap,
+      map: finishMap(
+        scene,
+        color === 0xffecd2
+          ? "porcelain"
+          : color === 0xe1a965
+            ? "metal"
+            : "paint",
+      ),
+    });
   const dark = finish(0x303344),
     brass = finish(0xe1a965),
     shell = finish(0xffecd2);
@@ -158,6 +170,11 @@ export function handGame(scene, shop) {
   ray.far = 3.85;
   const keys = pads.map((p) => p.key);
   const clerk = scene.children.find((o) => o.userData.owner === shop.id);
+  const speaker = new T.Object3D();
+  speaker.position.copy(base.position).addScaledVector(shop.normal, -0.147);
+  speaker.position.y += 0.44;
+  speaker.scale.y = 0.55;
+  speaker.userData.owner = shop.id;
   const say = caption(scene),
     responses = result.map(() => deck(4, Math.random));
   let last = "",
@@ -191,7 +208,6 @@ export function handGame(scene, shop) {
         start: now,
         pick: index,
         arm: Math.floor(Math.random() * 3),
-        visitor,
       };
       game.busy = true;
       game.outcome = null;
@@ -205,10 +221,12 @@ export function handGame(scene, shop) {
       if (game.busy && elapsed >= duration) {
         game.busy = false;
         const outcome = (game.outcome = (round.pick - round.arm + 3) % 3);
-        comment = { line: responses[outcome](), until: now + 2750 };
+        comment = { line: responses[outcome](), replyAt: now + 1450 };
         soundEvent(base.position, "demo", { tile: 0, count: 1 });
       }
-      if (comment && now < comment.until && clerk?.visible) {
+      if (comment && now < comment.replyAt) {
+        say({ sprite: speaker }, 328, round.arm, camera, false, false, true);
+      } else if (comment && now < comment.replyAt + 2750 && clerk?.visible) {
         say(
           { sprite: clerk },
           324 + game.outcome,
@@ -266,11 +284,7 @@ export function handGame(scene, shop) {
             Math.min(3, Math.floor(time * 3.6))
           ]
         : active
-          ? (round.visitor
-              ? ["DRAW", "GUEST WINS", "ARM WINS"][game.outcome]
-              : result[game.outcome]) +
-            "   /   " +
-            names[round.arm].toUpperCase()
+          ? result[game.outcome]
           : "CHOOSE A HAND";
       if (last !== title) {
         display(

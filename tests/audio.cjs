@@ -10,7 +10,13 @@ const assert = require("node:assert/strict");
     (sum, f) => sum + files.statSync(folder + "/" + f).size,
     0,
   );
-  assert.ok(bytes <= 512 * 1024, "Keep the audio pack under 512 KiB");
+  const standBytes = ["crystal", "bass", "pad", "tune", "broadcast"].reduce(
+    (sum, name) => sum + files.statSync(folder + "/" + name + ".mp3").size, 0,
+  );
+  const shutterBytes = files.statSync(folder + "/shutter.mp3").size;
+  assert.ok(shutterBytes <= 3 * 1024, "Keep the shutter under 3 KiB");
+  assert.ok(bytes - standBytes - shutterBytes <= 512 * 1024, "Keep ambience and effects under 512 KiB");
+  assert.ok(standBytes <= 144 * 1024, "Keep synth and radio clips under 144 KiB");
   const { outputFiles, metafile } = await build({
     metafile: true,
     loader: { ".png": "empty", ".mp3": "dataurl" },
@@ -59,6 +65,32 @@ const assert = require("node:assert/strict");
               }
               await check(6+order*3)
             }
+            const stand={}
+            const playback=[]
+            AudioBufferSourceNode.prototype.start=function(at,offset,duration){
+              if(!this.loop)playback.push([at,offset,duration,this.buffer.duration])
+            }
+            for(let i=0;i<8;i++){
+              const radio=i>=3
+              stand.pick=radio?1:i
+              stand.frequency=i-3
+              soundEvent(p,radio?"receiver":"patch",stand)
+              const expected=radio?i*2-1:i+1
+              for(let j=0;playback.length<expected&&j<100;j++)await new Promise(r=>setTimeout(r,10))
+              const [at,offset,duration,length]=playback.at(-1)
+              if(playback.length!==expected||offset!==(radio?(i-3)*4:0)||
+                duration!==(radio?4:5)||length<offset+duration-.01||
+                (radio&&Math.abs(at-playback.at(-2)[0]-.85)>.001))throw Error("Stand playback "+i)
+            }
+            AudioBufferSourceNode.prototype.start=function(at){
+              if(!this.loop)starts.push(at)
+            }
+            starts=[]
+            soundEvent(p,"demo",{tile:6})
+            await new Promise(r=>setTimeout(r,30))
+            if(starts.length)throw Error("Early shutter")
+            soundEvent(p,"shutter")
+            await check(1)
             starts=[]
             soundEvent(p,"denied")
             soundEvent(p,"vend")

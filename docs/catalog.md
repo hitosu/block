@@ -50,7 +50,7 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Drone Repair | Flight check on each of four docked drones |
 | Moon Rain Coffee | Table service · Moon roast |
 | Barbershop | Steam up the mirror |
-| Curios & Antiques | Wake the fox |
+| Curios & Antiques | Browse vintage instruments, books and painted pottery. Wake the painted fox. |
 | Boba tea black pearls | Takeout · bubble tea |
 | Electronics Repair | Close three circuits to restart the android |
 | Flower Market | Pick three stems and give the bouquet to a character |
@@ -105,7 +105,7 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Galaxy cocktail bar | Bar · a galaxy cocktail |
 | Okonomiyaki | Seated counter · okonomiyaki |
 | Mochi sweets | Takeout · mochi |
-| Salvaged neural chips | Market · a neural chip · Browse 112 log fragments at the archive terminal |
+| Salvaged neural chips | Market · a neural chip · Browse 256 log fragments at the archive terminal |
 | Print Gallery | Make a woodblock print |
 
 ## 15 alternatives

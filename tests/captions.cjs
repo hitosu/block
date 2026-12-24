@@ -10,7 +10,7 @@ const { build } = require("esbuild"),
  canvas.width=bubbleWidths.at(-1);canvas.height=120
  const c=canvas.getContext("2d")
  const samples={},counts={},seen=new Set()
- for(const [start,count,seated,greeting] of [[0,124,false,true],[0,32,true],[0,64],[288,8],[64,64],[128,50],[192,31],[224,32],[256,6],[320,4],[324,3]]){
+ for(const [start,count,seated,greeting] of [[0,124,false,true],[0,32,true],[0,64],[288,8],[64,64],[128,50],[192,31],[224,32],[256,6],[320,4],[324,3],[327,1],[329,3]]){
  for(let row=start;row<start+count;row++)for(let j=0;j<4;j++){
  const text=dialogueLine(row,j,seated,greeting)
  if(!text)throw Error("Missing "+row+"/"+j)
@@ -46,7 +46,7 @@ const { build } = require("esbuild"),
     console.log(counts, distinct);
     if (
       Object.keys(counts).length !== 4 ||
-      Object.values(counts).reduce((a, b) => a + b) !== 1682
+      Object.values(counts).reduce((a, b) => a + b) !== 1698
     )
       throw Error("Unexpected caption coverage");
     await page.setViewportSize({ width: 740, height: 520 });

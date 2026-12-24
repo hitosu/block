@@ -247,7 +247,7 @@ export const textures = {
           basename(path) === "resting.png" ||
           basename(path).startsWith("stock-");
       const containers = basename(path) === "containers.png";
-      if (cat || ["wares.png", "drinks.png"].includes(basename(path)))
+      if (cat || basename(path) === "drinks.png")
         image = await packSilhouettes(image, width, height);
       const dining = basename(path).startsWith("dining-");
       let frames = [];
@@ -273,18 +273,19 @@ export const textures = {
       const salon = workers || basename(path).startsWith("salon-");
       const clients = basename(path).startsWith("clients-");
       const portrait =
-        /^(dj|galaxy|icecream|melon|optics|chips|wash|cleaner|gardener|bonsai|postal)\.png$/.test(
+        /^(dj|galaxy|pirate|icecream|melon|optics|chips|wash|cleaner|gardener|bonsai|postal)\.png$/.test(
           basename(path),
         );
       const chef = portrait || basename(path).startsWith("chef-");
       const social = basename(path).startsWith("social-");
       const owner = basename(path).startsWith("owners-");
       const takeaway = basename(path) === "takeout.png";
+      const merchandise = basename(path) === "wares.png";
       if (
         containers ||
         takeaway ||
         basename(path) === "drinks.png" ||
-        basename(path) === "wares.png" ||
+        merchandise ||
         meals ||
         laundry ||
         salon ||
@@ -346,15 +347,15 @@ export const textures = {
           basename(path) === "closeup-10.png"
             ? 3
             : takeaway
-              ? 6
-              : work || meals
+              ? 12
+              : work
                 ? 2
                 : chef
                   ? 3
                   : motion || owner || stock
                     ? 5
                     : 4,
-          closeup
+          merchandise ? 9 : meals ? 6 : closeup
             ? 1
             : salon
               ? workers || basename(path).endsWith("guests.png")
@@ -363,18 +364,20 @@ export const textures = {
               : clients
                 ? 5
                 : takeaway
-                  ? 6
+                  ? 13
                   : wardrobe ||
                       laundry ||
                       work ||
                       chef ||
                       basename(path) === "booth-21.png"
                     ? 2
-                    : dining || social || meals
+                    : dining || social
                       ? 3
                       : 4,
         );
-        if (frames.some(([l, t, r, b]) => r - l < 0.04 || b - t < 0.05))
+        // Twelve columns, four servings per dish. The final row only holds mochi.
+        if (takeaway) frames.length = 37 * 4;
+        if (frames.some(([l, t, r, b]) => r - l < (takeaway ? 0.015 : 0.04) || b - t < (takeaway ? 0.015 : merchandise || meals ? 0.024 : 0.05)))
           console.warn("Check grid", path);
       }
       if (basename(path) === "aquarist.png") {
@@ -414,9 +417,9 @@ export const textures = {
         "rat-views.png": 448,
       }[name];
       const compactWidth =
-        small ??
+        (takeaway ? 1920 : small) ??
         {
-          "scraps.png": 480,
+          "scraps.png": 384,
           "containers.png": 960,
           "drinks.png": 960,
           "stock-clocks.png": 1000,

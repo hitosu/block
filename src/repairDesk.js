@@ -1,3 +1,5 @@
+import { caption, deck } from "./dialogue.js";
+import { finishMap } from "./finishes.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { canvas } from "./art.js";
@@ -15,7 +17,13 @@ export function repairDesk(scene, shop) {
   function part(parent, color, w, h, l, x, y, z) {
     const mesh = new T.Mesh(
       new RoundedBoxGeometry(w, h, l, 2, 0.012),
-      new T.MeshBasicMaterial({ color }),
+      new T.MeshBasicMaterial({
+        color,
+        map:
+          color === red || color === green || color === amber
+            ? null
+            : finishMap(scene, color === dark ? "paint" : "metal"),
+      }),
     );
     mesh.position.set(x, y, z);
     parent.add(mesh);
@@ -94,8 +102,23 @@ export function repairDesk(scene, shop) {
       };
     },
   };
-  let previous;
-  return () => {
+  const say = caption(scene),
+    nextLine = deck(4, Math.random);
+  const speaker = new T.Object3D();
+  speaker.position.copy(d.point).addScaledVector(shop.normal, -0.16);
+  speaker.position.y += 0.41;
+  speaker.scale.y = 0.67;
+  speaker.userData.owner = shop.id;
+  let previous, reply;
+  return (camera) => {
+    if (previous !== 7 && d.bits === 7)
+      reply = { line: nextLine(), until: performance.now() + 3000 };
+    if (reply && d.bits === 7 && performance.now() < reply.until)
+      say({ sprite: speaker }, 327, reply.line, camera, false, false, true);
+    else if (reply) {
+      say();
+      reply = null;
+    }
     if (previous !== d.bits) {
       previous = d.bits;
       screen.fillStyle = "#071018";

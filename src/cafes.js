@@ -107,6 +107,7 @@ export function cafeVisits(scene, actors) {
                 1.075,
               );
               shop.playerMeal = {
+                variant: (shop.ordersPlaced = (shop.ordersPlaced ?? 0) + 1) % 8,
                 state: "waiting",
                 origin: point.clone().set(x, 0.885, z),
               };
@@ -626,6 +627,7 @@ export function cafeVisits(scene, actors) {
   function serveDrinks(shop, seated, dt, leaving) {
     for (const v of seated) {
       v.drinkWait = Math.max(0, v.drinkWait - dt);
+      if (leaving && Math.random() >= 0.4) continue;
       if (leaving || v.drinkWait <= 0) {
         const [x, z] = local(
           shop,

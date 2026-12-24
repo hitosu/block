@@ -8,6 +8,11 @@ import { loadSprites } from "./cast.js";
 import { shops } from "./shops.js";
 import { vessel } from "./props.js";
 
+// Four drawings in both orientations. Interleave mirrored servings so even
+// a short display gets a mix, and keep the chosen side throughout pickup.
+const servingsPerDish = 4;
+const mirrored = [false, true, false, true, true, false, true, false];
+
 export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
   const { format, ware, dish, tint } = shop;
   const bar = format === "bar",
@@ -32,7 +37,8 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
             ? [hand]
             : [-1, 1];
     for (const sign of wings) {
-      if (["limb", "chips"].includes(shop.kind) && sign === -hand) continue;
+      if ((shop.kind === "limb" || shop.demo?.buttons) && sign === -hand)
+        continue;
       const u = x + sign * (span * 0.5 + 0.24),
         length = market ? 0.91 : 0.62;
       plinth(
@@ -66,6 +72,10 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
   shop.rack = pos(x - side * 0.36, 0, -2.025);
   shop.front = pos(x, 1.023, -depth + 0.06);
   shop.back = pos(x - side, 1.34, -2.57);
+  if (market && !laundry) {
+    shop.back = pos(x - hand * span * 0.245, 1.34, -2.655);
+    shop.shelfScale = Math.min(0.84, (span * 0.16) / 0.49);
+  }
   shop.perch = pos(x + hand * span * 0.15, top, -depth - 0.035);
   place(
     "case",
@@ -105,7 +115,7 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
   function put(u, y, z, index, scale = 1) {
     shop.goods.push({ point: pos(u, y, z), index, scale });
   }
-  const index = ware >= 0 ? ware : 16 + dish;
+  const index = dish >= 0 ? 16 + dish : ware;
   if (bar) {
     for (let row = 0; row < 2; row++) {
       if (row) place("case", x, 1.825, -2.57, span, 0.06, 0.38, wood);
@@ -126,11 +136,11 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
   } else {
     for (let k = -1; k <= 1; k++)
       put(
-        x + hand * span * [-0.41, -0.09, 0.09][k + 1],
+        x + hand * span * [-0.415, -0.075, 0.095][k + 1],
         1.34,
-        -2.61,
+        shop.shelfScale ? -2.655 : -2.61,
         index,
-        0.84,
+        shop.shelfScale ?? 0.84,
       );
     if (ware === 6) {
       for (const width of [0.16, 0.65])
@@ -165,19 +175,36 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
     -depth,
   );
   shop.places = offsets.map((offset) =>
-    pos(x + span * offset, 1.018, -depth + 0.06),
+    pos(x + span * offset, top, -depth + 0.06),
   );
 }
 export function purchase(s, buyer, slot = s.slots?.find((v) => !v.empty)) {
   if (!slot || slot.empty || !s.slots.includes(slot)) return false;
   slot.empty = true;
-  if (buyer) slot.flight = { buyer, t: 0 };
+  if (buyer) {
+    slot.flight = { buyer, t: 0 };
+    if (buyer.userData.resident === 5)
+      buyer.userData.deliveryVariant = slot.variant;
+  }
   s.pending.push(slot);
   s.refill ||= 0.001;
   s.sales = (s.sales || 0) + 1;
   return true;
 }
-export function counters(scene, plane, shared, vertexShader, fragmentShader) {
+// Serving profiles follow the dish, so changing the garnish never changes
+// the angle of its plate. Upright items use their full illustrated height.
+const lowPlates = new Set([1, 8, 11, 13, 16, 24, 25, 26, 35]);
+const bowls = new Set([2, 5, 9, 10, 12, 15, 20, 22, 23, 28, 29, 30, 32, 36]);
+
+export function counters(
+  scene,
+  plane,
+  shared,
+  vertexShader,
+  fragmentShader,
+  foodVertex,
+  shadowMaterial,
+) {
   const maps = [goods, food, plates].map((sheet) => ({
     map: loadSprites(sheet.default),
     cells: sheet.cells,
@@ -259,45 +286,82 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
   for (const s of shops.filter((s) => s.front || s.dropPoint)) {
     function item(point, index, scale = 1) {
       const { map, cells } = maps[index >= 64 ? 2 : Number(index >= 16)];
-      const [l, t, r, b] =
-        cells[index >= 64 ? index - 64 : index >= 16 ? index - 16 : index];
-      const rect = new T.Vector4(l, 1 - b, r - l, b - t);
+      const cafe = index >= 64;
+      const meal = index >= 16;
+      const flat = index === 7 || index === 8 || index === 2;
+      const lift = cafe
+        ? index === 68
+          ? 0.78
+          : 0.9
+        : flat
+          ? 0.85
+          : lowPlates.has(index - 16)
+            ? 0.58
+            : bowls.has(index - 16)
+              ? 0.8
+              : 1;
+      const first =
+        (cafe ? index - 64 : meal ? index - 16 : index) * servingsPerDish;
+      const rect = new T.Vector4();
       const mesh = new T.Mesh(
         plane,
         new T.ShaderMaterial({
-          vertexShader,
+          vertexShader: meal || flat ? foodVertex : vertexShader,
           fragmentShader,
           uniforms: { ...shared, sheet: { value: map }, rect: { value: rect } },
         }),
       );
       mesh.name = s.name + " stock";
       scene.add(mesh);
-      return (cam, show) => {
+      const shadow = meal || flat ? new T.Mesh(plane, shadowMaterial) : null;
+      if (shadow) scene.add(shadow);
+      return (cam, show, variant = 0, flight = null) => {
         mesh.visible =
           show &&
           !!map.image &&
           point.distanceToSquared(cam.position) < 19 ** 2;
+        if (shadow) shadow.visible = mesh.visible && !flight;
         if (!mesh.visible) return false;
         const view = Math.atan2(
           cam.position.x - point.x,
           cam.position.z - point.z,
         );
+        const [l, t, r, b] = cells[first + (variant % servingsPerDish)];
         const ratio =
           ((r - l) * map.image.width) / ((b - t) * map.image.height);
-        const h = Math.min(0.32, 0.49 / ratio) * scale;
-        const sector = Math.round(
-          ((view - Math.atan2(s.normal.x, s.normal.z)) * 4) / Math.PI,
-        );
-        const flip = Math.sin((sector * Math.PI) / 4) < -0.1;
+        // Keep the whole rotated footprint inside the shelf, even from the side.
+        const h = Math.min(0.32, (cafe ? 0.35 : 0.49) / ratio) * scale;
+        const flip = mirrored[variant];
         rect.set(flip ? r : l, 1 - b, (flip ? -1 : 1) * (r - l), b - t);
-        mesh.scale.set(
-          h * ratio * (0.8 + 0.2 * Math.abs(Math.cos((sector * Math.PI) / 4))),
-          h,
-          1,
-        );
+        mesh.scale.set(h * ratio, h, 1);
         mesh.position.copy(point);
-        mesh.position.y += h / 2 - 0.009;
-        mesh.rotation.y = view;
+        if (meal || flat) {
+          const support = point.y;
+          const progress = flight
+            ? T.MathUtils.smoothstep(flight.t, 0, 0.32)
+            : 0;
+          const depth = Math.min(
+            h * Math.sqrt(1 - lift * lift) * 1.18,
+            scale === 1 ? 0.35 : 0.25,
+          );
+          const height = h * T.MathUtils.lerp(lift, 1, progress);
+          const run = depth * (1 - progress);
+          mesh.scale.y = Math.hypot(height, run);
+          mesh.rotation.set(-Math.atan2(run, height), view, 0, "YXZ");
+          mesh.position.y += height / 2;
+          if (shadow.visible) {
+            shadow.position.copy(point).y = support + 0.003;
+            shadow.rotation.set(-Math.PI / 2, view, 0, "YXZ");
+            shadow.scale.set(
+              mesh.scale.x * 1.17,
+              Math.max(depth, mesh.scale.x * 0.48),
+              1,
+            );
+          }
+        } else {
+          mesh.position.y += h / 2 - 0.009;
+          mesh.rotation.y = view;
+        }
         return true;
       };
     }
@@ -309,8 +373,12 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
       const dirty = !post && item(point, 4),
         clean = !post && item(point, 5);
 
+      let lastJob,
+        batch = 0;
       ticks.push((cam) => {
         const job = s.exchange;
+        if (job && job !== lastJob) batch = (batch + 1) % mirrored.length;
+        lastJob = job;
         if (job) {
           const from = job.collect ? hands : job.customer.position;
           const to = job.collect ? job.customer.position : hands;
@@ -331,8 +399,8 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
               );
         }
         if (post) return post(cam, point, !!job && job.elapsed < 1.8);
-        dirty(cam, !!job && !job.collect && job.elapsed < 1.8);
-        clean(cam, !!job && job.collect && job.elapsed < 1.8);
+        dirty(cam, !!job && !job.collect && job.elapsed < 1.8, batch);
+        clean(cam, !!job && job.collect && job.elapsed < 1.8, batch);
       });
       continue;
     }
@@ -346,22 +414,28 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
         const t = Math.min(1, elapsed / 0.5);
         parcelPoint.lerpVectors(from.position, to.position, t * t);
         parcelPoint.y += 0.14 + 0.32 * Math.sin(Math.PI * t);
-        showParcel(camera, t < 1);
+        showParcel(camera, t < 1, from.userData.deliveryVariant);
       };
     };
     s.pending = [];
-    s.slots = (s.places || [s.front]).map((origin) => {
+    const servings = s.product >= 0;
+    const first = servings
+      ? (s.slot + (s.dish >= 0 ? s.dish : s.product)) % mirrored.length
+      : 0;
+    s.slots = (s.places || [s.front]).map((origin, i) => {
       const point = origin.clone();
       const reach = origin.clone().addScaledVector(s.normal, -0.48).setY(0);
       return {
         origin,
         point,
         reach,
+        variant: servings ? (first + i) % mirrored.length : 0,
         show: item(point, s.product),
         empty: false,
       };
     });
-    const back = item(s.back, s.product, 0.94);
+    let next = (first + s.slots.length) % mirrored.length;
+    const back = item(s.back, s.product, s.shelfScale ?? 0.94);
     const display = s.goods.map(({ point, index, scale }) =>
       item(point, index, scale),
     );
@@ -389,14 +463,26 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
           meal.flight = null;
           meal.state = "eaten";
         }
-        show(cam, meal?.state === "ready" || meal?.state === "eating");
+        show(
+          cam,
+          meal?.state === "ready" || meal?.state === "eating",
+          meal?.variant,
+          meal?.flight,
+        );
       });
     }
     ticks.push((cam, dt) => {
       if (s.refill) {
         s.refill += dt;
         if (s.refill >= 3.5) {
-          s.pending.shift().empty = false;
+          const slot = s.pending.shift();
+          if (servings) {
+            slot.variant = next;
+            // Reserve a different serving for the next refill, even in a queue.
+            do next = (next + 1) % mirrored.length;
+            while (s.slots.some((other) => other.variant === next));
+          }
+          slot.empty = false;
           s.refill = s.pending.length ? 0.001 : 0;
           s.restocked = (s.restocked || 0) + 1;
         }
@@ -408,10 +494,17 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
           point.copy(origin);
         }
         slot.ready =
-          slot.show(cam, !!slot.flight || !slot.empty) && !slot.empty;
+          slot.show(
+            cam,
+            !!slot.flight || !slot.empty,
+            slot.variant,
+            slot.flight,
+          ) && !slot.empty;
       }
-      back(cam, !s.refill || s.refill < 1.54);
-      display.forEach((show) => show(cam, true));
+      back(cam, !s.refill || s.refill < 1.54, s.kind === "cafe" ? next : first);
+      display.forEach((show, i) =>
+        show(cam, true, (first + i + 1) % mirrored.length),
+      );
     });
   }
   return (cam, dt) => ticks.forEach((run) => run(cam, dt));

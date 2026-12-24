@@ -1,3 +1,4 @@
+import { soundEvent } from "./sound.js";
 // Inputs are local to each instrument. Nothing pauses the street simulation.
 const manuals = {
   optics: ["Borrow telephoto lens"],
@@ -16,7 +17,7 @@ const manuals = {
 };
 const variants = [
   ["Align moon", "Align planet"],
-  ["Expose a triptych"],
+  manuals.camera,
   ["Read next panel"],
   ["Arm oscillator", "Mix signals", "Clear scope"],
 ];
@@ -30,7 +31,7 @@ export function operate(s, index, player) {
   d.pick = index;
   const kind = s.kind;
   if (kind === "camera") {
-    d.capture = { at: now + 3000, frames: [] };
+    d.capture = { at: now + 3000, player, tick: 0 };
   } else if (kind === "radio") {
     d.frequency = ((d.frequency ?? 2) + index - 1 + 5) % 5;
   } else if (kind === "books") {
@@ -58,9 +59,9 @@ export function operate(s, index, player) {
     d.mix = index === 2 ? 0 : index === 0 ? 1 : Math.min(4, (d.mix ?? 1) + 1);
   } else if (kind === "chips") {
     if (!player && d.reading) return false;
-    d.memory++;
+    d.memory = (d.memory + 1 + Math.floor(Math.random() * 0xffffffff)) >>> 0;
     d.reading = player;
-  } else if (kind === "optics" && player) d.zoom = now + 6800;
+  } else if (kind === "optics" && player) d.zoom = true;
   return true;
 }
 export function cameras(shops, camera) {
@@ -68,7 +69,7 @@ export function cameras(shops, camera) {
   const optics = shops.find((s) => s.kind === "optics")?.demo;
   return {
     before() {
-      const zoom = performance.now() < optics?.zoom ? 1.85 : 1;
+      const zoom = optics?.zoom ? 1.85 : 1;
       if (camera.zoom !== zoom) {
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
@@ -78,32 +79,31 @@ export function cameras(shops, camera) {
       for (const s of studios) {
         const d = s.demo,
           q = d.capture;
-        if (!q || performance.now() < q.at) continue;
-        const strip = s.variant === 1;
-        const h = Math.min(source.height, source.width),
-          w = strip ? h / 3 : h;
-        const frame = document.createElement("canvas");
-        frame.width = strip ? 104 : 312;
-        frame.height = 312;
-        frame
-          .getContext("2d")
-          .drawImage(
-            source,
-            (source.width - w) / 2,
-            (source.height - h) / 2,
-            w,
-            h,
-            0,
-            0,
-            frame.width,
-            312,
-          );
-        q.frames.push(frame);
-        q.at += 750;
-        if (q.frames.length === (strip ? 3 : 1)) {
-          d.photos = q.frames;
-          d.capture = null;
+        if (!q) continue;
+        const origin = q.player ? camera.position : d.point;
+        const remaining = Math.ceil((q.at - performance.now()) / 1000);
+        if (remaining > 0) {
+          if (q.tick !== remaining) soundEvent(origin, "cameraTick");
+          q.tick = remaining;
+          continue;
         }
+        const size = Math.min(source.height, source.width);
+        const frame = document.createElement("canvas");
+        frame.width = frame.height = 312;
+        frame.getContext("2d").drawImage(
+          source,
+          (source.width - size) / 2,
+          (source.height - size) / 2,
+          size,
+          size,
+          0,
+          0,
+          312,
+          312,
+        );
+        d.photo = frame;
+        d.capture = null;
+        soundEvent(origin, "shutter");
         d.revision = (d.revision ?? 0) + 1;
       }
     },
@@ -145,7 +145,7 @@ export function instrumentFace(c, s, age) {
     c.stroke();
   }
   c.save();
-  if (k === "books" && n) {
+  if (k === "books" && (n || s.variant !== 2)) {
     if (s.variant === 2) {
       const j = d.page;
       c.filter = "grayscale(1) contrast(1.4)";
@@ -176,48 +176,36 @@ export function instrumentFace(c, s, age) {
       );
       text("NIGHT THIEF   " + (j + 1) + "/4", 291, 16, pink);
     } else {
-      shade();
-      text("RETURN TO SENDER", 47, 24, gold);
-      story[d.page].forEach((l, i) => text(l, 107 + i * 35, 20, "#fff8df"));
-      text(d.page > 2 ? "↻   START AGAIN" : "FOLLOW   /   OPEN", 269, 19, pink);
-    }
-  } else if (k === "watch" && s.variant === 0) {
-    shade();
-    text("LUNAR LOCK", 32, 19);
-    [66, 102].forEach((r, j) => {
-      c.beginPath();
-      c.arc(156, 151, r, 0, 7);
-      c.strokeStyle = "#719bb2";
-      c.stroke();
-      const a = ((d.orbit ?? [0, 2])[j] * Math.PI) / 3;
-      c.fillStyle = j ? pink : gold;
-      c.beginPath();
-      c.arc(156 + r * Math.cos(a), 151 + r * Math.sin(a), 13 + j * 4, 0, 7);
-      c.fill();
-    });
-    text(
-      d.orbit && d.orbit[0] === d.orbit[1]
-        ? "ECLIPSE"
-        : "MOON     /     PLANET",
-      292,
-      19,
-      gold,
-    );
-  } else if (k === "camera") {
-    if (d.photos) d.photos.forEach((img, j) => c.drawImage(img, j * 104, 0));
-    if (d.capture) {
-      shade(104, 98);
-      text(
-        "FRAME " +
-          (d.capture.frames.length + 1) +
-          "  /  " +
-          Math.max(1, Math.ceil((d.capture.at - now) / 1000)),
-        167,
-        31,
+      c.fillStyle = "#f0dbb0";
+      c.fillRect(0, 0, 312, 312);
+      text("❖", 60, 25, "#943e2c");
+      story[d.page ?? 0].forEach((l, i) =>
+        text(l, 114 + i * 33, 20, "#392333"),
       );
+      text(d.page > 2 ? "↻ START AGAIN" : "◆", 245, 18, "#943e2c");
+    }
+  } else if (k === "camera") {
+    if (d.capture) {
+      const remaining = Math.max(1, Math.ceil((d.capture.at - now) / 1000));
+      text(String(remaining), 202, 138, gold);
+    } else if (d.photo) {
+      c.drawImage(d.photo, 0, 0);
+    } else {
+      for (const x of [23, 289])
+        for (const y of [23, 289]) {
+          line(x, y, x + (x < 100 ? 1 : -1) * 36, y, aqua);
+          line(x, y, x, y + (y < 100 ? 1 : -1) * 36, aqua);
+        }
+      text("SELF TIMER", 155, 26);
+      text("3 SEC", 197, 18, gold);
     }
   } else if (k === "radio") {
-    shade(219, 93);
+    for (let i = 0; i <= 40; i++) {
+      const x = 24 + i * 6.6;
+      line(x, 89, x, i % 5 ? 66 : 44, gold, 2);
+    }
+    const needle = 30 + (d.frequency ?? 2) * 63;
+    line(needle, 22, needle, 110, pink, 6);
     text(
       [
         "87.9 · Ferry closed",
@@ -226,11 +214,12 @@ export function instrumentFace(c, s, age) {
         "98.2 · Cats on strike",
         "103.5 · Rooftop rain",
       ][d.frequency ?? 2],
-      257,
-      21,
+      175,
+      30,
       gold,
     );
-    text("−       ON AIR       +", 294, 20);
+    const listening = n && d.pick === 1 && age < 4.85;
+    text(listening ? (age < 0.85 ? "TUNING" : "ON AIR") : "READY", 262, 32);
   } else if (k === "salvage") {
     const power =
       d.connected != null ? (now - d.connected) / 28 : (d.charge ?? 0);
@@ -247,37 +236,48 @@ export function instrumentFace(c, s, age) {
       21,
       gold,
     );
-    text("START   /   CUT", 286, 21);
+  } else if (k === "pharmacy" && !n) {
+    text("PULSE", 132, 36);
+    text("USE CUFF", 197, 23, gold);
   } else if (k === "pharmacy" && n) {
     shade();
-    text(
-      "PULSE    " + (72 + Math.round(8 * Math.sin(age * 2))) + " BPM",
-      61,
-      23,
-    );
-    for (let j = 0; j < 300; j++) {
-      const x = (j + age * 110) % 92;
-      line(
-        6 + j,
-        162,
-        6 + j,
-        162 + Math.sin(x * 0.32) * Math.exp(-(((x - 40) / 9) ** 2)) * 77,
-        aqua,
-        1.5,
-      );
+    const bpm = 68 + ((n * 7) % 13);
+    text("PULSE    " + bpm + " BPM", 61, 25);
+    for (let i = 0; i <= 12; i++)
+      line(12 + i * 24, 86, 12 + i * 24, 230, "#193549", 1);
+    for (let i = 0; i <= 6; i++)
+      line(12, 86 + i * 24, 300, 86 + i * 24, "#193549", 1);
+    // Scroll one continuous trace at the rate shown on the display.
+    const phase = (Math.min(age, 6) * bpm) / 60;
+    c.beginPath();
+    for (let j = 0; j <= 288; j++) {
+      const x = (j / 110 + phase) % 1;
+      const peak = (at, spread) => Math.exp(-(((x - at) / spread) ** 2));
+      const y =
+        165 - 9 * peak(0.17, 0.045) + 14 * peak(0.32, 0.022) -
+        64 * peak(0.37, 0.022) + 28 * peak(0.42, 0.025) -
+        19 * peak(0.68, 0.085);
+      c.lineTo(12 + j, y);
     }
+    c.strokeStyle = aqua;
+    c.lineWidth = 4;
+    c.lineJoin = "round";
+    c.stroke();
     text("SIMULATED READING", 277, 18, gold);
   } else if (k === "keys" && s.variant === 3) {
-    shade();
+    for (let i = 0; i < 312; i += 24) {
+      line(i, 0, i, 312, "#1a3743", 1);
+      line(0, i, 312, i, "#1a3743", 1);
+    }
     for (let j = 0; j < 300; j++) {
       const f = (x) =>
         150 +
-        36 * Math.sin(x * 0.05 + age * 4) +
-        28 * Math.sin((d.mix ?? 0) * x * 0.07 + age * 6);
+        (d.mix ? 36 * Math.sin(x * 0.05 + age * 4) : 0) +
+        (d.mix ? 28 * Math.sin(d.mix * x * 0.07 + age * 6) : 0);
       line(j + 5, f(j), j + 6, f(j + 1), pink);
     }
     text("OSC × " + (d.mix ?? 0), 49);
-    text("ARM    MIX    CLEAR", 280, 21);
+    text(d.mix ? "SIGNAL" : "STANDBY", 280, 21);
   }
   c.restore();
 }

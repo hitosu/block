@@ -28,7 +28,7 @@ The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶).
 | --- | --- |
 | Streets | 6 groups of 12 storefronts, with one café in each group |
 | Shop catalogue | 87 entries for 72 addresses. The 15 alternatives include 8 shop variants, Volt Strings, Open Mic and 5 special attractions. Each block gets 2 of the 5 attractions, giving 10 possible pairs. |
-| Food and drink | 6 cafés, 3 bars, 10 seated counters and 24 takeout spots. Vending machines dispense 16 different container designs. |
+| Food and drink | 6 cafés, 3 bars, 10 seated counters and 24 takeout spots. Each of the 37 bar and counter items has 4 sprites in 2 orientations, for 296 presentations from 148 sprites. Vending machines dispense 16 different container designs. |
 | Moving cast | 35 of 43 pedestrians, 4 resident cats and 3 drones. That makes 42 active characters from a cast of 50. |
 | Other residents | 4 sleepers, 70 or 71 shopkeepers and 6 client designs per salon across the barber, tattoo and nail studios |
 | Screens | 3–7 cabinets from 10 games with 8 frames each, plus 5 cinema trailers with 9 frames and a musical theme each |
@@ -37,7 +37,7 @@ The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶).
 
 ### Conversations
 
-The [dialogue files](dialogue/) contain **1,682 line entries with 1,674 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
+The [dialogue files](dialogue/) contain **1,698 line entries with 1,690 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
 
 | Collection | Contents | Lines |
 | --- | --- | ---: |
@@ -45,6 +45,8 @@ The [dialogue files](dialogue/) contain **1,682 line entries with 1,674 distinct
 | Open Mic | 32 four-line routines | 128 |
 | Greetings and reactions | Individual lines for encounters and replies | 496 |
 | Cyber arms | Shopkeeper comments on wins, losses and draws | 12 |
+| Counter cats | Shopkeeper greetings and purrs | 12 |
+| Electronics Repair | Android reboot remarks | 4 |
 | Flowers | Thank-you lines for a bouquet | 10 |
 | Service | Orders, handovers and other exchanges | 124 |
 | Planetarium | 4 comments per regular projection | 24 |

@@ -1,3 +1,4 @@
+import { finishMap } from "./finishes.js";
 import * as T from "three";
 import { canvas } from "./art.js";
 import { random, shuffle } from "./routes.js";
@@ -307,8 +308,14 @@ export function arcadeDisplays(scene, shops) {
       .addScalar(0.035);
     g.add(
       new T.Mesh(body, [
-        new T.MeshBasicMaterial({ color: shade }),
-        new T.MeshBasicMaterial({ color: 0x30283e }),
+        new T.MeshBasicMaterial({
+          color: shade,
+          map: finishMap(scene, "paint"),
+        }),
+        new T.MeshBasicMaterial({
+          color: 0x30283e,
+          map: finishMap(scene, "metal"),
+        }),
       ]),
     );
     function face(w, h, y, z, map, tilt = 0, side = 0, brightness = 0.86) {

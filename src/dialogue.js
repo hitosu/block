@@ -1,3 +1,5 @@
+import petText from "../dialogue/petting.txt";
+import rebootText from "../dialogue/reboot.txt";
 import duelText from "../dialogue/duel.txt";
 import flowerText from "../dialogue/flowers.txt";
 import greetingsText from "../dialogue/greetings.txt";
@@ -19,6 +21,9 @@ const rows = (text) =>
     .split(/\r?\n/)
     .map((row) => row.split("|"));
 export const thanks = flowerText.trim().split(/\r?\n/);
+const petLines = rows(petText);
+const rebootLines = rows(rebootText);
+export const gestures = ["Rock", "Paper", "Scissors"];
 const duelLines = rows(duelText);
 const greetings = rows(greetingsText),
   service = rows(serviceText),
@@ -34,6 +39,9 @@ const greetings = rows(greetingsText),
 export function dialogueLine(id, line, seated = false, greeting = false) {
   if (id === "flowers") return thanks[line];
   if (greeting) return greetings[id][line];
+  if (id >= 329) return petLines[id - 329][line];
+  if (id === 328) return gestures[line] + "!";
+  if (id === 327) return rebootLines[0][line];
   if (id >= 324) return duelLines[id - 324][line];
   if (id >= 320) return scuffle[id - 320][line];
   if (id >= 288) return street[id - 288 + 64][line];
@@ -245,7 +253,10 @@ export function caption(scene) {
     shopTalk = false,
   ) => {
     bubble.visible = false;
-    if (!a) return;
+    if (!a) {
+      voiced = undefined;
+      return;
+    }
     const p = a.sprite.position,
       d = camera.position.distanceTo(p);
     if (d > 10) return;
@@ -253,11 +264,7 @@ export function caption(scene) {
       id === "flowers"
         ? "flowers" + line
         : ((greeting ? 1024 : seated ? 512 : 0) + id) * 4 + line;
-    if (
-      !(id === "flowers" && a.purring) &&
-      voiced !== tile &&
-      !(greeting && (id === 8 || id === 24))
-    )
+    if (!a.purring && voiced !== tile && !(greeting && (id === 8 || id === 24)))
       speech(p, a.sprite.userData.resident ?? a.sprite.userData.owner ?? 0);
     voiced = tile;
     if (!speakerVisible(scene, a.sprite, camera)) return;

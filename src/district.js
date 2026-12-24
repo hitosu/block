@@ -48,6 +48,19 @@ export function district(scene, material) {
   function pos(x, y, z) {
     return new T.Vector3(x, y, z).applyAxisAngle(up, angle).add(origin);
   }
+  function steamGrate(x) {
+    const z = 2.18;
+    vents.push(pos(x, 0.12, z));
+    place("panel", x, 0.007, z, 0.93, 0.012, 0.63, 0x080b12);
+    for (const side of [-1, 1]) {
+      place("panel", x, 0.019, z + side * 0.282, 0.91, 0.022, 0.06, 0x87919a);
+      place("panel", x + side * 0.423, 0.019, z, 0.064, 0.022, 0.51, 0x747d88);
+      for (const end of [-1, 1])
+        place("panel", x + end * 0.42, 0.032, z + side * 0.282, 0.031, 0.006, 0.031, trim);
+    }
+    for (let n = -4; n <= 4; n++)
+      place("panel", x + n * 0.09, 0.019, z, 0.048, 0.017, 0.51, 0x49505c);
+  }
   function place(
     kind,
     x,
@@ -346,23 +359,8 @@ export function district(scene, material) {
           );
           cable(pos(-11, 7.7 + n, 0.2), pos(u, 6.2 + n * 0.47, 1.58), 1.16);
         }
-        if (f === 3 && cx === 16) {
-          vents.push(pos(7.38, 0.12, 2.18));
-          for (let n = -4; n <= 4; n++)
-            place(
-              "panel",
-              7.38 + n * 0.09,
-              0.012,
-              2.18,
-              0.06,
-              0.02,
-              0.51,
-              black,
-            );
-        }
-        vents.push(pos(-u, 0.12, 2.18));
-        for (let n = -4; n <= 4; n++)
-          place("panel", -u + n * 0.09, 0.012, 2.18, 0.06, 0.02, 0.51, black);
+        if (f === 3 && cx === 16) steamGrate(7.38);
+        steamGrate(-u);
       }
     }
   frame();

@@ -77,6 +77,7 @@ const dishes = [
   "corn dogs",
   "a galaxy cocktail",
   "okonomiyaki",
+  "mochi",
 ];
 export function productName(index) {
   if (index >= 64)
@@ -165,6 +166,7 @@ export function servicePrompt(
   const fortune = deck(16, Math.random);
   const cinemas = shops.filter((s) => s.monitors);
   const demos = shops.filter((s) => s.demo);
+  const optics = demos.find((s) => s.kind === "optics")?.demo;
   const club = shops.find((s) => s.mic);
   const printer = shops.find((s) => s.press);
   const vinyl = shops.find((s) => s.vinyl)?.vinyl;
@@ -172,7 +174,8 @@ export function servicePrompt(
   const fitting = shops.find((s) => s.fitting)?.fitting;
   const games = shops.flatMap((s) => s.cabinets || []);
   function trigger(target) {
-    if (target?.duel) target.duel.play(target.index);
+    if (target?.removeLens) optics.zoom = false;
+    else if (target?.duel) target.duel.play(target.index);
     else if (target?.cinema) target.cinema.playTrailer(target.index);
     else if (target?.demo) tryDemo(target.demo, target.index);
     else if (target?.cheer) target.cheer();
@@ -202,6 +205,7 @@ export function servicePrompt(
     else target?.m?.vend();
   }
   function focus(tap) {
+    if (optics?.zoom) return { removeLens: true, label: "Remove telephoto lens" };
     if (tap) {
       camera.updateMatrixWorld();
       ray
@@ -250,8 +254,8 @@ export function servicePrompt(
           }),
         );
       for (const demo of demos) {
-        if (demo.kind === "repair" || demo.kind === "chips") {
-          const pick = demo.demo.switches?.hit(camera.position, ray);
+        if (demo.demo.switches) {
+          const pick = demo.demo.switches.hit(camera.position, ray);
           if (pick && (!hit || pick.score < hit.score)) hit = { demo, ...pick };
           continue;
         }
@@ -297,21 +301,12 @@ export function servicePrompt(
           );
           continue;
         }
-        const { point, size, buttons, tools } = demo.demo;
-        const width = size / buttons.length;
-        for (const { point, index } of tools)
-          test(point, demo.kind === "bike" ? 0.39 : 0.18, {
+        if (demo.kind === "bike")
+          test(demo.demo.point, 0.39, {
             demo,
-            index,
-            label: buttons[index],
+            index: 0,
+            label: demo.demo.buttons[0],
           });
-        buttons.forEach((label, index) => {
-          const center = point.clone(),
-            offset = (index - (buttons.length - 1) / 2) * width;
-          center.x += demo.normal.z * offset;
-          center.z -= demo.normal.x * offset;
-          panel(center, demo.normal, width, size, { demo, index, label });
-        });
       }
       if (
         club &&
@@ -532,6 +527,7 @@ export function servicePrompt(
     if (current?.stand) return stand();
     if (current?.seat) return sit(current.seat);
     if (
+      current?.removeLens ||
       current?.duel ||
       current?.cinema ||
       current?.demo ||

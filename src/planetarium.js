@@ -270,6 +270,8 @@ export function planetarium(scene, d) {
   root.add(cone);
   return (camera, t) => {
     const age = (performance.now() - d.since) * 0.001;
+    // The plan temporarily covers the selected sky. Restoring it is not a new visit.
+    if (d.plan && age >= 10) d.plan = false;
     const size = 1 - 0.78 * Math.max(0, 1 - age * 2.3) ** 2;
     galaxy.visible = !d.plan;
     plan.visible = !!d.plan;

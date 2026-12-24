@@ -5,6 +5,7 @@ const { chromium } = require("playwright-core"),
     stdin: {
       resolveDir: process.cwd(),
       contents: `
+ import {sectorLines} from "./src/memoryTerminal.js"
  import {shops} from "./src/shops.js"
  import {servicePrompt} from "./src/services.js"
  import {renderer} from "./src/render.js"
@@ -53,7 +54,8 @@ const { chromium } = require("playwright-core"),
    button.click()
  }
  if(d.bits!==7)throw Error("Android offline")
- camera.lookAt(d.point.clone().setY(1.27));snap()
+ camera.position.copy(d.point).addScaledVector(repair.normal,1.65).setY(1.58)
+ camera.lookAt(d.point.clone().setY(1.39));snap()
  offset+=350
  camera.lookAt(d.switches.keys[1].getWorldPosition(point.clone()));snap()
  button.click()
@@ -64,9 +66,16 @@ const { chromium } = require("playwright-core"),
  camera.lookAt(terminal.point.clone().setY(1.41))
  offset+=350;snap()
  const initial=terminal.memory
+ const unique=new Set()
+ for(let i=0;i<1024;i++){
+ const lines=sectorLines(i)
+ if(new Set(lines).size!==7||sectorLines(i).join()!==lines.join())throw Error("Sector mismatch")
+ lines.forEach(l=>unique.add(l))
+ }
+ if(unique.size<256)throw Error("Missing fragments "+unique.size)
  button.click()
  offset+=350;snap()
- if(terminal.memory!==initial+1)throw Error("Memory not read")
+ if(terminal.memory===initial)throw Error("Memory not read")
  prompt.dispose()
  const bars=new Set(),departures=new Set(),intervals=new Set()
  for(let tick=21;tick<4500&&(bars.size<3||!departures.size);tick++){

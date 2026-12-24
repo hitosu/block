@@ -103,8 +103,13 @@ const vec3 radius=vec3(1.38,1.66,1.38);
 void main(){
  vec3 delta=surface()-cameraPosition;
  vec3 ray=normalize(delta);
- vec3 a=(cameraPosition-source-vec3(0.,1.38,0.))/radius;
- vec3 b=ray/radius;
+ // Trace in the same leaning volume as the bounding mesh.
+ vec3 origin=cameraPosition-source;
+ origin.xz-=drift*origin.y;
+ vec3 a=(origin-vec3(0.,1.38,0.))/radius;
+ vec3 b=ray;
+ b.xz-=drift*ray.y;
+ b/=radius;
  float q=dot(a,b),r=dot(b,b),h=q*q-r*(dot(a,a)-1.);
  if(h<=0.)discard;
  float start=max(0.,(-q-sqrt(h))/r);
@@ -124,7 +129,9 @@ void main(){
   if(y<=0.||y>2.91)continue;
   // A narrow jet rises first. Older steam travels further downwind.
   float lift=y*(1.-exp(-1.65*y));
-  vec2 offset=local.xz-drift*(.16*lift);
+  float flutter=.12*sin(seed+2.6*(time-y*.78));
+  vec2 offset=local.xz-drift*lift*(1.+flutter);
+  offset-=vec2(-drift.y,drift.x)*lift*.09*sin(seed+3.5*y-time*2.1);
   float width=.15+.225*y+.07*exp(-y*8.);
   if(length(offset)>2.5*width)continue;
   float rising=y-time*.79;
@@ -142,7 +149,7 @@ void main(){
   float mist=1.-smoothstep(.32,2.9,y);
   float density=exp(-1.18*shape)*(.29*mist+3.2*billow)*mist*pulse;
   density*=smoothstep(0.,.06,y)*smoothstep(.06,.58,t);
-  density*=1.-smoothstep(1.06,1.36,length(local.xz));
+  density*=1.-smoothstep(1.06,1.36,length(local.xz-drift*y));
   float opacity=1.-exp(-density*dt);
   vec4 light=lighting(p);
   vec3 tint=vec3(.51,.59,.69)+.69*light.rgb+vec3(.23,.18,.12)*light.a;
@@ -184,9 +191,10 @@ export function atmosphere(target, shared, vents) {
 varying vec2 drift;
   attribute vec2 breeze;
   void main(){
-   drift=breeze;
+   drift=.72*breeze/(1.+.39*length(breeze));
    source=instanceMatrix[3].xyz;
    vec3 p=source+vec3(0.,1.38,0.)+position*vec3(1.48,1.76,1.48);
+   p.xz+=drift*(p.y-source.y);
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`,
       fragmentShader: steam,
@@ -237,7 +245,7 @@ varying vec2 drift;
         if (
           p.distanceToSquared(camera.position) < 34 ** 2 &&
           frustum.intersectsSphere(
-            sphere.set(sphere.center.set(p.x, 1.39, p.z), 1.78),
+            sphere.set(sphere.center.set(p.x, 1.39, p.z), 3.65),
           )
         ) {
           breeze.setXY(plumes.count, drift.x, drift.y);

@@ -124,9 +124,13 @@ export function placeSetting(guest, scene) {
       if (bar || !group.served) return;
       const dish = Math.floor(group.shop.id / 12),
         size = [0.16, 0.175, 0.16, 0.155, 0.125, 0.162][dish];
-      frame(meal, food, dish, false, size);
+      const variant = (a.identity + (dir > 0 ? 1 : 0)) % 4;
+      frame(meal, food, dish * 4 + variant, dir > 0, size);
+      if (!meal.visible) return;
+      const scale = Math.min(1, 0.33 / meal.scale.x);
+      meal.scale.multiplyScalar(scale);
       const [mx, mz] = local(group.shop, center + dir * 0.219, 1.075);
-      meal.position.set(mx, 0.875 + size / 2, mz);
+      meal.position.set(mx, 0.885 + meal.scale.y / 2, mz);
       meal.rotation.y = Math.atan2(
         camera.position.x - meal.position.x,
         camera.position.z - meal.position.z,

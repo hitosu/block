@@ -4,6 +4,7 @@ import * as postal from "./assets/postal.png";
 import * as gardener from "./assets/gardener.png";
 import * as dj from "./assets/dj.png";
 import * as galaxy from "./assets/galaxy.png";
+import * as pirate from "./assets/pirate.png";
 import * as melon from "./assets/melon.png";
 import * as iceCream from "./assets/icecream.png";
 import * as turn0 from "./assets/owners-turn0.png";
@@ -29,6 +30,7 @@ import * as line6 from "./assets/owners-kitchen6.png";
 import * as traders from "./assets/owners-market0.png";
 import * as daily from "./assets/owners-market1.png";
 import * as T from "three";
+import { caption } from "./dialogue.js";
 import { loadSprites } from "./cast.js";
 import { shops } from "./shops.js";
 import * as crew0 from "./assets/owners-0.png";
@@ -122,6 +124,7 @@ function design(shop) {
   if (shop.kind === "record") return [dj, 0];
   if (shop.dish === 34) return [galaxy, 0];
   if (shop.kind === "melon") return [melon, 0];
+  if (shop.dish === 28) return [pirate, 0];
   if (shop.dish === 27) return [iceCream, 0];
   if (shop.display) return [hosts, shop.exhibit];
   const n = lineup.indexOf(shop.id);
@@ -141,7 +144,7 @@ function design(shop) {
 }
 // Only counters with a clear strip behind them opt in. Keep the service
 // anchor fixed so the handoff and restock paths still end at the same point.
-function idleWalk(shop, body, position) {
+function idleWalk(scene, shop, body, position) {
   const { host, normal, idleSpan } = shop;
   const side = host.clone().set(normal.z, 0, -normal.x);
   const center = (shop.dropPoint ?? shop.front).clone().sub(host).dot(side);
@@ -151,18 +154,77 @@ function idleWalk(shop, body, position) {
     phase = 0;
   const offset = () =>
     (position.x - host.x) * side.x + (position.z - host.z) * side.z;
-  return (time, busy) => {
+  let say;
+  return (time, busy, camera) => {
     const dt =
       last === undefined ? 0 : Math.max(0, Math.min(0.12, time - last));
     last = time;
     body.userData.step = 0;
+    body.rotation.z = 0;
+    const pet = shop.pet;
+    const interrupted =
+      busy ||
+      shop.queue?.length ||
+      shop.exchange ||
+      performance.now() < body.userData.nextReply;
+    if (
+      pet &&
+      (interrupted ||
+        pet.route !== pet.cat.route ||
+        pet.cat.wait <= 0 ||
+        pet.elapsed >= 3.3)
+    ) {
+      shop.pet = null;
+      target = null;
+      wait = 1;
+      say?.();
+    }
     if (shop.refill) {
       wait = 4;
       target = null;
       return;
     }
     const here = offset();
-    if (busy || shop.queue?.length || shop.exchange) {
+    if (shop.pet) {
+      const perch = shop.perch.clone().sub(host).dot(side);
+      const direction = perch >= center ? 1 : -1;
+      target = perch - direction * 0.37;
+      if (Math.abs(target - here) < 0.015) {
+        const t = (pet.elapsed += dt);
+        const blend = Math.max(0, Math.min(1, t * 3, (3.3 - t) * 3));
+        const stroke = Math.sin(t * 6);
+        body.rotation.z = -direction * blend * (0.145 + 0.02 * stroke);
+        body.userData.step = -blend * (0.084 + 0.012 * stroke);
+        const sprite = pet.cat.sprite;
+        say ??= caption(scene);
+        if (t < 1.65)
+          say(
+            { sprite: body },
+            329 + Number(pet.route.sleep),
+            pet.line,
+            camera,
+            false,
+            false,
+            true,
+          );
+        else {
+          if (!pet.purred) {
+            sprite.userData.purrUntil = performance.now() + 1700;
+            pet.purred = true;
+          }
+          say(
+            { sprite, purring: true },
+            331,
+            pet.reply,
+            camera,
+            false,
+            false,
+            true,
+          );
+        }
+        return;
+      }
+    } else if (busy || shop.queue?.length || shop.exchange) {
       target = 0;
       wait = 3;
     } else if (performance.now() < body.userData.nextReply) {
@@ -177,7 +239,7 @@ function idleWalk(shop, body, position) {
     const delta = target - here;
     const stride = Math.min(
       Math.abs(delta),
-      dt * (shop.queue?.length || busy ? 1.65 : 0.68),
+      dt * (shop.queue?.length || busy ? 1.65 : shop.pet ? 1.25 : 0.68),
     );
     position.addScaledVector(side, Math.sign(delta) * stride);
     if (stride >= Math.abs(delta)) {
@@ -206,6 +268,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
       const sheet = original;
       const index = turnIndex.indexOf(shop.id);
       const waist =
+        sheet === pirate ||
         sheet === melon ||
         sheet === iceCream ||
         sheet === counterPortraits.get(shop.ware);
@@ -272,7 +335,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
       const atCounter = shop.host.clone();
       const stroll =
         shop.idleSpan && !special && !shop.fitting
-          ? idleWalk(shop, body, atCounter)
+          ? idleWalk(scene, shop, body, atCounter)
           : null;
       return (camera, t) => {
         const { normal, host } = shop;
@@ -288,9 +351,13 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
         if (shop.refill && crop)
           frame = shop.refill < 1.6 ? 1 : shop.refill < 2.9 ? 2 : 3;
         let flip = false;
-        stroll?.(t, working);
+        stroll?.(t, working, camera);
         body.position.copy(shop.rack || stroll ? atCounter : host);
-        body.userData.action = working ? "work" : "idle";
+        body.userData.action = working
+          ? "work"
+          : shop.pet?.elapsed
+            ? "pet"
+            : "idle";
         if (portrait && sheet !== postal && !shop.laundry) {
           if (sheet === gardener) {
             const age = performance.now() - shop.display.since;

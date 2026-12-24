@@ -1,7 +1,7 @@
 import { memoryTerminal } from "./memoryTerminal.js";
 import { repairDesk } from "./repairDesk.js";
 import wrapping from "./assets/wrapping.png";
-import { controls, operate, instrumentFace } from "./instruments.js";
+import { controls, operate } from "./instruments.js";
 import instruments from "./assets/guitars.png";
 import * as flowers from "./assets/flowers.png";
 import * as moss from "./assets/moss.png";
@@ -13,7 +13,7 @@ import signal from "./assets/cinema-signal.png";
 import * as T from "three";
 import { canvas } from "./art.js";
 import { loadSprites } from "./cast.js";
-import art from "./assets/showroom.png";
+import { shopInstrument } from "./shopInstrument.js";
 import { soundEvent } from "./sound.js";
 
 const tiles = {
@@ -31,7 +31,7 @@ const tiles = {
   chips: 11,
   repair: 11,
 };
-export function showcase(s, x, w, hand, pos, place) {
+export function showcase(s) {
   if (s.key === "volt") return;
   if (s.kind === "flower" && s.exhibit === undefined) {
     s.demo = { gardens: [], stems: [], tile: 3, count: 0, at: -Infinity };
@@ -42,39 +42,25 @@ export function showcase(s, x, w, hand, pos, place) {
   const tile = tiles[s.kind],
     label = info[0];
   if (s.kind === "chips") {
-    s.demo = { tile, buttons: info, count: 0, at: -Infinity, memory: 0 };
+    s.demo = {
+      tile,
+      buttons: info,
+      count: 0,
+      at: -Infinity,
+      memory: Math.floor(Math.random() * 0x100000000),
+    };
     return;
   }
   if (s.kind === "repair") {
     s.demo = { tile, buttons: info, count: 0, at: -Infinity, bits: 2 };
     return;
   }
-  const size = w < 5 ? 0.73 : 1.06;
-  const side = s.station ? 1 : -hand;
-  const u = x + side * (w * 0.5 - size * 0.5 - 0.24);
-  const z = s.station ? -1.77 : -1.24;
-  const y = s.format === "market" ? 1.79 : 1.87;
-  place("case", u, y, z, size + 0.068, size + 0.068, 0.075, 0x271a22);
-  for (const edge of [-1, 1])
-    place(
-      "rod",
-      u + edge * size * 0.37,
-      (y + 3) / 2,
-      z,
-      0.017,
-      3 - y,
-      0.017,
-      0x9e703f,
-    );
   s.demo = {
     tile: s.variant === 2 ? 15 : tile,
     label,
     buttons: info,
-    tools: [],
-    point: pos(u, y, z + 0.044),
-    size,
-    at: -Infinity,
     count: 0,
+    at: -Infinity,
   };
 }
 export function tryDemo(s, index) {
@@ -123,11 +109,10 @@ export function tryDemo(s, index) {
     soundEvent(d.guitars[d.selected].point, "guitar", d);
     return;
   }
-  soundEvent(
-    d.point,
-    "demo",
-    s.kind === "keys" && s.variant !== 3 ? { ...d, count: d.pick } : d,
-  );
+  const cue = s.kind === "keys" && s.variant !== 3
+    ? "patch"
+    : s.kind === "radio" ? "receiver" : "demo";
+  soundEvent(d.point, cue, d);
 }
 // One nine-shot reel per set. Cut times are seconds from the start of a loop.
 const reels = [
@@ -364,7 +349,6 @@ function gardenDisplay(scene, { demo, normal, variant }) {
   };
 }
 export function showroom(scene, shops) {
-  const sheet = loadSprites(art);
   const screens = shops
     .filter((s) => s.demo && !s.demo.drones)
     .map((s) => {
@@ -401,106 +385,8 @@ export function showroom(scene, shops) {
           });
         };
       }
-      const d = s.demo,
-        c = canvas(312),
-        map = new T.CanvasTexture(c.canvas);
-      const m = new T.Mesh(
-        new T.PlaneGeometry(d.size, d.size),
-        new T.MeshBasicMaterial({ map, color: 0xdcdce3 }),
-      );
-      m.position.copy(d.point);
-      m.rotation.y = Math.atan2(s.normal.x, s.normal.z);
-      scene.add(m);
-      let last;
-      return (camera) => {
-        if (!sheet.image || camera.position.distanceToSquared(d.point) > 350)
-          return;
-        const age = (performance.now() - d.at) / 1000,
-          t = Math.min(1, age / 1.8);
-        const alive =
-          d.capture ||
-          d.connected != null ||
-          ((s.kind === "pharmacy" || s.variant === 3) && age < 6);
-        const frame = [
-          d.count,
-          d.revision,
-          alive ? Math.floor(performance.now() / 66) : Math.floor(t * 24),
-        ].join("-");
-        if (last === frame) return;
-        last = frame;
-        const i = d.tile,
-          n = d.count,
-          img = sheet.image;
-        const tile =
-          i === 3 && n % 2
-            ? 14
-            : i === 8 || i === 15
-              ? [8, 15, 2, 4][((i === 15 ? 1 : 0) + n) % 4]
-              : i;
-        const w = img.width / 4,
-          h = img.height / 4;
-        function draw() {
-          c.drawImage(
-            img,
-            (tile % 4) * w + 3,
-            Math.floor(tile / 4) * h + 3,
-            w - 6,
-            h - 6,
-            0,
-            0,
-            312,
-            312,
-          );
-        }
-        c.save();
-        if ([7, 13].includes(i))
-          c.filter = "hue-rotate(" + ((n * 74 + t * 360) % 360) + "deg)";
-        if (i === 9 && age < 0.7) c.translate(Math.sin(age * 40) * 6, 0);
-        draw();
-        c.restore();
-        if (i === 0 && s.variant !== 0) {
-          for (const [length, r] of [
-            [108, 1],
-            [70, 1 / 12],
-          ]) {
-            c.save();
-            c.translate(156, 156);
-            c.rotate((n + Math.max(t - 1, -n) + 2) * Math.PI * 2 * r + 0.45);
-            c.fillStyle = "#241521";
-            c.fillRect(-6, -length, 12, length + 19);
-            c.fillStyle = "#fff6ca";
-            c.fillRect(-2, -length, 4, length + 19);
-            c.restore();
-          }
-        } else if (i === 10) {
-          c.fillStyle = "#fff799";
-          c.fillRect(98 + (d.frequency ?? 2) * 29, 141, 4, 35);
-        } else if (i === 2 && age < 1.8) {
-          c.shadowBlur = 18;
-          c.shadowColor = "#ff0000";
-          c.fillStyle = "#ffe63e";
-          for (const x of [107, 207]) {
-            c.beginPath();
-            c.ellipse(x, 168, 17, 6, 0, 0, 7);
-            c.fill();
-          }
-          c.shadowBlur = 0;
-        } else if (i === 6 && age < 0.5) {
-          c.fillStyle = "rgba(255,250,224," + (1 - 2 * age) + ")";
-          c.fillRect(0, 0, 312, 312);
-        } else if (i === 5 && age < 1.8) {
-          c.fillStyle = "#ffcb77";
-          for (let j = 0; j < 16; j++)
-            c.fillRect(
-              22 + j * 17,
-              279,
-              11,
-              -12 - 47 * Math.abs(Math.sin(22 * t + j)),
-            );
-        }
-        instrumentFace(c, s, age);
-        map.needsUpdate = true;
-      };
+
+      return shopInstrument(scene, s);
     });
   for (const s of shops)
     if (s.monitors) screens.push(previewMonitors(scene, s));
