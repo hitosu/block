@@ -5,6 +5,7 @@ const { chromium } = require("playwright-core"),
     stdin: {
       resolveDir: process.cwd(),
       contents: `
+ import {repairCircuit} from "./src/repairDesk.js"
  import {sectorLines} from "./src/memoryTerminal.js"
  import {shops} from "./src/shops.js"
  import {servicePrompt} from "./src/services.js"
@@ -46,20 +47,34 @@ const { chromium } = require("playwright-core"),
  console.log("Three rounds completed")
  const repair=shops.find(s=>s.kind==="repair"),d=repair.demo
  camera.position.copy(d.point).addScaledVector(repair.normal,1.15).setY(1.58)
- d.bits=2
- for(const i of [0,2]){
+ for(let n=0;n<500;n++){
+   const c=repairCircuit()
+   if(c.connected)throw Error("Pre-solved circuit")
+   for(let k=0;k<28&&!c.connected;k++)c.rotate(c.hint())
+   if(!c.connected)throw Error("Impossible circuit")
+ }
+ for(const [i,key] of d.switches.keys.entries()){
+   camera.lookAt(key.getWorldPosition(point.clone()))
+   camera.updateMatrixWorld()
+   prompt(performance.now())
+   if(d.switches.hover!==i)throw Error("Unreachable tile "+i)
+ }
+ const old=d.circuit
+ const center=d.point.clone().setY(d.point.y+.42)
+ camera.lookAt(center);snap()
+ for(let turn=0;turn<28&&!d.online;turn++){
+   const i=d.circuit.hint()
    camera.lookAt(d.switches.keys[i].getWorldPosition(point.clone()))
    offset+=350;snap()
-   if(d.switches.hover!==i)throw Error("Missing circuit button "+button.textContent)
-   button.click()
+   if(d.switches.hover!==i)throw Error("Missing tile "+i+" "+button.textContent)
+   if(turn===0)prompt.tap(0,0);else button.click()
  }
- if(d.bits!==7)throw Error("Android offline")
- camera.position.copy(d.point).addScaledVector(repair.normal,1.65).setY(1.58)
- camera.lookAt(d.point.clone().setY(1.39));snap()
- offset+=350
- camera.lookAt(d.switches.keys[1].getWorldPosition(point.clone()));snap()
+ if(!d.online)throw Error("Offline")
+ offset+=1150;camera.lookAt(center);snap()
+ camera.lookAt(d.switches.head.getWorldPosition(point.clone()));snap()
+ if(d.switches.hover!==9)throw Error("No restart")
  button.click()
- if(![1,2,4].includes(d.bits))throw Error("Missing new fault")
+ if(d.online||d.circuit.design===old.design)throw Error("Missing new fault")
  const chip=shops.find(s=>s.kind==="chips")
  const terminal=chip.demo
  camera.position.copy(terminal.point).addScaledVector(terminal.normal,1.32).setY(1.58)

@@ -48,7 +48,7 @@ The [dialogue files](dialogue/) contain **2,242 line entries with 2,232 distinct
 | Greetings and reactions | Individual lines for encounters and replies | 496 |
 | Cyber arms | Shopkeeper comments on wins, losses and draws | 12 |
 | Counter cats | Shopkeeper greetings and purrs | 12 |
-| Electronics Repair | Android reboot remarks | 4 |
+| Electronics Repair | Neko's wake-up remarks | 4 |
 | Flowers | Thank-you lines for a bouquet | 10 |
 | Service | Orders, handovers and other exchanges | 124 |
 | Planetarium | 4 comments per regular projection | 24 |

@@ -52,7 +52,7 @@ export function showcase(s) {
     return;
   }
   if (s.kind === "repair") {
-    s.demo = { tile, buttons: info, count: 0, at: -Infinity, bits: 2 };
+    s.demo = { tile, buttons: info, count: 0, at: -Infinity };
     return;
   }
   s.demo = {
@@ -107,6 +107,10 @@ export function tryDemo(s, index) {
     d.selected = index ?? Math.floor(Math.random() * d.guitars.length);
     d.beat = [170, 150, 135, 180][d.selected];
     soundEvent(d.guitars[d.selected].point, "guitar", d);
+    return;
+  }
+  if (s.kind === "repair") {
+    soundEvent(d.point, d.online ? "select" : "repair");
     return;
   }
   const cue = s.kind === "keys" && s.variant !== 3

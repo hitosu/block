@@ -14,7 +14,7 @@ const manuals = {
   pharmacy: ["Scan pulse"],
   salvage: ["Wake the brass bee", "Wake the dragonfly", "Wake the silk moth"],
   chips: ["Read next sector"],
-  repair: ["Bridge left", "Bridge centre", "Bridge right"],
+  repair: Array(9).fill("Rotate circuit"),
 };
 const variants = [
   ["Align moon", "Align planet"],
@@ -29,6 +29,7 @@ export function operate(s, index, player) {
   if (d.capture || (!player && now - (d.lastPlayer ?? -Infinity) < 14000))
     return false;
   if (s.kind === "pharmacy" && !scan(d, index, player, now)) return false;
+  if (s.kind === "repair" && !d.turn?.(index, player, now)) return false;
   if (player) d.lastPlayer = now;
   d.pick = index;
   const kind = s.kind;
@@ -47,9 +48,6 @@ export function operate(s, index, player) {
     d.launch ??= [];
     if (now - d.launch[index] < 8000) return false;
     d.launch[index] = now;
-  } else if (kind === "repair") {
-    if (d.bits === 7) d.bits = [1, 2, 4][Math.floor(Math.random() * 3)];
-    else d.bits ^= [3, 7, 6][index];
   } else if (kind === "watch" && s.variant === 0) {
     d.orbit ??= [0, 2];
     d.orbit[index] = (d.orbit[index] + 1) % 6;
