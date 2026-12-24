@@ -296,7 +296,7 @@ export function population(scene, shared, common) {
     cells: sheet.cells,
   }));
   const displays = stock.map(
-    ({ index, point, size, normal, angle, fitting }) => {
+    ({ index, point, size, normal, angle, fitting, flight, rotor }) => {
       const { map, cells } = catalogs[Math.floor(index / 4)];
       const rect = new T.Vector4();
       const mesh = new T.Mesh(
@@ -319,7 +319,31 @@ export function population(scene, shared, common) {
       if (index >= 16 && index < 20) mesh.userData.sleeper = index - 16;
       scene.add(mesh);
       const yaw = Math.atan2(normal.x, normal.z) + angle;
-      return (camera) => {
+      return (camera, dt) => {
+        if (rotor) {
+          const t = Math.min(1, (performance.now() - rotor.at) / 3500);
+          mesh.rotation.z = 6 * Math.PI * (1 - (1 - t) ** 3);
+        }
+        if (flight?.flying) {
+          const { home, target, duration, side } = flight;
+          const t = Math.min(1, (flight.elapsed += dt) / duration);
+          const loop = 2 * Math.PI * T.MathUtils.smootherstep(t, 0.16, 0.84);
+          const lift = T.MathUtils.smootherstep(Math.min(t, 1 - t), 0, 0.2);
+          const across = (1 - Math.cos(loop)) * 0.5;
+          const drift = Math.sin(loop) * side * 0.29;
+          point.lerpVectors(home, target, across);
+          point.x += normal.z * drift;
+          point.z -= normal.x * drift;
+          point.y =
+            home.y + lift * (target.y - home.y + 0.068 * Math.sin(t * 31));
+          mesh.rotation.z = 0.13 * side * Math.sin(loop);
+          if (t === 1) {
+            flight.flying = false;
+            point.copy(home);
+            mesh.rotation.z = 0;
+          }
+          mesh.position.copy(point);
+        }
         mesh.visible =
           !!map.image && point.distanceToSquared(camera.position) < 20 ** 2;
         if (!mesh.visible) return;
@@ -417,7 +441,7 @@ export function population(scene, shared, common) {
     displaysAtCounters(camera, dt);
     chat(camera, dt);
     staff(camera, time);
-    displays.forEach((update) => update(camera));
+    displays.forEach((update) => update(camera, dt));
     actors.forEach((a, i) => {
       const { sprite, shade, frames, rect, route, height } = a;
       const guest = a.guest;

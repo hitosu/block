@@ -1,3 +1,4 @@
+import { cue } from "./records.js";
 import * as T from "three";
 import { canvas } from "./art.js";
 import { loadSprites } from "./cast.js";
@@ -42,6 +43,7 @@ export function vinylDisplays(scene, shops) {
   let last = -Infinity;
   return (camera) => {
     const now = performance.now();
+    if (r.queue?.length && now >= r.until) cue(r, r.queue.shift());
     if (now - last < 55 || camera.position.distanceToSquared(r.point) > 400)
       return;
     last = now;
@@ -104,6 +106,24 @@ export function vinylDisplays(scene, shops) {
         c.fillRect(402 + i * 13, 174 - j * 14, 10, 10);
       }
     for (let i = 0; i < 3; i++) circle(417 + 31 * i, 218, 12, "#d6d3c9");
+    if (r.queue)
+      r.queue.forEach((track, j) =>
+        circle(
+          395 + j * 23,
+          25,
+          8,
+          [
+            "#ff644c",
+            "#bc96ee",
+            "#ffb851",
+            "#798fff",
+            "#f44839",
+            "#f95ea2",
+            "#ffffbb",
+            "#fc98a6",
+          ][track],
+        ),
+      );
     map.needsUpdate = true;
   };
 }

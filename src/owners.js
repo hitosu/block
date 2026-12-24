@@ -4,6 +4,7 @@ import * as postal from "./assets/postal.png";
 import * as gardener from "./assets/gardener.png";
 import * as dj from "./assets/dj.png";
 import * as galaxy from "./assets/galaxy.png";
+import * as melon from "./assets/melon.png";
 import * as iceCream from "./assets/icecream.png";
 import * as turn0 from "./assets/owners-turn0.png";
 import * as turn1 from "./assets/owners-turn1.png";
@@ -120,6 +121,7 @@ function design(shop) {
   if (shop.exhibit === 4) return [gardener, 0];
   if (shop.kind === "record") return [dj, 0];
   if (shop.dish === 34) return [galaxy, 0];
+  if (shop.kind === "melon") return [melon, 0];
   if (shop.dish === 27) return [iceCream, 0];
   if (shop.display) return [hosts, shop.exhibit];
   const n = lineup.indexOf(shop.id);
@@ -204,7 +206,9 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
       const sheet = original;
       const index = turnIndex.indexOf(shop.id);
       const waist =
-        sheet === iceCream || sheet === counterPortraits.get(shop.ware);
+        sheet === melon ||
+        sheet === iceCream ||
+        sheet === counterPortraits.get(shop.ware);
       const portrait =
         sheet === postal ||
         sheet === gardener ||
@@ -251,6 +255,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
       );
       body.name = shop.name + " owner";
       body.userData.owner = shop.id;
+      if (cafe || shop.dish >= 0) shop.cookPosition = body.position;
       body.userData.design =
         Array.from(maps.keys()).indexOf(sheet) + ":" + Math.max(0, n % 5);
       scene.add(body);

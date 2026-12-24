@@ -4,6 +4,10 @@
 
 Each block has 72 premises in six groups, with one café in each group. Food and drink account for 43 venues. The others offer goods, services, workshops and entertainment. The block number determines addresses and variants. Every block has at least one arcade. All venues except the arcade and Open Mic have an owner.
 
+## Cooking sounds
+
+Each food or drink order has three nearby sounds tied to the preparation animation. At a café they play during the first three seconds, before the owner walks to the table. At a counter each replacement portion has its own sequence. Listen for a spatula against the grill, a coffee machine steaming milk or ice rattling in a shaker. The sounds come from the owner’s position and fade with distance.
+
 ## Goods and scenery
 
 When business is quiet, sellers and bartenders walk behind the counter, pausing for 3–9 seconds. Postal and laundry staff do the same. As soon as a queue forms, the owner returns to the service point. Laundry and parcel handovers wait until the owner reaches the counter. Specialists working on a client or a piece of equipment continue their work.
@@ -18,7 +22,7 @@ When business is quiet, sellers and bartenders walk behind the counter, pausing 
 | Format | What happens |
 | --- | --- |
 | Café | Each café has two tables for two. The owner cooks and serves at the tables. Guests can also simply sit and talk. |
-| Bar | Take a stool next to a guest, chat and pick up a drink from the counter. |
+| Bar | Take a stool next to a guest, chat and pick up a drink from the counter. Each guest takes the nearest drink on sitting down. Each subsequent wait is drawn independently between 10 and 20 seconds. If the next turn falls after the visit, the guest takes a drink on the way out. It flies to the guest and disappears. The bartender refills empty spots one by one. If no drink is ready, the guest skips that turn. |
 | Seated counter | Sit down, take a ready portion and watch the street. |
 | Takeout | Customers collect a portion and leave. There are no dining seats. |
 
@@ -32,15 +36,16 @@ Street food includes taiyaki, tempura, onigiri, gyoza, curry, takoyaki, sushi, e
 | --- | --- |
 | Pharmacy, butcher and fish market | Take a medicine box, sliced meat or fish from the counter. The seller replaces it in the same spot. |
 | Secondhand cybernetics | Four shops specialise in optics, mechanical arms, neural chips and rebuilt drone parts. |
-| Two laundry shops | Staff greet customers empty-handed. A customer drops off a bundle and goes about their business. After 45 seconds it is ready. The same customer comes back after finishing their current activity. You cannot collect it for them. Behind the glass, drums spin at different speeds, pause and reverse. |
+| Two laundry shops | Staff greet customers empty-handed. A customer drops off a bundle and goes about their business. After 45 seconds it is ready. The same customer comes back after finishing their current activity. You cannot collect it for them. Behind the glass, drums spin at different speeds, pause and reverse. Add bubbles to individual drums at Bubble Wash or stop and resume a drum at Midnight Dry Cleaning. |
 | Tailor | The tailor works at a sewing machine. Walk around to see eight angles. A mannequin stands next to a full-length mirror and clothes rails. Press **E** on the mannequin to cycle through a haori, kimono, jacket and long coat. A visitor can also change the outfit during a consultation. |
-| Post Office | A visitor leaves a box on the counter. The clerk accepts it and can return it to the same visitor 45 seconds later. Her hands are empty between visits. You can talk to her, but only the recipient can collect the parcel. |
-| Barbershop | The barber moves around the client. The mirror faces the chair. |
-| Nail Salon | A bear in a hard hat works across a table from the client. The polish bottles are props. |
-| Tattoo Studio | The artist works beside a seated client. From behind, the padded backrest covers the client's back. The studio has a mirror. |
+| Post Office | A visitor leaves a box on the counter. The clerk accepts it and can return it to the same visitor 45 seconds later. Her hands are empty between visits. You can talk to her, but only the recipient can collect the parcel. Postmark either counter box to see its destination in a neighbouring block. |
+| Barbershop | The barber moves around the client. The mirror faces the chair. Steam it up to reveal a smile. |
+| Nail Salon | A bear in a hard hat works across a table from the client. Pick rose or aqua polish for each of five nails. The mirror previews the combination. |
+| Tattoo Studio | The artist works beside a seated client. From behind, the padded backrest covers the client's back. The mirror traces a neon lotus. Tiger Ink draws claw marks instead. |
 | Cinema | The projectionist threads a projector on a platform to one side. Small rooms have three TVs and large ones have five. Each shows the first frame of a different film. Select a TV for a nine-frame trailer with its own theme. The screen resets when the trailer ends or you choose another TV. The films are Scarlet Express, Amber Tides, Ghost Garden, Punch Circuit and Deep Signal. |
 | Cycle Repair and Electronics Repair | A mechanic works on a wheel and an electronics specialist repairs an android. You can view the workers and equipment from different sides. |
-| Watches, radios and drone repairs | Watch the owners work and listen to their conversations with visitors. |
+| Watches and radios | Watch the owners work and listen to their conversations with visitors. |
+| Drone Repair | Select **Flight check** on a docked drone. It takes off, circles the workshop and lands on its own pad. All four can fly at once. Visitors can launch them too. |
 | Books, cameras, flowers, antiques and prints | Visitors browse displays or stop for a chat. |
 | Dance Studio and Synths | Visitors watch a performance or listen to music. Talking to the synth shop owner triggers a musical phrase. |
 
@@ -48,9 +53,11 @@ The barber, nail salon and tattoo studio each have six client designs. Come with
 
 ## Alternative storefronts
 
-The watch shop, camera shop, bookshop, synth shop, tattoo studio, record shop, florist and gallery have alternative signs and décor. For example, After Hours Manga can replace the ordinary bookshop. The main activity stays the same. Tenants stay in place throughout a visit.
+The watch shop, camera shop, bookshop, synth shop, tattoo studio, record shop, florist and gallery have alternative signs and décor. For example, After Hours Manga can replace the ordinary bookshop. Alternatives have their own activities. Tenants stay in place throughout a visit.
 
-Moss Garden displays four miniature landscapes in a corner shop or six in a wide shop. Look for a maple and stone lantern, a glass terrarium, orchids, a shrine gate, a waterfall and a driftwood arch. The hanging panel shows the first pedestal. Choose **Change arrangement** to move the collection along one place. Visitors can change it too.
+Flower Market displays peonies, sunflowers, irises, roses, lilies and hydrangeas in individual vases. Four bouquets fit in a corner unit and six in a wider shop. Pick flowers directly from the vases. Three picks fill a paper sleeve with a ribbon. Repeated picks of the same flower are welcome. An unfinished bouquet expires after 14 seconds without another pick. A finished bouquet stays with you until you give it away or leave the block. Aim at a visible character and choose **Give bouquet**. The recipient thanks you and the usual action returns. All ten replies appear before any repeats. Cats purr.
+
+Moss Garden displays four miniature landscapes in a corner shop or six in a wide shop. Look for a maple and stone lantern, a glass terrarium, orchids, a shrine gate, a waterfall and a driftwood arch. Choose a plant to draw a swarm of fireflies to it. Visitors can lure them too.
 
 ## Five special attractions
 
@@ -59,7 +66,7 @@ The block number selects two different attractions from this group. They occupy 
 | Attraction | What happens |
 | --- | --- |
 | [Midnight Planetarium](planetarium.png) | **Switch hologram** cycles through three galaxy scenes and three nebulae. The astronomer looks through a telescope for 2.2 seconds and, if visible, comments on the new object. Each has four lines about its shape, local nicknames or jokes. The initial projection is always a galaxy or nebula. Visitors observe first, wait for any previous commentary to finish and switch once per visit. Each player switch has a 10% chance to reveal the [Death Star plans](exhibit-plan.png). A visitor’s switch has the same chance only while you are looking at the hologram, from any distance. Near the projector you hear two phrases of the Imperial March. Changing the projection fades the music out. A visible keeper makes one embarrassed remark about the leak. The next ordinary projection resumes the cycle. |
-| [Instant Portraits](exhibit-1.png) | A flash reveals a portrait of a nearby pedestrian. A visitor posing for the camera gets their own portrait. It stays on screen until the next shot. |
+| [Instant Portraits](exhibit-1.png) | The camera starts with a random pedestrian's portrait. Visitors get their own photo. When you try it, the screen flashes and shows **ERROR** until a visitor takes the next photo. |
 | [Jellyfish Aquarium](exhibit-2.png) | Six glowing jellyfish swim at different depths in a glass tank. Choose **Feed the jellyfish** from the front or either end. The keeper raises a flask and food drifts down. The jellyfish gather in the middle and spread out again. |
 | [Moon Oracle](exhibit-3.png) | A card turns over and the oracle offers one of 16 fortunes. All 16 appear once before the deck reshuffles. A fortune may mention a destination, but going there is optional. |
 | [Bonsai Nursery](exhibit-4.png) | Six trees sit on two shelves. Water each independently to grow its crown and bring it into bloom. The cycle repeats after five stages. |
@@ -68,9 +75,9 @@ The block number selects two different attractions from this group. They occupy 
 
 | Block number | Places to find |
 | --- | --- |
-| `AAA-000` | Midnight Planetarium and Instant Portraits |
-| `AAA-002` | Jellyfish Aquarium and Moon Oracle |
-| `AAA-004` | Bonsai Nursery, Midnight Planetarium and Open Mic |
+| `ZEN-107` | Bonsai Nursery, Midnight Planetarium and Open Mic |
+| `LUN-512` | Jellyfish Aquarium and Moon Oracle |
+| `AMP-101` | Volt Strings and Instant Portraits |
 
 ## Arcade
 
@@ -109,14 +116,24 @@ Choose **Cheer up** during a pedestrian’s set to hear a short thank-you. The c
 
 ## Woodblock printing and shop displays
 
-At Woodblock Prints, choose one of four prints on the wall. Watch the outlines, colours and red seal appear on paper. Visitors can start a print too.
+At Print Gallery and Woodblock Prints, choose one of four prints on the wall. At Woodblock Prints you can also re-ink the same block in indigo or vermilion. Watch the outlines, colours and red seal appear on paper. Visitors can start a print too.
 
-Some shops have hanging displays with action prompts. Wind a clock, change a flower arrangement, browse book covers, test a camera flash or ring a bicycle bell. Visitors can try the same actions. The [directory](catalog.md) lists the prompts for each venue.
+Use **E** or tap the object. Where controls share a display, aim at the part you want. Visitors leave a recently used instrument alone for fourteen seconds.
+
+- Wind a watch or align the two bodies at Astral Clockworks for an eclipse. Spin the wheel at Cycle Repair and watch it coast to a stop.
+- Set a three-second camera timer and turn to frame the street. Summit Photo Studio takes three vertical slices, three quarters of a second apart. The photo stays on the display until the next exposure.
+- Follow the courier or open the letter in the Bookshop. Each path has two endings. After Hours Manga tells a four-panel story about stolen time.
+- At Secondhand Cyber Arms, press Rock, Paper or Scissors on the side stand. The mechanical hand winds up and reveals its gesture. The shopkeeper comments on the result. Press any button to play again. The hands on the counter are ordinary pickups.
+- At Electronics Repair, use the three keys on the separate workbench. Each toggles the indicated circuits. Close all three to restart the android, then press any key for a new fault. Rescue a drone battery by disconnecting it between 90 and 100 percent.
+- Salvaged Neural Chips has a separate reading terminal. Tap its screen or press NEXT to browse 16 sectors of seven unrelated fragments each. The terminal shuffles all 112 fragments when the block opens. Visitors can use it, but leave the current entry alone while you read nearby.
+- Borrow a telephoto lens for a few seconds. The pharmacy displays a fictional pulse trace.
+- Wake the antique fox, tune into five local radio bulletins or sweep two coloured beams across the dance stage.
+- Audition three synth patches or layer waveforms on the Pulse Synth Lab scope. Ocean Vinyl lets you queue the current record on the left speaker and clear the queue on the right. Five lights on the deck show the queued sides.
 
 ## Street vending machines
 
-A drink flies to the buyer and disappears. Each machine takes three seconds to dispense again. During that pause the prompt reads **Not ready**. Trying again produces a short buzz. Your hidden pocket holds up to ten drinks. The oldest disappears if the pocket overflows. After about 36 seconds an empty container may appear in the street outside your field of view. Walk away and look back to spot it. Pedestrians also buy drinks and leave empty containers.
+A button clicks, the dispenser whirs and the can rattles into the tray. The same sounds play for a pedestrian buying a drink. A drink flies to the buyer and disappears. Each machine takes three seconds to dispense again. During that pause the prompt reads **Not ready**. Trying again produces a short buzz. Your hidden pocket holds up to ten drinks. The oldest disappears if the pocket overflows. After about 36 seconds an empty container may appear in the street outside your field of view. Walk away and look back to spot it. Pedestrians also buy drinks and leave empty containers.
 
 ## Volt Strings
 
-Some blocks, including `AAA-001`, have an electric guitar shop in place of Synths. Select a guitar to hear a short riff. Frostbite plays a clean arpeggio, Sakura Drive a melodic solo, Road Hazard heavy power chords and Ghost Vine a shimmering echo. The hard rocker who runs the shop plays along on a red electric guitar. The selected instrument lights up and sways as it plays. Visitors can try the guitars too.
+Some blocks, including `AMP-101`, have an electric guitar shop in place of Synths. Select a guitar to hear a short riff. Frostbite plays a clean arpeggio, Sakura Drive a melodic solo, Road Hazard heavy power chords and Ghost Vine a shimmering echo. The hard rocker who runs the shop plays along on a red electric guitar. The selected instrument lights up and sways as it plays. Visitors can try the guitars too.

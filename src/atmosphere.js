@@ -98,6 +98,7 @@ const steam =
   volume +
   `
 varying vec3 source;
+varying vec2 drift;
 const vec3 radius=vec3(1.38,1.66,1.38);
 void main(){
  vec3 delta=surface()-cameraPosition;
@@ -109,33 +110,43 @@ void main(){
  float start=max(0.,(-q-sqrt(h))/r);
  float stop=min(length(delta),(-q+sqrt(h))/r);
  if(stop<=start)discard;
- float dt=(stop-start)/20.;
+ // Spend extra samples only on nearby plumes.
+ int steps=start<6.?30:18;
+ float dt=(stop-start)/float(steps);
  float seed=dot(source.xz,vec2(2.721,3.625));
- float strength=.68+.29*sin(seed+time*1.37)+.15*sin(time*2.1-seed);
  float t=start+dt*jitter();
  vec4 sum=vec4(0.);
- for(int i=0;i<20;i++){
+ for(int i=0;i<steps;i++){
   vec3 p=cameraPosition+ray*t;
   t+=dt;
   vec3 local=p-source;
   float y=local.y;
-  if(y<0.)continue;
-  float age=y/2.95;
-  vec3 uv=local*vec3(.56,.42,.56)-vec3(time*.048,time*.283,0.)+seed;
-  float twist=vapor(uv*.61);
-  vec2 bend=vec2(.22+.27*sin(seed+y*2.9-time*1.2),.28*cos(seed+y*2.-time))*(.17+y*.44);
-  vec2 radial=local.xz-bend-(twist-.5)*(.22+y*.49);
-  float width=.115+.24*y+.15*exp(-y*6.);
+  if(y<=0.||y>2.91)continue;
+  // A narrow jet rises first. Older steam travels further downwind.
+  float lift=y*(1.-exp(-1.65*y));
+  vec2 offset=local.xz-drift*(.16*lift);
+  float width=.15+.225*y+.07*exp(-y*8.);
+  if(length(offset)>2.5*width)continue;
+  float rising=y-time*.79;
+  vec3 uv=vec3(offset.x,rising,offset.y)*vec3(.52,.36,.52)+fract(seed);
+  vec2 curl=vec2(vapor(uv*.65),vapor(uv*.65+.47))-.5;
+  vec2 radial=offset-curl*(.14+y*.62);
   float shape=dot(radial,radial)/(width*width);
-  if(shape>3.)continue;
-  float n=vapor(uv+(twist-.5)*.33);
-  float detail=vapor(uv*2.65+vec3(time*.054,0.,time*.06));
-  float billow=smoothstep(.29,.69,n*.72+detail*.28);
-  float density=exp(-1.52*shape)*(.22+billow*2.6)*(1.-smoothstep(.19,.98,age));
-  density*=smoothstep(0.,.14,y)*strength*smoothstep(.06,.62,t);
-  float opacity=1.-exp(-density*dt*1.24);
-  vec3 light=lighting(p).rgb;
-  vec3 tint=vec3(.48,.56,.67)+.59*light+.19*(detail-.42);
+  if(shape>3.6)continue;
+  uv.xz+=.32*curl;
+  float n=vapor(uv);
+  float detail=vapor(uv*2.73+vec3(.038*time,0.,-.031*time));
+  float cloudiness=.71*n+.29*detail;
+  float billow=smoothstep(.27,.68,cloudiness-.052*shape);
+  float pulse=.84+.22*sin(seed+1.91*rising)+.13*sin(3.1*rising-seed);
+  float mist=1.-smoothstep(.32,2.9,y);
+  float density=exp(-1.18*shape)*(.29*mist+3.2*billow)*mist*pulse;
+  density*=smoothstep(0.,.06,y)*smoothstep(.06,.58,t);
+  density*=1.-smoothstep(1.06,1.36,length(local.xz));
+  float opacity=1.-exp(-density*dt);
+  vec4 light=lighting(p);
+  vec3 tint=vec3(.51,.59,.69)+.69*light.rgb+vec3(.23,.18,.12)*light.a;
+  tint*=1.07-.23*billow+.28*(detail-.45);
   sum+=vec4(tint,1.)*opacity*(1.-sum.a);
  }
  gl_FragColor=sum;
@@ -170,7 +181,10 @@ export function atmosphere(target, shared, vents) {
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `varying vec3 source;
+varying vec2 drift;
+  attribute vec2 breeze;
   void main(){
+   drift=breeze;
    source=instanceMatrix[3].xyz;
    vec3 p=source+vec3(0.,1.38,0.)+position*vec3(1.48,1.76,1.48);
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -184,6 +198,14 @@ export function atmosphere(target, shared, vents) {
     }),
     vents.length,
   );
+  const breeze = new T.InstancedBufferAttribute(
+    new Float32Array(vents.length * 2),
+    2,
+  );
+  plumes.geometry.setAttribute("breeze", breeze);
+  const currents = new WeakMap(),
+    sample = new T.Vector2();
+  let lastTime = 0;
   plumes.frustumCulled = false;
   scene.add(plumes);
   const m = new T.Matrix4(),
@@ -191,7 +213,7 @@ export function atmosphere(target, shared, vents) {
     sphere = new T.Sphere(new T.Vector3(), 1.78);
   return {
     texture: buffer.texture,
-    render(gl, camera) {
+    render(gl, camera, ventWind) {
       const w = Math.ceil(target.width * 0.5),
         h = Math.ceil(target.height * 0.5);
       buffer.setSize(w, h);
@@ -204,18 +226,28 @@ export function atmosphere(target, shared, vents) {
       frustum.setFromProjectionMatrix(
         m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
       );
-      for (const p of vents)
+      const now = shared.time.value;
+      const response = 1 - Math.exp(-Math.max(0, now - lastTime) * 2.8);
+      lastTime = now;
+      for (const p of vents) {
+        ventWind(p, sample);
+        let drift = currents.get(p);
+        if (!drift) currents.set(p, (drift = sample.clone()));
+        else drift.lerp(sample, response);
         if (
           p.distanceToSquared(camera.position) < 34 ** 2 &&
           frustum.intersectsSphere(
             sphere.set(sphere.center.set(p.x, 1.39, p.z), 1.78),
           )
-        )
+        ) {
+          breeze.setXY(plumes.count, drift.x, drift.y);
           plumes.setMatrixAt(
             plumes.count++,
             m.makeTranslation(p.x, 0.012, p.z),
           );
-      plumes.instanceMatrix.needsUpdate = true;
+        }
+      }
+      breeze.needsUpdate = plumes.instanceMatrix.needsUpdate = true;
       gl.setRenderTarget(buffer);
       gl.render(scene, camera);
     },

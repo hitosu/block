@@ -32,6 +32,7 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
             ? [hand]
             : [-1, 1];
     for (const sign of wings) {
+      if (["limb", "chips"].includes(shop.kind) && sign === -hand) continue;
       const u = x + sign * (span * 0.5 + 0.24),
         length = market ? 0.91 : 0.62;
       plinth(
@@ -186,12 +187,27 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
   const face = new T.PlaneGeometry(1.08, 1.44);
   for (const shop of shops.filter((s) => s.washers)) {
     for (const side of [-1, 0, 1]) {
+      const dial = {
+        clock: { value: 0 },
+        effect: { value: -Infinity },
+        foam: { value: 0 },
+        frozen: false,
+      };
+      (shop.dials ??= []).push(dial);
+      ticks.push((cam, dt) => {
+        if (!dial.frozen) dial.clock.value += dt;
+        dial.foam.value = Math.max(
+          0,
+          1 - (performance.now() - dial.effect.value) / 6600,
+        );
+      });
       const panel = new T.Mesh(
         face,
         new T.ShaderMaterial({
           uniforms: {
             art: { value: laundryArt },
-            time: shared.time,
+            time: dial.clock,
+            foam: dial.foam,
             style: { value: shop.ware === 4 ? 0 : 1 },
             phase: { value: side + 1 + 3 * (shop.ware - 4) },
           },
@@ -199,7 +215,7 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
         void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
           fragmentShader: `
         uniform sampler2D art;
-        uniform float time,phase,style;
+        uniform float time,phase,style,foam;
         varying vec2 v;
         vec3 face(vec2 uv){return texture2D(art,vec2((uv.x+style)*.5,uv.y)).rgb;}
         void main(){
@@ -220,6 +236,14 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
           float mask=(1.-smoothstep(69.,79.,r))*(1.-smoothstep(64.,69.,p.x));
           float reflection=smoothstep(42.,71.,r)*smoothstep(0.,58.,p.y);
           col=mix(col,fabric,mask*(1.-reflection));
+          if(foam>0.&&r<75.){
+            for(int i=0;i<17;i++){
+              float j=float(i);
+              vec2 centre=vec2(49.*sin(7.*j+time*.87),mod(24.*time+j*37.,143.)-74.);
+              float d=length(p-centre)/(5.+9.*fract(j*.36));
+              col+=mask*foam*vec3(.53,.84,.93)*(.18*(1.-smoothstep(.8,1.,d))+.67*(1.-smoothstep(.04,.18,abs(d-.91))));
+            }
+          }
           gl_FragColor=vec4(col*vec3(.80,.776,.83),1.);
         }`,
         }),
@@ -228,6 +252,7 @@ export function counters(scene, plane, shared, vertexShader, fragmentShader) {
       panel.position.copy(shop.washers);
       panel.rotation.y = Math.atan2(shop.normal.x, shop.normal.z);
       panel.translateX(1.08 * side);
+      dial.point = panel.position.clone();
       scene.add(panel);
     }
   }

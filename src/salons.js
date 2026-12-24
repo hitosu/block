@@ -34,10 +34,11 @@ function actor(scene, plane, shared, vertex, fragment, sheet, name) {
     const angle = yaw - view;
     const sector = Math.round((Math.acos(Math.cos(angle)) * 4) / Math.PI);
     const col = Math.min(3, sector);
-    if (sheet === tattoos)
-      sprite.material.uniforms.backrest.value = col === 3;
+    if (sheet === tattoos) sprite.material.uniforms.backrest.value = col === 3;
     const flipped = Math.sin(angle) < 0 !== left;
     const [l, t, r, b] = sheet.cells[row * 4 + col];
+    // The close-up pass may have bound a reconstructed frame last draw.
+    sprite.material.uniforms.sheet.value = texture;
     rect.set(flipped ? r : l, 1 - b, (flipped ? -1 : 1) * (r - l), b - t);
     sprite.scale.set(
       (h * (r - l) * image.width) / ((b - t) * image.height),

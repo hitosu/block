@@ -386,16 +386,19 @@ $("#home").onclick = () => {
 const codeButton = $("#blockCode");
 let feedback;
 codeButton.onclick = async () => {
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = "seed=" + seed;
   try {
-    await navigator.clipboard.writeText(seed);
+    await navigator.clipboard.writeText(url.href);
     codeButton.textContent = "Copied!";
   } catch {
     const input = document.createElement("input");
     document.body.append(input);
-    input.value = seed;
+    input.value = url.href;
     input.select();
     if (document.execCommand("copy")) codeButton.textContent = "Copied!";
-    else window.prompt("Copy block number", seed);
+    else window.prompt("Copy block link", url.href);
     input.remove();
   }
   clearTimeout(feedback);

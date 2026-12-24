@@ -3,19 +3,23 @@ const { build } = require("esbuild");
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { outputFiles } = await build({
+  const files = require("node:fs");
+  const folder = "src/audio";
+  const clips = files.readdirSync(folder).filter((f) => f.endsWith(".mp3"));
+  const bytes = clips.reduce(
+    (sum, f) => sum + files.statSync(folder + "/" + f).size,
+    0,
+  );
+  assert.ok(bytes <= 512 * 1024, "Keep the audio pack under 512 KiB");
+  const { outputFiles, metafile } = await build({
+    metafile: true,
     loader: { ".png": "empty", ".mp3": "dataurl" },
     stdin: {
       contents: `
         import {toggleSound,soundscape,soundEvent,speech,trackCats} from './src/sound.js'
-        import {ambience} from "./src/foley.js"
-        import crowd from "./src/audio/street-crowd.mp3"
-        import night from "./src/audio/street-night.mp3"
-        import car from "./src/audio/street-car.mp3"
-        import road from "./src/audio/street-road.mp3"
-        import bell from "./src/audio/street-bell.mp3"
-        import train from "./src/audio/street-train.mp3"
-        import {shops} from './src/shops.js'
+        import {ambience, rooms, streetClips, kitchen, dispenser} from "./src/foley.js"
+        const crowd=streetClips.murmur
+        import {shops,shopCatalog} from './src/shops.js'
         import {PerspectiveCamera,Vector3} from 'three'
         const camera=new PerspectiveCamera()
         camera.position.set(0,1.58,2)
@@ -26,6 +30,89 @@ const assert = require("node:assert/strict");
           window.AudioContext=class extends OfflineAudioContext{
             constructor(){super(2,48000*4,48000);ctx=this}
             resume(){}
+          }
+          if(cats==="orders"){
+            for(const s of shops){
+              if((s.kind==="cafe" || s.dish>=0)!==kitchen.has(s.id))throw Error(s.name)
+            }
+            let starts=[]
+            AudioBufferSourceNode.prototype.start=function(at){
+              if(!this.loop)starts.push(at)
+            }
+            AudioBufferSourceNode.prototype.stop=()=>{}
+            toggleSound(true)
+            const run=()=>soundscape(camera,0)
+            const check=async expected=>{
+              for(let i=0;starts.length<expected&&i<100;i++)await new Promise(r=>setTimeout(r,10))
+              if(starts.length!==expected)throw Error("Expected "+expected+" cues, got "+starts.length)
+            }
+            const cafe=shops[49],counter=shops[57]
+            for(const elapsed of [0,0,.9,1.04,1.05,2.44,2.47,3,6]){
+              cafe.task={elapsed}
+              run()
+            }
+            await check(3)
+            for(let order=0;order<2;order++){
+              for(const elapsed of [.001,.33,.34,1.5,1.51,3,3.02,3.49]){
+                counter.refill=elapsed
+                run()
+              }
+              await check(6+order*3)
+            }
+            starts=[]
+            soundEvent(p,"denied")
+            soundEvent(p,"vend")
+            await check(2)
+            return starts.sort((a,b)=>a-b)
+          }
+          if(cats==="rooms"){
+            const ids=new Map()
+            const profiles=new Set()
+            for(const tenant of shopCatalog){
+              const [a,b,speed,level]=rooms[tenant.key]
+              if(!a || !b || a===b || !(speed>0 && level>0))throw Error(tenant.name)
+              for(const url of [a,b])if(!ids.has(url))ids.set(url,ids.size)
+              profiles.add([ids.get(a),ids.get(b),speed,level].join("/"))
+            }
+            if(profiles.size!==shopCatalog.length)throw Error("Duplicate room mix")
+            // Isolate only the two four-second layers in the first two shops.
+            OscillatorNode.prototype.start=OscillatorNode.prototype.stop=()=>{}
+            const start=AudioBufferSourceNode.prototype.start
+            const stop=AudioBufferSourceNode.prototype.stop
+            let starts=0,stops=0
+            AudioBufferSourceNode.prototype.start=function(...args){
+              if(this.loop && Math.abs(this.buffer.duration-4)<.1){
+                starts++
+                return start.apply(this,args)
+              }
+            }
+            AudioBufferSourceNode.prototype.stop=function(...args){
+              stops++
+              return stop.apply(this,args)
+            }
+            toggleSound(true)
+            shops[1].entry=new Vector3(10,0,0)
+            camera.position.z=-1
+            async function enter(x,count){
+              camera.position.x=x
+              soundscape(camera,ctx.currentTime)
+              for(let i=0;starts<count && i<100;i++)await new Promise(r=>setTimeout(r,15))
+              if(starts!==count)throw Error("Room failed to start")
+              soundscape(camera,ctx.currentTime)
+            }
+            await enter(0,2)
+            const pause=ctx.suspend(1.25),render=ctx.startRendering()
+            await pause
+            await enter(10,4)
+            const leave=ctx.suspend(2.65)
+            await OfflineAudioContext.prototype.resume.call(ctx)
+            await leave
+            camera.position.z=3
+            soundscape(camera,ctx.currentTime)
+            await OfflineAudioContext.prototype.resume.call(ctx)
+            const data=(await render).getChannelData(0)
+            const rms=t=>Math.sqrt(data.slice(t*48000,(t+.4)*48000).reduce((a,b)=>a+b*b,0)/19200)
+            return {venues:profiles.size,starts,stops,first:rms(.7),second:rms(2),outside:rms(3.55)}
           }
           if(cats==="march"){
             toggleSound(true)
@@ -79,11 +166,11 @@ const assert = require("node:assert/strict");
           }
           toggleSound(true)
           if(ambience.length!==shops.length)throw Error("Missing ambience")
-          const street = cats ? [] : [night,car,road,bell,train,crowd]
-          for(const url of new Set([...ambience.flat(), ...street])){
+          const street = cats ? [] : Object.values(streetClips)
+          for(const url of new Set([...ambience.flat(), ...Object.values(dispenser), ...new Set(Array.from(kitchen.values()).flat()), ...street, ...Object.values(rooms).flatMap(r=>r.slice(0,2))])){
            const clip=await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())
            if(url===crowd && Math.abs(clip.duration-32)>.1)throw Error("Bad crowd loop")
-           if(!clip.duration)throw Error("Empty sound")
+           if(!clip.duration || !clip.getChannelData(0).some(x=>Math.abs(x)>.001))throw Error("Empty sound")
           }
           if(cats==="arcade"){
             soundscape(camera,0)
@@ -140,6 +227,8 @@ const assert = require("node:assert/strict");
     bundle: true,
     write: false,
   });
+  for (const file of clips)
+    assert.ok(metafile.inputs[folder + "/" + file], "Unused audio: " + file);
   const browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "chrome",
   });
@@ -149,6 +238,23 @@ const assert = require("node:assert/strict");
     const result = await page.evaluate(() => window.measure());
     console.log("Ambient audio", result);
     assert.ok(result.rms > 0.0001 && result.rms < 0.008);
+    const orders = await browser.newPage();
+    await orders.addScriptTag({ content: outputFiles[0].text });
+    assert.deepEqual(
+      await orders.evaluate(() => window.measure("orders")),
+      [0, 0.12],
+    );
+    await orders.close();
+    const roomPage = await browser.newPage();
+    await roomPage.addScriptTag({ content: outputFiles[0].text });
+    const room = await roomPage.evaluate(() => window.measure("rooms"));
+    console.log("Shop backgrounds", room);
+    assert.ok(
+      room.first > 0.0001 && room.second > 0.0001 && room.outside < 0.00001,
+    );
+    assert.equal(room.starts, 4);
+    assert.equal(room.stops, 4);
+    await roomPage.close();
     const planPage = await browser.newPage();
     await planPage.addScriptTag({ content: outputFiles[0].text });
     assert.deepEqual(

@@ -35,8 +35,8 @@ export function grade(shared, vents) {
   pass.add(new T.Mesh(new T.PlaneGeometry(2, 2), mat));
   return {
     target,
-    finish(gl, camera) {
-      air.render(gl, camera);
+    finish(gl, camera, ventWind) {
+      air.render(gl, camera, ventWind);
       gl.setRenderTarget(null);
       gl.render(pass, lens);
     },

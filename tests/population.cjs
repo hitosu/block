@@ -12,10 +12,11 @@ module.exports = async function checkPopulation(browser) {
     import {machines} from './src/retail.js'
     import {cast,roster,strideFrame,spriteMaps} from './src/cast.js'
     import {population} from './src/life.js'
+    import {streetWind} from './src/wind.js'
     import {district,walls} from './src/district.js'
     import {shops} from './src/shops.js'
     import {MAX_LITTER,feline,bottlePocket,perchChoice} from './src/streetLife.js'
-    import {deck,greetingDeck,caption,dialogueReady} from "./src/dialogue.js"
+    import {deck,greetingDeck,caption} from "./src/dialogue.js"
     window.check=async ()=>{
      await Promise.all([...spriteMaps.values()].map(map=>new Promise((resolve,reject)=>{
        if(map.image)return resolve()
@@ -25,6 +26,58 @@ module.exports = async function checkPopulation(browser) {
      const scene=new T.Scene(),camera=new T.PerspectiveCamera()
      camera.position.set(0,1.58,10.75)
      district(scene,new T.MeshBasicMaterial())
+     {
+       const local=new T.Scene(),eye=new T.Vector3(0,1.6,16)
+       const barrier=[-.35,.35,2,30]
+       let calm=false, sequence=77
+       const blow=streetWind(local,[...walls,barrier],()=>new T.ShaderMaterial(),
+         ()=>calm?0:(sequence=Math.imul(sequence,16807)>>>0)/4294967296)
+       const mesh=local.getObjectByName("Windblown scraps")
+       const positions=()=>mesh.instanceMatrix.array.slice(0,16*mesh.count)
+       const verify=()=>{
+         const a=positions()
+         for(let i=12;i<a.length;i+=16){
+           const x=a[i],z=a[i+2]
+           if(Math.hypot(x-eye.x,z-eye.z)>14.001||[barrier,...walls].some(([l,r,b,t])=>x>l&&x<r&&z>b&&z<t))
+             throw Error("Debris outside local street")
+         }
+         return a.join()
+       }
+       blow(eye,0)
+       const first=verify()
+       if(!mesh.count)throw Error("No scraps")
+       for(let i=1;i<=35;i++){blow(eye,i/10);verify()}
+       if(first===verify())throw Error("No wind")
+       calm=true
+       let last, quiet=0
+       for(let i=36;i<=185&&quiet<15;i++){
+         blow(eye,i/10)
+         const current=verify()
+         quiet=current&&current===last?quiet+1:0
+         last=current
+       }
+       if(quiet<15)throw Error("Wind during calm")
+       calm=false
+       eye.set(32,1.6,-16)
+       blow(eye,19)
+       verify()
+       blow(eye,19.1)
+       verify()
+       if(!mesh.count)throw Error("Debris did not follow camera")
+       // A steady crosswind pushes the first newspaper west against a wall.
+       // Its orientation and lift must settle even while the wind continues.
+       const lane=new T.Scene(),origin=new T.Vector3(9.7,1.6,16)
+       const gust=streetWind(lane,[[-1,-.35,10,21]],()=>new T.ShaderMaterial(),()=>.5)
+       const paper=lane.getObjectByName("Windblown scraps")
+       const pose=()=>paper.instanceMatrix.array.slice(0,16)
+       for(let i=0;i<=30;i++)gust(origin,i/10)
+       const pinned=pose()
+       if(pinned[12]<-.351||pinned[12]>-.33)throw Error("Newspaper missed wall")
+       for(let i=31;i<=90;i++){
+         gust(origin,i/10)
+         if(pose().join()!==pinned.join())throw Error("Scrap spinning against wall")
+       }
+     }
      if(shops.length!==72||new Set(shops.map(s=>s.jp)).size!==72)throw Error('shop count')
      for(const s of shops)for(let d=-.95;d<1.21;d+=.05){
       const {x,z}=s.entry.clone().addScaledVector(s.normal,d)
@@ -54,10 +107,10 @@ module.exports = async function checkPopulation(browser) {
      if(scene.children.filter(o=>o.userData.owner!==undefined).length!==shops.filter(s=>!s.mic&&!s.cabinets).length)throw Error('owner count')
      const loads=scene.children.map(p=>p.material?.uniforms?.sheet?.value).filter(Boolean)
      for(let k=0;loads.some(m=>!m.image)&&k<250;k++)await new Promise(resolve=>setTimeout(resolve,20))
-     await dialogueReady
-     for(const id of [16,18,19,32,35,40,41,46,30,39,43,45]){
+     for(const id of roster.keys()){
+       if((id>=4&&id<=7)||feline(id))continue
        const [tex,uv,ratio]=strideFrame(id,0,0,0,false)
-       if(tex.image.height*uv[3]<800||!(ratio>.2&&ratio<.7)||strideFrame(id,0,0,0,true)[0]!==roster[id].map)throw Error('Portrait '+id)
+       if(tex.image.height*uv[3]<849||!(ratio>.2&&ratio<.85)||strideFrame(id,0,0,0,true)[0]!==roster[id].map)throw Error('Portrait '+id)
      }
      {
        const room=new T.Scene(), cam=new T.PerspectiveCamera(65,1,.05,20)
@@ -216,7 +269,7 @@ module.exports = async function checkPopulation(browser) {
      for(const [p,states] of activities){
       const i=people.indexOf(p)
       if(i<32&&states.has("departing")&&!states.has("entering")){if(!states.has("street"))throw Error("Missing pedestrian route");continue}
-      if(i>=39){if(!states.has("street")||!states.has("shopping"))throw Error("Inactive pedestrian");continue}
+      if(i>=39){if(!states.has("street")||!states.has("shopping"))throw Error("Inactive pedestrian "+p.name+" "+[...states]+" at "+p.position.toArray());continue}
       if(feline(i)||i>=32){
        for(const stage of feline(i)?['sleep','jump','land','sit']:['buy','carry','throw'])if(!states.has(stage))throw Error(p.name+' missed '+stage)
        continue
@@ -289,9 +342,11 @@ module.exports = async function checkPopulation(browser) {
      const target=right.origin.clone();target.y+=.13
      aim(store,target)
      if(button.hidden||!button.textContent.startsWith("Take "))throw Error("Ready item missing: "+button.textContent)
+     const canvasCount=document.querySelectorAll("canvas").length
      const before=store.sales||0
      window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyE"}))
      button.click()
+     if(document.querySelectorAll("canvas").length!==canvasCount)throw Error("Unexpected pickup overlay")
      if(store.sales!==before+1||right.flight?.buyer!==camera||left.empty)throw Error("Purchase not atomic")
      target.copy(left.origin);target.y+=.13;aim(store,target);button.click()
      if(!left.empty||store.pending[0]!==right||store.pending[1]!==left)throw Error("Wrong refill order")
@@ -334,6 +389,7 @@ module.exports = async function checkPopulation(browser) {
            if(!button.textContent.startsWith("Eat "))throw Error("Missing eat action")
            button.click()
            if(meal.flight?.buyer!==camera)throw Error("No meal transfer")
+           if(document.querySelectorAll("canvas").length!==canvasCount)throw Error("Unexpected meal overlay")
            ate=true
          }
          if(g.guests.length>1||g.guests[0]?.dir===targetSeat.dir)throw Error("Double booking")

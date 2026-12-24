@@ -197,7 +197,7 @@ const assert = require("node:assert/strict");
     await page.click("#blockCode");
     assert.equal(
       await page.evaluate(() => navigator.clipboard.readText()),
-      "M7Q-4Z2",
+      new URL("#seed=M7Q-4Z2", page.url()).href,
     );
     assert.equal(new URL(page.url()).hash, "#seed=M7Q-4Z2");
     await page.click("#home");

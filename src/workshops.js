@@ -107,7 +107,9 @@ export function pullPrint(s, index) {
   const p = s.press,
     now = performance.now();
   if (now - p.since < 1500) return;
-  p.index = index ?? (p.index + 1) % 4;
+  if (s.variant === 7 && index == null && Number.isFinite(p.since)) {
+    p.ink = ((p.ink ?? 0) + 1) % 3;
+  } else p.index = index ?? (p.index + 1) % 4;
   p.since = now;
   soundEvent(p.point, "press");
 }
@@ -161,6 +163,13 @@ export function printRoom(scene, shops) {
       ][stage];
       c.drawImage(frames[p.index].c.canvas, 16, 16, 416, 416);
       c.filter = "none";
+      if (shop.variant === 7 && p.ink) {
+        c.save();
+        c.globalCompositeOperation = "color";
+        c.fillStyle = p.ink === 1 ? "#243f90" : "#d54421";
+        c.fillRect(16, 16, 416, 416);
+        c.restore();
+      }
     }
     if (stage === 4) {
       c.fillStyle = "#ad2319";

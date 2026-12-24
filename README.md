@@ -22,7 +22,7 @@ A first-person night walk through a rainy neighbourhood. Follow a parcel drone t
 
 ## What changes between blocks?
 
-The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶). This counts valid inputs. Different numbers can share layouts. A number recreates the starting neighbourhood. Conversations, queues and chance encounters unfold as you walk. Each of the **44 doors** on the perimeter has a fixed destination and a return route.
+The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶). This counts valid inputs. Different numbers can share layouts. A number recreates the starting neighbourhood. Conversations, queues and chance encounters unfold as you walk. The **44 perimeter doors** lead to **four neighbouring blocks**, one per side. Any door on the opposite side takes you back.
 
 | System | Variety in v0.1.0 |
 | --- | --- |
@@ -37,13 +37,15 @@ The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶).
 
 ### Conversations
 
-The [dialogue files](dialogue/) contain **1,660 line entries with 1,652 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
+The [dialogue files](dialogue/) contain **1,682 line entries with 1,674 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
 
 | Collection | Contents | Lines |
 | --- | --- | ---: |
 | Two-person conversations | 72 street, 32 café, 64 character pairings and 50 trade conversations. Each of the **218 scripts** has four lines. | 872 |
 | Open Mic | 32 four-line routines | 128 |
 | Greetings and reactions | Individual lines for encounters and replies | 496 |
+| Cyber arms | Shopkeeper comments on wins, losses and draws | 12 |
+| Flowers | Thank-you lines for a bouquet | 10 |
 | Service | Orders, handovers and other exchanges | 124 |
 | Planetarium | 4 comments per regular projection | 24 |
 | Cat fights | Bystander reactions | 16 |
@@ -76,7 +78,7 @@ Enter a six-character code such as `M7Q-4Z2` or use REROLL. The seed controls th
 | Walk or use Stand up | Leave your seat |
 | R | Return to the starting view |
 | Touch | Move with the stick, swipe to look and tap a nearby object directly |
-| BLOCK, block number | Return to the menu with the same seed, copy the seed |
+| BLOCK, block number | Return to the menu with the same seed, copy a link to the current block |
 | Top right controls | Toggle sound and fullscreen |
 
 On phones, **Start** requests fullscreen and landscape orientation. If the browser keeps the screen in portrait, the game rotates the scene and touch controls together. Use the fullscreen button to leave this mode.
@@ -93,7 +95,7 @@ On phones, **Start** requests fullscreen and landscape orientation. If the brows
 - `src/routes.js`, `src/life.js`, `src/cafes.js`, `src/delivery.js` and `src/streetLife.js` manage paths, reservations, deliveries, animals and vending.
 - `src/district.js`, `src/forms.js`, `src/retail.js`, `src/interior.js` and `src/counters.js` assemble the district and its stock.
 - `src/assets/` holds source artwork. `textures.mjs` packs textures and sprite frames during the build. Use 3D geometry for architecture, fixtures, furniture and vending machines. Keep characters and small loose objects as sprites. Bake all lettering in the world into textures. Runtime fonts belong in the HTML interface.
-- Edit conversations in `dialogue/` and rebuild. Both build commands bake the speech bubbles automatically. Use `npm run dialogue` to refresh only those textures.
+- Edit conversations in `dialogue/` and rebuild. The browser draws visible lines in the system font, centred in one of four bubble widths. Use `npm run dialogue` to validate the text files.
 - `src/render.js`, `src/grade.js` and `src/atmosphere.js` handle lighting, reflections and weather.
 
 ## Checks

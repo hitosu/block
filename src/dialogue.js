@@ -1,23 +1,82 @@
-import skiesPage from "./assets/dialogue-skies0.png";
-import micPage from "./assets/dialogue-mic0.png";
-import servicePage from "./assets/dialogue-service0.png";
-import trades0 from "./assets/dialogue-trades0.png";
-import trades1 from "./assets/dialogue-trades1.png";
-import pairs0 from "./assets/dialogue-pairs0.png";
-import pairs1 from "./assets/dialogue-pairs1.png";
-import lengths from "./lineLengths.json";
-import greetings3 from "./assets/dialogue-greetings3.png";
-import greetings2 from "./assets/dialogue-greetings2.png";
+import duelText from "../dialogue/duel.txt";
+import flowerText from "../dialogue/flowers.txt";
+import greetingsText from "../dialogue/greetings.txt";
+import serviceText from "../dialogue/service.txt";
+import skiesText from "../dialogue/skies.txt";
+import micText from "../dialogue/mic.txt";
+import streetText from "../dialogue/street.txt";
+import scuffleText from "../dialogue/scuffle.txt";
+import pairsText from "../dialogue/pairs.txt";
+import tradesText from "../dialogue/trades.txt";
+import cafeText from "../dialogue/cafe.txt";
 import { speech } from "./sound.js";
-import greetings1 from "./assets/dialogue-greetings1.png";
-import greetings from "./assets/dialogue-greetings0.png";
 import * as T from "three";
-import street0 from "./assets/dialogue-street0.png";
-import street1 from "./assets/dialogue-street1.png";
-import street2 from "./assets/dialogue-street2.png";
-import scufflePage from "./assets/dialogue-scuffle0.png";
-import cafe from "./assets/dialogue-cafe0.png";
 import { random, shuffle } from "./routes.js";
+
+const rows = (text) =>
+  text
+    .trim()
+    .split(/\r?\n/)
+    .map((row) => row.split("|"));
+export const thanks = flowerText.trim().split(/\r?\n/);
+const duelLines = rows(duelText);
+const greetings = rows(greetingsText),
+  service = rows(serviceText),
+  skies = rows(skiesText),
+  mic = rows(micText),
+  street = rows(streetText),
+  scuffle = rows(scuffleText),
+  pairLines = rows(pairsText),
+  tradeLines = rows(tradesText),
+  cafe = rows(cafeText);
+
+// Preserve the simulation's row IDs, including the extended street pool.
+export function dialogueLine(id, line, seated = false, greeting = false) {
+  if (id === "flowers") return thanks[line];
+  if (greeting) return greetings[id][line];
+  if (id >= 324) return duelLines[id - 324][line];
+  if (id >= 320) return scuffle[id - 320][line];
+  if (id >= 288) return street[id - 288 + 64][line];
+  if (id >= 256) return skies[id - 256][line];
+  if (id >= 224) return mic[id - 224][line];
+  if (id >= 192) return service[id - 192][line];
+  if (id >= 128) return tradeLines[id - 128][line];
+  if (id >= 64) return pairLines[id - 64][line];
+  return (seated ? cafe : street)[id][line];
+}
+
+export const bubbleWidths = [240, 368, 480, 704];
+const width = bubbleWidths.at(-1),
+  mid = width / 2;
+export function drawCaption(c, text) {
+  c.clearRect(0, 0, width, 120);
+  c.font = "600 35px system-ui";
+  const size = c.measureText(text).width + 48;
+  const span = bubbleWidths.find((w) => w >= size) ?? width;
+  const left = mid - span / 2 + 5,
+    right = mid + span / 2 - 5;
+  c.fillStyle = "#15162799";
+  c.strokeStyle = "#ffbe9c";
+  c.lineWidth = 3;
+  c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(left + 31, 4);
+  c.arcTo(right, 4, right, 96, 31);
+  c.arcTo(right, 96, left, 96, 31);
+  c.lineTo(mid + 20, 96);
+  c.lineTo(mid, 117);
+  c.lineTo(mid - 20, 96);
+  c.arcTo(left, 96, left, 4, 31);
+  c.arcTo(left, 4, right, 4, 31);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#fff6ea";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(text, mid, 50, span - 48);
+  return span;
+}
 
 export function deck(count, rng = random) {
   let order = [],
@@ -42,7 +101,7 @@ export function deck(count, rng = random) {
 const invitation = deck(32, Math.random);
 export const joinRequest = () => 400 + invitation();
 export const cafeDeck = deck(32),
-  streetDeck = deck(lengths.street.length);
+  streetDeck = deck(street.length);
 // Couriers, technicians, artists and neighbors, in cast order.
 const types = [
   2, 0, 0, 3, 3, 1, 1, 1, 3, 3, 3, 1, 2, 0, 1, 2, 1, 1, 1, 1, 2, 2, 3, 3, 0, 3,
@@ -58,8 +117,8 @@ export function exchange(actors, seated = false) {
     : seated
       ? cafeDeck()
       : streetDeck();
-  const sizes = lengths[specific ? "pairs" : seated ? "cafe" : "street"][id];
-  // The third street sheet follows the sky lines on page 14.
+  const sizes = (specific ? pairLines : seated ? cafe : street)[id];
+  // Extra street conversations occupy rows 288 onward.
   const row = specific ? 64 + id : id >= 64 ? 288 + (id - 64) : id;
   return timedLines(row, sizes, seated);
 }
@@ -75,13 +134,13 @@ export function consultation(kind) {
   previous.set(kind, alternate);
   const row =
     i >= 19 ? 38 + 2 * (i - 19) + Number(alternate) : i + (alternate ? 19 : 0);
-  return timedLines(128 + row, lengths.trades[row], false);
+  return timedLines(128 + row, tradeLines[row], false);
 }
 function timedLines(id, sizes, seated) {
   let t = seated ? 1.5 : 0;
-  const windows = sizes.map((size) => {
+  const windows = sizes.map((text) => {
     const start = t;
-    const end = start + 1.32 + size * 0.052 + random() * 0.42;
+    const end = start + 1.32 + text.length * 0.052 + random() * 0.42;
     t = end + (seated ? 1 + random() * 1.7 : 0.22 + random() * 0.93);
     return [start, end];
   });
@@ -125,29 +184,6 @@ export function greetingDeck(role) {
     return id;
   };
 }
-const pages = [
-  street0,
-  street1,
-  cafe,
-  greetings,
-  greetings1,
-  greetings2,
-  greetings3,
-  pairs0,
-  pairs1,
-  trades0,
-  trades1,
-  servicePage,
-  micPage,
-  skiesPage,
-  street2,
-  scufflePage,
-].map((url) => {
-  const img = new Image();
-  img.src = url;
-  return img;
-});
-export const dialogueReady = Promise.all(pages.map((img) => img.decode()));
 // Test the speaker, never the oversized caption quad. Keep the whole line
 // readable when only its edge overlaps a doorway or the wall behind a bench.
 const sight = new T.Ray(),
@@ -184,7 +220,7 @@ export function speakerVisible(scene, sprite, camera) {
 }
 export function caption(scene) {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
+  canvas.width = width;
   canvas.height = 120;
   const map = new T.CanvasTexture(canvas);
   const bubble = new T.Sprite(
@@ -212,26 +248,22 @@ export function caption(scene) {
     if (!a) return;
     const p = a.sprite.position,
       d = camera.position.distanceTo(p);
-    const page =
-      pages[
-        greeting
-          ? 3 + Math.floor(id / 32)
-          : id >= 64
-            ? 7 + Math.floor((id - 64) / 32)
-            : seated
-              ? 2
-              : Math.floor(id / 32)
-      ];
-    if (d > 10 || !page.naturalWidth) return;
-    const tile = pages.indexOf(page) * 128 + (id % 32) * 4 + line;
-    if (voiced !== tile && !(greeting && (id === 8 || id === 24)))
+    if (d > 10) return;
+    const tile =
+      id === "flowers"
+        ? "flowers" + line
+        : ((greeting ? 1024 : seated ? 512 : 0) + id) * 4 + line;
+    if (
+      !(id === "flowers" && a.purring) &&
+      voiced !== tile &&
+      !(greeting && (id === 8 || id === 24))
+    )
       speech(p, a.sprite.userData.resident ?? a.sprite.userData.owner ?? 0);
     voiced = tile;
     if (!speakerVisible(scene, a.sprite, camera)) return;
     if (key !== tile) {
       const c = canvas.getContext("2d");
-      c.clearRect(0, 0, 512, 120);
-      c.drawImage(page, line * 512, (id % 32) * 120, 512, 120, 0, 0, 512, 120);
+      drawCaption(c, dialogueLine(id, line, seated, greeting));
       map.needsUpdate = true;
       key = tile;
     }
@@ -246,10 +278,10 @@ export function caption(scene) {
       p.z,
     );
     const w = T.MathUtils.clamp(d * 0.39, 1.15, 2.2);
-    bubble.scale.set(w, (w * 120) / 512, 1);
+    bubble.scale.set((w * width) / 512, (w * 120) / 512, 1);
   };
 }
-// Event-specific lines use the page following the two trade pages.
+// Event-specific lines begin at row 192.
 export function serviceVoices(scene) {
   const draws = [12, 12, 8, 8, 8, 8, 12, 8, 12, 8, 4].map((n) =>
     deck(n, Math.random),
@@ -271,7 +303,7 @@ export function serviceVoices(scene) {
     speak,
     describeSky(sprite, display) {
       if (display.plan) return speak(sprite, 10);
-      // The sky page follows the 128 service and 128 open mic lines.
+      // Sky commentary begins at row 256.
       const row = display.variant;
       enqueue(sprite, 256 + row * 4 + skyLines[row](), 0);
     },

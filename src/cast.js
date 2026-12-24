@@ -1,6 +1,14 @@
 import * as closeup0 from "./assets/closeup-0.png";
 import * as closeup1 from "./assets/closeup-1.png";
 import * as closeup2 from "./assets/closeup-2.png";
+import * as closeup3 from "./assets/closeup-3.png";
+import * as closeup4 from "./assets/closeup-4.png";
+import * as closeup5 from "./assets/closeup-5.png";
+import * as closeup6 from "./assets/closeup-6.png";
+import * as closeup7 from "./assets/closeup-7.png";
+import * as closeup8 from "./assets/closeup-8.png";
+import * as closeup9 from "./assets/closeup-9.png";
+import * as closeup10 from "./assets/closeup-10.png";
 import * as m43 from "./assets/motion/43.png";
 import * as m44 from "./assets/motion/44.png";
 import * as m45 from "./assets/motion/45.png";
@@ -130,6 +138,14 @@ for (const [sheet, ids] of [
   [closeup0, [16, 18, 19, 32]],
   [closeup1, [35, 40, 41, 46]],
   [closeup2, [30, 39, 43, 45]],
+  [closeup3, [0, 1, 2, 3]],
+  [closeup4, [8, 9, 10, 11]],
+  [closeup5, [12, 13, 14, 15]],
+  [closeup6, [17, 20, 21, 22]],
+  [closeup7, [23, 24, 25, 26]],
+  [closeup8, [27, 28, 29, 31]],
+  [closeup9, [33, 34, 42, 44]],
+  [closeup10, [47, 48, 49]],
 ]) {
   const texture = loadSprites(sheet.default);
   ids.forEach((id, col) =>
@@ -138,6 +154,7 @@ for (const [sheet, ids] of [
 }
 
 export const cast = roster.slice(0, 42);
+export const isWalker = (id) => id < 4 || (id >= 8 && id < 36) || id >= 39;
 // Camera-relative octants. The left three angles mirror the right three.
 export function strideFrame(i, diff, pace, time, moving) {
   const { map, frames } = roster[i];

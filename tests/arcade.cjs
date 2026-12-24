@@ -17,12 +17,16 @@ const { chromium } = require("playwright-core"),
  await ready
  const s=shops.find(s=>s.cabinets)
  if(scene.children.some(o=>o.userData.owner===s.id))throw Error("Owner in arcade")
+ const neighbours=new Map()
  for(const g of gates){
+  if(neighbours.has(g.side)&&neighbours.get(g.side)!==g.code)throw Error("Different neighbours on one side")
+  neighbours.set(g.side,g.code)
   const link=doorLink("AB1-C23",g.side,g.ordinal)
   const dest=gates.find(d=>d.key===link.door)
   const reverse=doorLink(link.code,dest.side,dest.ordinal)
   if(reverse.code!=="AB1-C23"||reverse.door!==g.key)throw Error("Door return")
  }
+ if(new Set(neighbours.values()).size!==4)throw Error("Expected four neighbours")
  const selected=selectShops(shops,[...shopCatalog,{key:"other",template:s.id,kind:"books"}],()=>.9999)
  if(!selected.some(u=>u.kind==="arcade"))throw Error("Lost arcade")
  const counts=new Set()

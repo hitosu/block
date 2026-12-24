@@ -13,6 +13,7 @@ Each block has six groups of buildings with twelve entrances apiece. Wall signs 
 | Windows, silhouettes, lamps and neon | Light and movement suggest people living upstairs. Signs sometimes flicker. |
 | Sky, rain and wet roads | The street reflects lights and movement. The weather sets no time limit on a walk. |
 | Vending machines, bottles and cans | There are 16 container designs. A machine never dispenses the same design twice in a row. Discarded containers become street scenery. |
+| Windblown litter | Newspaper, ramen receipt, concert flyer, red wire, courier envelope, transit pass, snack wrapper, torn robot poster and teal cable. |
 | Tables, chairs and stools | A prompt marks an available seat. Salon chairs and stage props belong to the scene. |
 | Shelves, displays and counters | Decorations stay put. A separate prompt identifies each available product, dish or demonstration. |
 | Salon and tailor mirrors | Highlights and the view in the glass shift as you move. Reflections cannot be used to track residents. |
@@ -30,11 +31,11 @@ Four sleepers beside the walls, shopkeepers and salon clients are counted separa
 
 ## All 72 base venues
 
-This directory uses a fixed order. Addresses vary by block number. Names match the map. The second column lists items, activities and action prompts on interactive displays.
+This directory uses a fixed order. Addresses vary by block number. Names match the map.
 
 | Venue | What you can find |
 | --- | --- |
-| Reclaimed optical implants | Market · an optical implant · Try a lens |
+| Reclaimed optical implants | Market · an optical implant · Borrow telephoto lens |
 | Goldfish Noodles | Table service · Koi noodles |
 | Watch Repair | Wind the clock |
 | Fresh fish market | Market · fresh fish |
@@ -46,48 +47,48 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Butcher shop | Market · sliced beef |
 | Chashu rice | Seated counter · chashu rice |
 | Star parfait | Takeout · a star parfait |
-| Drone Repair | Run flight check |
+| Drone Repair | Flight check on each of four docked drones |
 | Moon Rain Coffee | Table service · Moon roast |
-| Barbershop | Haircut in front of the mirror |
+| Barbershop | Steam up the mirror |
 | Curios & Antiques | Wake the fox |
 | Boba tea black pearls | Takeout · bubble tea |
-| Electronics Repair | Test circuits |
-| Flower Market | Change arrangement |
-| Tattoo Studio | Tattoo session |
+| Electronics Repair | Close three circuits to restart the android |
+| Flower Market | Pick three stems and give the bouquet to a character |
+| Tattoo Studio | Trace a neon lotus on the mirror |
 | Cinema | Select a TV to start a trailer |
 | Gyoza | Takeout · gyoza |
 | Salt bread | Takeout · salt bread |
-| Synths | Try a synth patch |
+| Synths | Try three patches |
 | Eel rice | Seated counter · eel rice |
 | Breakfast Club | Table service · Sunrise rice |
 | Curry rice | Seated counter · curry rice |
-| Camera Shop | Test shutter |
+| Camera Shop | Set a three-second shutter timer |
 | Katsu sandwich | Takeout · a katsu sandwich |
 | Scallops | Seated counter · scallops |
-| Dance Studio | Cue stage lights |
+| Dance Studio | Launch the light show |
 | Candied apples | Takeout · candied apples |
-| Bubble Wash laundromat | Laundry drop-off and collection |
-| Bookshop | Browse covers |
+| Bubble Wash laundromat | Laundry service · Add bubbles |
+| Bookshop | Choose a path through a short story |
 | Takoyaki | Seated counter · takoyaki |
-| Midnight Dry Cleaning | Laundry drop-off and collection |
+| Midnight Dry Cleaning | Laundry service · Stop and resume individual drums |
 | Tailor | Change the outfit on the mannequin |
 | Dragon Udon | Table service · Dragon udon |
-| Cycle Repair | Test bicycle bell |
+| Cycle Repair | Spin the wheel |
 | Vinyl Shop | Preview records |
-| Rebuilt drone parts | Market · a drone · Check the battery |
-| Green Cross pharmacy | Market · a box of medicine · Check the kit |
+| Rebuilt drone parts | Market · a drone · Disconnect at 90–100% charge |
+| Green Cross pharmacy | Market · a box of medicine · Check a simulated pulse |
 | Dango | Takeout · dango |
 | Rainbow crepe | Takeout · a rainbow crepe |
 | Melon bubble tea | Takeout · melon bubble tea |
 | Jasmine tea | Takeout · jasmine tea |
-| Post Office | Parcel drop-off and collection |
+| Post Office | Parcel drop-off and collection · Postmark a parcel |
 | Crystal jelly | Takeout · crystal jelly |
 | Retro Radio | Tune the radio |
 | Firebird Grill | Table service · Firebird skewers |
-| Nail Salon | Manicure at the worktable |
+| Nail Salon | Paint five nails in two colours |
 | Arcade | Trigger cabinet sounds |
 | Warm sake bar | Bar · warm sake |
-| Secondhand cyber arms | Market · a cybernetic hand · Test the grip |
+| Secondhand cyber arms | Market · take a hand from the counter or play rock, paper, scissors at the side stand |
 | Fox soba | Seated counter · soba |
 | Fried chicken | Takeout · fried chicken |
 | Egg toast | Takeout · egg toast |
@@ -104,7 +105,7 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Galaxy cocktail bar | Bar · a galaxy cocktail |
 | Okonomiyaki | Seated counter · okonomiyaki |
 | Mochi sweets | Takeout · mochi |
-| Salvaged neural chips | Market · a neural chip · Scan memory |
+| Salvaged neural chips | Market · a neural chip · Browse 112 log fragments at the archive terminal |
 | Print Gallery | Make a woodblock print |
 
 ## 15 alternatives
@@ -124,7 +125,7 @@ The first eight retain the original owner’s activity. Two more offer distinct 
 | Volt Strings | Synths |
 | Open Mic | Dance Studio |
 | Midnight Planetarium | Watch Repair |
-| Instant Portraits | Camera Shop |
+| Instant Portraits | Print a street portrait |
 | Jellyfish Aquarium | Print Gallery |
 | Moon Oracle | Curios & Antiques |
 | Bonsai Nursery | Flower Market |

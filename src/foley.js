@@ -1,153 +1,255 @@
-import beltHandle1 from "./audio/beltHandle1.mp3";
-import bookClose from "./audio/bookClose.mp3";
-import bookFlip1 from "./audio/bookFlip1.mp3";
-import bookFlip3 from "./audio/bookFlip3.mp3";
-import bookPlace1 from "./audio/bookPlace1.mp3";
+import broth from "./audio/broth.mp3";
+import motor from "./audio/motor.mp3";
+import fountain from "./audio/fountain.mp3";
+import lounge from "./audio/lounge.mp3";
+import circuit from "./audio/circuit.mp3";
+import drum from "./audio/drum.mp3";
+import blip from "./audio/blip.mp3";
 import chop from "./audio/chop.mp3";
-import click_001 from "./audio/click_001.mp3";
-import click_002 from "./audio/click_002.mp3";
-import click_003 from "./audio/click_003.mp3";
-import click_004 from "./audio/click_004.mp3";
-import cloth1 from "./audio/cloth1.mp3";
-import cloth2 from "./audio/cloth2.mp3";
-import cloth3 from "./audio/cloth3.mp3";
-import cloth4 from "./audio/cloth4.mp3";
-import confirmation_001 from "./audio/confirmation_001.mp3";
-import confirmation_002 from "./audio/confirmation_002.mp3";
-import creak1 from "./audio/creak1.mp3";
-import dishes_01 from "./audio/dishes_01.mp3";
-import dishes_02 from "./audio/dishes_02.mp3";
-import dishes_03 from "./audio/dishes_03.mp3";
-import dishes_04 from "./audio/dishes_04.mp3";
-import doorOpen_001 from "./audio/doorOpen_001.mp3";
-import footstep02 from "./audio/footstep02.mp3";
-import footstep04 from "./audio/footstep04.mp3";
-import glass_001 from "./audio/glass_001.mp3";
-import glass_002 from "./audio/glass_002.mp3";
-import glass_005 from "./audio/glass_005.mp3";
-import glass_006 from "./audio/glass_006.mp3";
-import glass_01 from "./audio/glass_01.mp3";
-import glass_02 from "./audio/glass_02.mp3";
-import glass_03 from "./audio/glass_03.mp3";
-import glass_04 from "./audio/glass_04.mp3";
-import glass_05 from "./audio/glass_05.mp3";
-import glitch_001 from "./audio/glitch_001.mp3";
-import handleCoins from "./audio/handleCoins.mp3";
-import impactMetal_000 from "./audio/impactMetal_000.mp3";
-import impactMetal_001 from "./audio/impactMetal_001.mp3";
-import knifeSlice from "./audio/knifeSlice.mp3";
-import knifeSlice2 from "./audio/knifeSlice2.mp3";
-import laserRetro_000 from "./audio/laserRetro_000.mp3";
-import machine_01 from "./audio/machine_01.mp3";
-import machine_02 from "./audio/machine_02.mp3";
-import metalClick from "./audio/metalClick.mp3";
-import metalLatch from "./audio/metalLatch.mp3";
-import metalPot1 from "./audio/metalPot1.mp3";
-import metalPot2 from "./audio/metalPot2.mp3";
-import metalPot3 from "./audio/metalPot3.mp3";
-import metal_01 from "./audio/metal_01.mp3";
-import metal_03 from "./audio/metal_03.mp3";
-import microwave_door_close from "./audio/microwave_door_close.mp3";
-import microwave_door_open from "./audio/microwave_door_open.mp3";
-import paper_01 from "./audio/paper_01.mp3";
-import paper_02 from "./audio/paper_02.mp3";
-import paper_03 from "./audio/paper_03.mp3";
-import paper_04 from "./audio/paper_04.mp3";
-import plop_01 from "./audio/plop_01.mp3";
-import plop_02 from "./audio/plop_02.mp3";
-import pluck_001 from "./audio/pluck_001.mp3";
-import pluck_002 from "./audio/pluck_002.mp3";
-import pot_01 from "./audio/pot_01.mp3";
-import pot_02 from "./audio/pot_02.mp3";
-import scratch_001 from "./audio/scratch_001.mp3";
-import select_001 from "./audio/select_001.mp3";
-import splash_01 from "./audio/splash_01.mp3";
-import spring_03 from "./audio/spring_03.mp3";
-import switch_001 from "./audio/switch_001.mp3";
-import switch_002 from "./audio/switch_002.mp3";
-import switch_003 from "./audio/switch_003.mp3";
-import switch_004 from "./audio/switch_004.mp3";
-import tick_001 from "./audio/tick_001.mp3";
-import tools_01 from "./audio/tools_01.mp3";
-import tools_02 from "./audio/tools_02.mp3";
-import tools_03 from "./audio/tools_03.mp3";
-import tools_04 from "./audio/tools_04.mp3";
-import tools_05 from "./audio/tools_05.mp3";
-import wooden_01 from "./audio/wooden_01.mp3";
-import wooden_02 from "./audio/wooden_02.mp3";
-import wooden_03 from "./audio/wooden_03.mp3";
-// Each pair belongs to a business ID and follows its owner between layouts.
+import clank from "./audio/clank.mp3";
+import click from "./audio/click.mp3";
+import close from "./audio/close.mp3";
+import cloth from "./audio/cloth.mp3";
+import coins from "./audio/coins.mp3";
+import cup from "./audio/cup.mp3";
+import cutlery from "./audio/cutlery.mp3";
+import drawer from "./audio/drawer.mp3";
+import drop from "./audio/drop.mp3";
+import glass from "./audio/glass.mp3";
+import glitch from "./audio/glitch.mp3";
+import ice from "./audio/ice.mp3";
+import laser from "./audio/laser.mp3";
+import latch from "./audio/latch.mp3";
+import lid from "./audio/lid.mp3";
+import metal from "./audio/metal.mp3";
+import paper from "./audio/paper.mp3";
+import pluck from "./audio/pluck.mp3";
+import pour from "./audio/pour.mp3";
+import scan from "./audio/scan.mp3";
+import servo from "./audio/servo.mp3";
+import shaker from "./audio/shaker.mp3";
+import sizzle from "./audio/sizzle.mp3";
+import snip from "./audio/snip.mp3";
+import splash from "./audio/splash.mp3";
+import steam from "./audio/steam.mp3";
+import toggleClick from "./audio/switch.mp3";
+import tap from "./audio/tap.mp3";
+import thud from "./audio/thud.mp3";
+import tick from "./audio/tick.mp3";
+import tink from "./audio/tink.mp3";
+import wood from "./audio/wood.mp3";
+import wrench from "./audio/wrench.mp3";
+import rainfall from "./audio/rainfall.mp3";
+import murmur from "./audio/murmur.mp3";
+import taxi from "./audio/taxi.mp3";
+import scooter from "./audio/scooter.mp3";
+import cycle from "./audio/cycle.mp3";
+import metro from "./audio/metro.mp3";
+import chime from "./audio/chime.mp3";
+import sole from "./audio/sole.mp3";
+import heel from "./audio/heel.mp3";
+
+import spatula from "./audio/spatula.mp3";
+import vend from "./audio/vend.mp3";
+
+export const dispenser = { click, vend };
+
+// Preparation, cooking and plating. IDs are stable across block layouts.
+export const kitchen = new Map();
+function recipe(ids, ...sounds) {
+  for (const id of ids) kitchen.set(id, sounds);
+}
+recipe([1, 37, 54, 61], lid, splash, cup);
+recipe([4, 13], steam, pour, cup);
+recipe([5, 21, 25, 34, 43, 56, 68], sizzle, spatula, cutlery);
+recipe([6, 55, 63, 66], sizzle, tink, paper);
+recipe([7, 67], shaker, ice, glass);
+recipe([8, 22, 28, 69], paper, tap, wood);
+recipe([10, 24, 29, 49, 57], sizzle, spatula, lid);
+recipe([11, 47, 59], ice, cutlery, glass);
+recipe([16, 44], ice, shaker, drop);
+recipe([26, 62, 64, 65], steam, lid, cup);
+recipe([31, 42], tap, drop, wood);
+recipe([45, 52], pour, glass, cup);
+recipe([58], chop, tap, cup);
+recipe([60], splash, cutlery, cup);
+
+export const streetClips = {
+  rainfall,
+  murmur,
+  taxi,
+  scooter,
+  cycle,
+  metro,
+  chime,
+  sole,
+  heel,
+};
+
+// Indexed by business template, independent of the street layout.
 export const ambience = [
-  [glass_001, metalClick],
-  [dishes_01, metalPot1],
-  [tick_001, tools_01],
-  [splash_01, wooden_01],
-  [glass_01, plop_01],
-  [paper_01, wooden_02],
-  [pot_01, dishes_03],
-  [glass_02, glass_03],
-  [paper_02, chop],
-  [knifeSlice, wooden_01],
-  [metalPot2, chop],
-  [glass_04, plop_02],
-  [tools_02, impactMetal_000],
-  [dishes_02, glass_01],
-  [cloth1, click_002],
-  [creak1, handleCoins],
-  [plop_02, glass_03],
-  [metalClick, tools_03],
-  [paper_03, cloth2],
-  [switch_001, metal_03],
-  [doorOpen_001, confirmation_001],
-  [pot_02, dishes_01],
-  [paper_04, wooden_03],
-  [pluck_001, pluck_002],
-  [chop, dishes_03],
-  [dishes_04, metalPot3],
-  [pot_02, microwave_door_close],
-  [switch_002, click_003],
-  [knifeSlice2, paper_02],
-  [metalPot1, glass_05],
-  [footstep02, footstep04],
-  [plop_01, wooden_01],
-  [machine_01, cloth1],
-  [bookFlip1, bookClose],
-  [metalPot2, dishes_02],
-  [cloth3, machine_02],
-  [cloth4, beltHandle1],
-  [dishes_03, pot_01],
-  [spring_03, tools_04],
-  [scratch_001, click_004],
-  [impactMetal_001, metalLatch],
-  [glass_006, paper_03],
-  [wooden_02, dishes_04],
-  [paper_04, plop_02],
-  [glass_05, plop_01],
-  [glass_04, dishes_02],
-  [paper_01, bookPlace1],
-  [plop_02, dishes_04],
-  [switch_003, tools_05],
-  [chop, metalPot3],
-  [glass_002, click_001],
-  [laserRetro_000, confirmation_002],
-  [glass_02, dishes_01],
-  [metal_01, switch_004],
-  [dishes_03, metalPot3],
-  [pot_01, paper_04],
-  [microwave_door_open, dishes_01],
-  [wooden_03, knifeSlice2],
-  [knifeSlice, dishes_04],
-  [glass_03, plop_01],
-  [metalPot1, dishes_02],
-  [pot_02, dishes_04],
-  [paper_03, wooden_02],
-  [paper_01, metalPot2],
-  [wooden_01, dishes_03],
-  [metalPot3, dishes_01],
-  [paper_02, pot_02],
-  [glass_005, glass_01],
-  [metalPot2, wooden_02],
-  [wooden_03, paper_03],
-  [glitch_001, select_001],
-  [bookFlip3, paper_02],
+  [scan, click, servo], // Reclaimed optical implants
+  [cup, lid, steam], // Goldfish Noodles
+  [tick, click, tink], // Watch Repair
+  [splash, wood, ice], // Fresh fish market
+  [glass, steam, cup], // Matcha latte
+  [paper, wood, thud], // Taiyaki
+  [sizzle, cutlery, lid], // Shrimp tempura
+  [ice, shaker, glass], // Citrus highball bar
+  [paper, tap, wood], // Onigiri
+  [chop, wood, thud], // Butcher shop
+  [lid, chop, sizzle], // Chashu rice
+  [glass, drop, cup], // Star parfait
+  [servo, wrench, metal], // Drone Repair
+  [steam, cup, glass], // Moon Rain Coffee
+  [snip, cloth, click], // Barbershop
+  [drawer, coins, latch], // Curios & Antiques
+  [drop, ice, glass], // Boba tea black pearls
+  [click, wrench, scan], // Electronics Repair
+  [paper, cloth, splash], // Flower Market
+  [toggleClick, servo, click], // Tattoo Studio
+  [close, toggleClick, blip], // Cinema
+  [sizzle, lid, cup], // Gyoza
+  [paper, wood, drawer], // Salt bread
+  [pluck, toggleClick, blip], // Synths
+  [chop, sizzle, lid], // Eel rice
+  [cutlery, cup, steam], // Breakfast Club
+  [lid, close, sizzle], // Curry rice
+  [toggleClick, click, scan], // Camera Shop
+  [paper, chop, wood], // Katsu sandwich
+  [sizzle, glass, lid], // Scallops
+  [wood, heel, sole], // Dance Studio
+  [drop, wood, tap], // Candied apples
+  [toggleClick, cloth, close], // Bubble Wash laundromat
+  [paper, drawer, thud], // Bookshop
+  [sizzle, cup, tap], // Takoyaki
+  [cloth, close, toggleClick], // Midnight Dry Cleaning
+  [cloth, snip, paper], // Tailor
+  [cup, lid, splash], // Dragon Udon
+  [wrench, tink, latch], // Cycle Repair
+  [toggleClick, click, drawer], // Vinyl Shop
+  [clank, latch, servo], // Rebuilt drone parts
+  [glass, paper, click], // Green Cross pharmacy
+  [wood, cup, tap], // Dango
+  [paper, drop, sizzle], // Rainbow crepe
+  [glass, ice, drop], // Melon bubble tea
+  [cup, steam, pour], // Jasmine tea
+  [paper, drawer, scan], // Post Office
+  [drop, cup, glass], // Crystal jelly
+  [toggleClick, glitch, click], // Retro Radio
+  [sizzle, chop, lid], // Firebird Grill
+  [glass, snip, click], // Nail Salon
+  [laser, blip, glitch], // Arcade
+  [glass, cup, pour], // Warm sake bar
+  [metal, servo, latch], // Secondhand cyber arms
+  [cup, lid, steam], // Fox soba
+  [sizzle, paper, lid], // Fried chicken
+  [close, cup, sizzle], // Egg toast
+  [sizzle, wood, chop], // Yakitori
+  [chop, cup, tap], // Salmon nigiri
+  [glass, drop, ice], // Ice cream
+  [splash, lid, cup], // Cold noodles
+  [steam, lid, cup], // Thunder Ramen
+  [paper, steam, wood], // Pork buns
+  [paper, sizzle, lid], // Potato croquettes
+  [wood, cup, lid], // Bamboo rice
+  [lid, cup, splash], // Chili wontons
+  [paper, sizzle, tap], // Corn dogs
+  [shaker, ice, glass], // Galaxy cocktail bar
+  [sizzle, lid, chop], // Okonomiyaki
+  [wood, tap, paper], // Mochi sweets
+  [glitch, scan, click], // Salvaged neural chips
+  [paper, drawer, wood], // Print Gallery
 ];
+
+// Tenant key -> foreground loop, supporting loop, playback rate, support level.
+// Variants share furniture but keep their own sound wherever they move.
+export const rooms = {
+  0: [circuit, motor, 1.24, 0.34], // Reclaimed optical implants
+  1: [broth, lounge, 0.93, 0.69], // Goldfish Noodles
+  2: [motor, rainfall, 1.13, 0.29], // Watch Repair
+  3: [fountain, murmur, 1.15, 0.63], // Fresh fish market
+  4: [lounge, fountain, 1.04, 0.38], // Matcha latte
+  5: [broth, motor, 0.79, 0.32], // Taiyaki
+  6: [broth, murmur, 1.32, 0.44], // Shrimp tempura
+  7: [lounge, murmur, 1.01, 0.47], // Citrus highball bar
+  8: [murmur, rainfall, 0.95, 0.52], // Onigiri
+  9: [drum, murmur, 0.85, 0.61], // Butcher shop
+  10: [broth, lounge, 0.79, 0.42], // Chashu rice
+  11: [lounge, circuit, 1.09, 0.31], // Star parfait
+  12: [motor, circuit, 1.21, 0.69], // Drone Repair
+  13: [lounge, rainfall, 0.93, 0.77], // Moon Rain Coffee
+  14: [motor, lounge, 1.31, 0.83], // Barbershop
+  15: [rainfall, motor, 0.76, 0.26], // Curios & Antiques
+  16: [fountain, lounge, 1.19, 0.7], // Boba tea black pearls
+  17: [circuit, motor, 0.96, 0.76], // Electronics Repair
+  18: [fountain, rainfall, 0.91, 0.52], // Flower Market
+  19: [circuit, motor, 1.52, 0.37], // Tattoo Studio
+  20: [drum, lounge, 1.31, 0.49], // Cinema
+  21: [broth, murmur, 1.09, 0.82], // Gyoza
+  22: [lounge, drum, 0.94, 0.27], // Salt bread
+  23: [circuit, lounge, 1.33, 0.37], // Synths
+  24: [broth, rainfall, 0.91, 0.62], // Eel rice
+  25: [lounge, broth, 1.03, 0.74], // Breakfast Club
+  26: [broth, drum, 0.76, 0.32], // Curry rice
+  27: [motor, circuit, 0.92, 0.41], // Camera Shop
+  28: [murmur, broth, 1.05, 0.54], // Katsu sandwich
+  29: [broth, fountain, 1.16, 0.43], // Scallops
+  30: [drum, murmur, 1.19, 0.74], // Dance Studio
+  31: [broth, murmur, 0.83, 0.64], // Candied apples
+  32: [drum, fountain, 1.02, 0.52], // Bubble Wash laundromat
+  33: [rainfall, lounge, 0.89, 0.24], // Bookshop
+  34: [broth, motor, 1.18, 0.31], // Takoyaki
+  35: [drum, motor, 0.82, 0.61], // Midnight Dry Cleaning
+  36: [motor, rainfall, 0.84, 0.69], // Tailor
+  37: [broth, lounge, 1.17, 0.74], // Dragon Udon
+  38: [motor, drum, 1.11, 0.43], // Cycle Repair
+  39: [rainfall, circuit, 1.22, 0.56], // Vinyl Shop
+  40: [motor, circuit, 0.74, 0.84], // Rebuilt drone parts
+  41: [circuit, rainfall, 0.96, 0.67], // Green Cross pharmacy
+  42: [lounge, broth, 0.94, 0.39], // Dango
+  43: [broth, lounge, 1.31, 0.36], // Rainbow crepe
+  44: [fountain, murmur, 0.89, 0.42], // Melon bubble tea
+  45: [fountain, lounge, 0.75, 0.49], // Jasmine tea
+  46: [murmur, motor, 1.02, 0.72], // Post Office
+  47: [fountain, circuit, 1.09, 0.33], // Crystal jelly
+  48: [circuit, rainfall, 1.39, 0.87], // Retro Radio
+  49: [broth, drum, 1.18, 0.41], // Firebird Grill
+  50: [lounge, motor, 1.07, 0.44], // Nail Salon
+  51: [murmur, circuit, 1.13, 0.75], // Arcade
+  52: [lounge, murmur, 0.88, 0.58], // Warm sake bar
+  53: [motor, drum, 0.79, 0.81], // Secondhand cyber arms
+  54: [lounge, broth, 0.99, 0.81], // Fox soba
+  55: [broth, murmur, 1.46, 0.29], // Fried chicken
+  56: [lounge, broth, 1.09, 0.49], // Egg toast
+  57: [broth, rainfall, 1.23, 0.47], // Yakitori
+  58: [murmur, fountain, 0.97, 0.55], // Salmon nigiri
+  59: [drum, lounge, 1.08, 0.78], // Ice cream
+  60: [fountain, broth, 1.07, 0.62], // Cold noodles
+  61: [broth, lounge, 1.04, 0.86], // Thunder Ramen
+  62: [broth, rainfall, 0.77, 0.32], // Pork buns
+  63: [broth, motor, 1.37, 0.42], // Potato croquettes
+  64: [rainfall, broth, 0.95, 0.56], // Bamboo rice
+  65: [broth, fountain, 0.88, 0.34], // Chili wontons
+  66: [murmur, broth, 1.13, 0.68], // Corn dogs
+  67: [lounge, circuit, 0.91, 0.73], // Galaxy cocktail bar
+  68: [broth, drum, 0.97, 0.48], // Okonomiyaki
+  69: [motor, lounge, 0.87, 0.64], // Mochi sweets
+  70: [circuit, drum, 1.18, 0.44], // Salvaged neural chips
+  71: [rainfall, lounge, 1.14, 0.47], // Print Gallery
+  alt0: [motor, circuit, 1.35, 0.53], // Astral Clockworks
+  alt1: [drum, motor, 1.14, 0.44], // Summit Photo Studio
+  alt2: [lounge, rainfall, 1.06, 0.58], // After Hours Manga
+  alt3: [circuit, drum, 1.47, 0.55], // Pulse Synth Lab
+  alt4: [motor, lounge, 1.19, 0.52], // Tiger Ink
+  alt5: [rainfall, fountain, 0.73, 0.46], // Ocean Vinyl
+  alt6: [rainfall, fountain, 1.12, 0.83], // Moss Garden
+  alt7: [motor, rainfall, 0.72, 0.52], // Woodblock Prints
+  volt: [circuit, murmur, 0.83, 0.65], // Volt Strings
+  mic: [lounge, murmur, 1.08, 0.79], // Open Mic
+  exhibit0: [circuit, rainfall, 0.73, 0.31], // Midnight Planetarium
+  exhibit1: [motor, drum, 1.26, 0.66], // Instant Portraits
+  exhibit2: [fountain, drum, 0.7, 0.38], // Jellyfish Aquarium
+  exhibit3: [rainfall, circuit, 0.81, 0.47], // Moon Oracle
+  exhibit4: [fountain, rainfall, 1.14, 0.34], // Bonsai Nursery
+};

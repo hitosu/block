@@ -1,11 +1,73 @@
 import { recordSound } from "./records.js";
-import { ambience } from "./foley.js";
-import crowd from "./audio/street-crowd.mp3";
-import night from "./audio/street-night.mp3";
-import car from "./audio/street-car.mp3";
-import road from "./audio/street-road.mp3";
-import bell from "./audio/street-bell.mp3";
-import train from "./audio/street-train.mp3";
+import { shopAt } from "./shopAt.js";
+import { ambience, rooms, streetClips, kitchen, dispenser } from "./foley.js";
+const { rainfall, murmur, taxi, scooter, cycle, metro, chime, sole, heel } =
+  streetClips;
+
+// Start only the current room. A fast turn or a door transition can
+// change tenants while the first two buffers are still decoding.
+function roomMix() {
+  let current,
+    nextUpdate = 0;
+  async function start(room) {
+    const [main, support, rate, balance] = rooms[room.shop.key];
+    const buffers = await Promise.all([decode(main), decode(support)]);
+    if (current !== room) return;
+    const now = audio.currentTime;
+    const filter = audio.createBiquadFilter();
+    const pan = audio.createStereoPanner();
+    const gain = audio.createGain();
+    gain.gain.value = 0;
+    filter.Q.value = 0.35;
+    filter.connect(pan).connect(gain).connect(master);
+    room.gain = gain.gain;
+    room.cutoff = filter.frequency;
+    room.pan = pan.pan;
+    room.sources = buffers.map((buffer, i) => {
+      const source = audio.createBufferSource();
+      const level = audio.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      // Different cycle lengths keep the two layers from repeating in sync.
+      source.playbackRate.value = i ? 1.27 - rate * 0.28 : rate;
+      level.gain.value = (i ? balance : 1) / Math.hypot(1, balance);
+      source.connect(level).connect(filter);
+      source.start(now, Math.random() * buffer.duration);
+      return source;
+    });
+    nextUpdate = 0;
+  }
+  return (shop, now, playing) => {
+    if (shop !== current?.shop) {
+      if (current?.sources) {
+        current.gain.setTargetAtTime(0, now, 0.14);
+        for (const source of current.sources) source.stop(now + 0.85);
+      }
+      current = shop ? { shop } : undefined;
+      if (current) start(current).catch(console.warn);
+    }
+    if (!current?.gain || now < nextUpdate) return;
+    nextUpdate = now + 0.08;
+    const { entry, normal } = shop;
+    const outside = Math.max(
+      0,
+      (listener.position.x - entry.x) * normal.x +
+        (listener.position.z - entry.z) * normal.z,
+    );
+    const proximity = Math.max(0, 1 - outside / 1.5);
+    current.gain.setTargetAtTime(
+      proximity * (playing ? 0.06 : 0.18),
+      now,
+      playing ? 0.08 : 0.23,
+    );
+    current.cutoff.setTargetAtTime(950 + 5200 * proximity, now, 0.12);
+    current.pan.setTargetAtTime(
+      spatial(shop.host ?? entry).pan * 0.48,
+      now,
+      0.1,
+    );
+  };
+}
 
 function streetMix() {
   const bus = audio.createGain();
@@ -14,10 +76,10 @@ function streetMix() {
   bus.gain.value = 0;
   bus.connect(filter).connect(master);
   const events = [
-    [car, 0.095],
-    [road, 0.09],
-    [bell, 0.085],
-    [train, 0.045],
+    [taxi, 0.105],
+    [scooter, 0.078],
+    [cycle, 0.085],
+    [metro, 0.068],
   ];
   let nextPass = audio.currentTime + 7,
     previous,
@@ -37,36 +99,69 @@ function streetMix() {
       .catch(console.warn);
     return level.gain;
   }
-  loop(night, 0.062);
-  const voices = loop(crowd, 0);
-  let nextCrowdUpdate = 0;
-  return (inside, now, walkers) => {
+  loop(rainfall, 0.095);
+  const voices = loop(murmur, 0);
+  const strides = new WeakMap();
+  let nextStep = 0,
+    nextChime = 0,
+    nextCrowdUpdate = 0;
+  return (inside, now, walkers, shop) => {
     if (now >= nextCrowdUpdate) {
       nextCrowdUpdate = now + 0.12;
-      let density = 0;
+      let density = 0,
+        closest = 16,
+        walker,
+        foot;
+
       for (const person of walkers) {
         const dx = listener.position.x - person.x;
         const dz = listener.position.z - person.z;
-        density += Math.max(0, 1 - (dx * dx + dz * dz) / 64);
+        const distance2 = dx * dx + dz * dz;
+        density += Math.max(0, 1 - distance2 / 64);
+        if (!person.streetWalking || distance2 >= 16 || inside) {
+          strides.delete(person);
+          continue;
+        }
+        const phase = Math.floor(person.pace * 1.52);
+        const previousStep = strides.get(person);
+        strides.set(person, phase);
+        if (
+          previousStep !== undefined &&
+          phase !== previousStep &&
+          distance2 < closest
+        ) {
+          closest = distance2;
+          walker = person;
+          foot = phase % 2 ? sole : heel;
+        }
       }
-      const speaking = now - lastSpeech < 1.5;
+      if (walker && now >= nextStep) {
+        nextStep = now + 0.17;
+        localClip(foot, walker, 0.057).catch(console.warn);
+      }
       const volume = 0.105 + 0.066 * Math.min(1, density / 3);
-      voices.setTargetAtTime(
-        speaking ? volume * 0.32 : volume,
-        now,
-        speaking ? 0.09 : 0.85,
-      );
+      voices.setTargetAtTime(volume, now, 0.85);
     }
     if (inside !== sheltered) {
+      if (
+        inside &&
+        sheltered === false &&
+        now >= nextChime &&
+        shop.format === "market" &&
+        listener.position.distanceToSquared(shop.entry) < 9
+      ) {
+        nextChime = now + 5;
+        localClip(chime, shop.entry, 0.083).catch(console.warn);
+      }
       sheltered = inside;
       bus.gain.setTargetAtTime(inside ? 0.23 : 1, now, 0.38);
       filter.frequency.setTargetAtTime(inside ? 860 : 6900, now, 0.28);
     }
-    if (inside || now < nextPass || now - lastSpeech < 1.5) return;
+    if (inside || now < nextPass) return;
     const choices = events.filter(([url]) => url !== previous);
     const [url, volume] = choices[Math.floor(Math.random() * choices.length)];
     previous = url;
-    nextPass = now + 16 + Math.random() * 19;
+    nextPass = now + 11 + Math.random() * 15;
     decode(url)
       .then((buffer) => {
         if (!active || sheltered) return;
@@ -76,7 +171,7 @@ function streetMix() {
         source.buffer = buffer;
         source.playbackRate.value = 0.94 + Math.random() * 0.12;
         const side =
-          (Math.random() < 0.5 ? -1 : 1) * (url === train ? 0.28 : 0.76);
+          (Math.random() < 0.5 ? -1 : 1) * (url === metro ? 0.28 : 0.76);
         pan.pan.setValueAtTime(side, audio.currentTime);
         pan.pan.linearRampToValueAtTime(
           -side,
@@ -139,13 +234,7 @@ function nightMusic() {
     at = audio.currentTime + 0.12,
     previous;
   return (now, inside, record) => {
-    const target = record
-      ? 0
-      : now - lastSpeech < 1.5
-        ? 0.38
-        : inside
-          ? 0.65
-          : 1;
+    const target = record ? 0 : inside ? 0.65 : 1;
     if (target !== previous) {
       level.gain.setTargetAtTime(target, now, target < previous ? 0.1 : 0.55);
       previous = target;
@@ -290,15 +379,69 @@ function catPurring() {
     0.74 + 0.26 * Math.sin((2 * Math.PI * (t - v.start)) / (v.next - v.start));
   v.gain.gain.setTargetAtTime(level * breath, t, 0.065);
 }
+async function localClip(url, point, volume, duration = Infinity, delay = 0) {
+  const buffer = await decode(url);
+  if (!active || !listener) return;
+  const { pan, level } = spatial(point);
+  if (!level) return;
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  const stereo = audio.createStereoPanner();
+  source.buffer = buffer;
+  source.playbackRate.value = 0.92 + Math.random() * 0.16;
+  gain.gain.value = volume * level;
+  stereo.pan.value = pan;
+  source.connect(gain).connect(stereo).connect(master);
+  const start = audio.currentTime + delay;
+  if (buffer.duration / source.playbackRate.value > duration) {
+    gain.gain.setValueAtTime(gain.gain.value, start + duration - 0.06);
+    gain.gain.linearRampToValueAtTime(0, start + duration);
+  }
+  source.start(start);
+  if (Number.isFinite(duration)) source.stop(start + duration);
+}
+
+// Follow simulation time so pauses and queued orders cannot replay earlier cues.
+const cookingProgress = new WeakMap();
+function kitchenSounds(shop, now) {
+  const sounds = kitchen.get(shop.id);
+  if (!sounds) return;
+  const cafe = shop.kind === "cafe";
+  const elapsed = cafe ? shop.task?.elapsed : shop.refill || undefined;
+  const end = cafe ? 3 : 3.5;
+  if (elapsed == null || elapsed >= end) {
+    cookingProgress.delete(shop);
+    return;
+  }
+  const previous = cookingProgress.get(shop) ?? -1;
+  cookingProgress.set(shop, elapsed);
+  const times = cafe ? [0, 1.03, 2.42] : [0.32, 1.48, 2.96];
+  for (let i = 0; i < times.length; i++) {
+    const at = times[i];
+    if (
+      elapsed < at ||
+      elapsed - at > 0.3 ||
+      (previous <= elapsed && previous >= at)
+    )
+      continue;
+    const point = shop.cookPosition ?? shop.host;
+    if (listener.position.distanceToSquared(point) > 36) return;
+    localClip(sounds[i], point, 0.39, end - elapsed).catch(console.warn);
+    lastEvent = now;
+  }
+}
+
 async function nearbySound(shop) {
   const urls = ambience[shop.id];
-  const url = urls[shop.soundIndex ?? 0];
+  const index = shop.soundIndex ?? Math.floor(Math.random() * urls.length);
+  const url = urls[index];
   if (shop.display) {
     if (!shop.display.plan)
       soundEvent(shop.display.point, "installation", shop.exhibit);
     return;
   }
-  shop.soundIndex = ((shop.soundIndex ?? 0) + 1) % urls.length;
+  shop.soundIndex =
+    (index + 1 + Math.floor(Math.random() * (urls.length - 1))) % urls.length;
   const buffer = await decode(url);
   if (!active || !listener) return;
   const x = shop.host.x - listener.position.x,
@@ -316,13 +459,14 @@ async function nearbySound(shop) {
   filter.frequency.value = 1400 + ((shop.id * 37) % 72) * 58;
   const yaw = listener.rotation.y;
   pan.pan.value = (x * Math.cos(yaw) - z * Math.sin(yaw)) / (d + 0.5);
-  gain.gain.value = 0.084 * (1 - d / 6.8) ** 1.4;
+  gain.gain.value = 0.13 * (1 - d / 6.8) ** 1.4;
   source.connect(filter).connect(gain).connect(pan).connect(master);
   source.start();
 }
 import { brightness, shops } from "./shops.js";
 let audio,
   master,
+  roomTone,
   fightBus,
   active,
   nextDrop = 0,
@@ -347,6 +491,7 @@ export function toggleSound(on) {
     fightBus.gain.value = 2.5;
     fightBus.connect(master);
     street = streetMix();
+    roomTone = roomMix();
     score = nightMusic();
     const buf = audio.createBuffer(1, audio.sampleRate * 13, audio.sampleRate);
     const samples = buf.getChannelData(0);
@@ -704,6 +849,8 @@ export function soundEvent(p, type, cat) {
     note(p, 154, 0.23, 0.039, "triangle", 0.012, 0.69);
   }
   if (type === "vend") {
+    localClip(dispenser.click, p, 0.34).catch(console.warn);
+    localClip(dispenser.vend, p, 0.29, 0.68, 0.12).catch(console.warn);
     note(p, 171, 0.42, 0.044, "triangle", 0, 0.47);
     strike(p, 403, 0.029, 0.35, 0.17);
   }
@@ -799,6 +946,7 @@ export function soundscape(camera, t, walkers = []) {
   let best = Infinity,
     shop;
   for (const s of shops) {
+    kitchenSounds(s, audio.currentTime);
     const d = camera.position.distanceToSquared(s.entry);
     if (d < best) {
       best = d;
@@ -806,9 +954,15 @@ export function soundscape(camera, t, walkers = []) {
     }
   }
 
-  const inside = camera.position.clone().sub(shop.entry).dot(shop.normal) < 0;
-  street(inside, audio.currentTime, walkers);
-  rain.gain.setTargetAtTime(inside ? 0.046 : 0.14, audio.currentTime, 0.26);
+  const room = shopAt(shops, camera.position);
+  if (room && room !== shop) {
+    shop = room;
+    best = camera.position.distanceToSquared(shop.entry);
+  }
+  const inside =
+    !!room && camera.position.clone().sub(shop.entry).dot(shop.normal) < 0;
+  street(inside, audio.currentTime, walkers, shop);
+  rain.gain.setTargetAtTime(inside ? 0.025 : 0.065, audio.currentTime, 0.26);
   hum.gain.setTargetAtTime(
     (0.003 * brightness(shop, t)) / (1 + best * 0.075),
     audio.currentTime,
@@ -816,7 +970,7 @@ export function soundscape(camera, t, walkers = []) {
   );
   const now = audio.currentTime;
   if (next === 0) {
-    next = now + 4 + Math.random() * 6;
+    next = now + 2 + Math.random() * 3;
     nextDrop = now + 2 + Math.random() * 4;
   }
   planMusic(shop.exhibit === 0 ? shop.display : null, now);
@@ -824,11 +978,12 @@ export function soundscape(camera, t, walkers = []) {
     !!march ||
     trailerMusic(shop.trailer) ||
     (shop.vinyl && recordSound(shop.vinyl, note));
+  roomTone(room, now, playing);
   score(now, inside, playing);
   if (playing) return;
   if (now - lastEvent < 2) return;
-  if (now >= next && best < 4.8 ** 2) {
-    next = now + 9 + Math.random() * 13;
+  if (now >= next && best < 4.8 ** 2 && !cookingProgress.has(shop)) {
+    next = now + 5 + Math.random() * 7;
     lastEvent = now;
     nearbySound(shop).catch(() => {});
   } else if (!inside && now > nextDrop) {
@@ -863,7 +1018,7 @@ export function speech(point, voice) {
       point,
       root * 2 ** (step / 12),
       0.145 + Math.random() * 0.065,
-      0.08,
+      0.12,
       "sine",
       delay,
       i === 2 ? 0.92 : 1.045,

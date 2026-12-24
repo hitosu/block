@@ -251,8 +251,8 @@ export const textures = {
         image = await packSilhouettes(image, width, height);
       const dining = basename(path).startsWith("dining-");
       let frames = [];
-      const moss = basename(path) === "moss.png";
-      if (moss) {
+      const garden = ["moss.png", "flowers.png"].includes(basename(path));
+      if (garden) {
         const alpha = await image
           .clone()
           .extractChannel("alpha")
@@ -273,7 +273,7 @@ export const textures = {
       const salon = workers || basename(path).startsWith("salon-");
       const clients = basename(path).startsWith("clients-");
       const portrait =
-        /^(dj|galaxy|icecream|optics|chips|wash|cleaner|gardener|bonsai|postal)\.png$/.test(
+        /^(dj|galaxy|icecream|melon|optics|chips|wash|cleaner|gardener|bonsai|postal)\.png$/.test(
           basename(path),
         );
       const chef = portrait || basename(path).startsWith("chef-");
@@ -343,15 +343,17 @@ export const textures = {
           alpha,
           width,
           height,
-          takeaway
-            ? 6
-            : work || meals
-              ? 2
-              : chef
-                ? 3
-                : motion || owner || stock
-                  ? 5
-                  : 4,
+          basename(path) === "closeup-10.png"
+            ? 3
+            : takeaway
+              ? 6
+              : work || meals
+                ? 2
+                : chef
+                  ? 3
+                  : motion || owner || stock
+                    ? 5
+                    : 4,
           closeup
             ? 1
             : salon
@@ -394,18 +396,51 @@ export const textures = {
         ].map(([l, t, r, b]) => [l / width, t / height, r / width, b / height]);
       }
       const signs =
-        /^(condos|signs-|blades-|scuffle|rocker|aquarist|guitars|cinema|washers|doors|surfaces|dialogue|clouds)/.test(
+        /^(condos|signs-|blades-|scuffle|rocker|aquarist|guitars|cinema|washers|doors|surfaces|clouds)/.test(
           basename(path),
         );
+      // Keep the shortest portrait on each sheet legible at conversation distance.
+      const portraitScale = closeup
+        ? Math.max(
+            1,
+            850 / Math.min(...frames.map(([, t, , b]) => (b - t) * height)),
+          )
+        : 1;
+      // Cap the sheet, not the source. Leave enough pixels per view for close inspection.
+      const name = basename(path);
+      const small = {
+        "wrapping.png": 384,
+        "rat.png": 320,
+        "rat-views.png": 448,
+      }[name];
+      const compactWidth =
+        small ??
+        {
+          "scraps.png": 480,
+          "containers.png": 960,
+          "drinks.png": 960,
+          "stock-clocks.png": 1000,
+          "stock-style.png": 1000,
+          "stock-food.png": 1000,
+          "stock-tech.png": 1000,
+          "stock-books.png": 1000,
+          "stock-equipment.png": 1100,
+          "washers.png": 1152,
+          "flowers.png": 1248,
+          "moss.png": 1152,
+          "scuffle.png": 1024,
+        }[name] ??
+        (name.startsWith("cinema-") ? 1152 : undefined);
       const data = await image
         .resize({
           width:
-            moss ||
+            compactWidth ??
+            (garden ||
             closeup ||
             motion ||
             booth ||
             basename(path) === "rain-stride.png"
-              ? width
+              ? Math.ceil(width * portraitScale)
               : portrait || salon || clients || laundry || work || containers
                 ? 1536
                 : signs
@@ -420,22 +455,25 @@ export const textures = {
                         basename(path),
                       )
                     ? 1280
-                    : 896,
-          withoutEnlargement: true,
+                    : 896),
+          withoutEnlargement: !closeup,
         })
         .webp({
-          quality:
-            moss ||
-            signs ||
-            portrait ||
-            containers ||
-            closeup ||
-            motion ||
-            booth
-              ? 95
-              : owner || chef || stock || takeaway
-                ? 92
-                : 89,
+          quality: small
+            ? 76
+            : compactWidth
+              ? 89
+              : garden ||
+                  signs ||
+                  portrait ||
+                  containers ||
+                  closeup ||
+                  motion ||
+                  booth
+                ? 95
+                : owner || chef || stock || takeaway
+                  ? 92
+                  : 89,
           effort: 2,
         })
         .toBuffer();

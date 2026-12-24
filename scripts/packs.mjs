@@ -9,7 +9,6 @@ function category(id) {
   if (id.endsWith(".mp3")) return "audio";
   if (id.startsWith("assets/motion/")) return "motion";
   if (/^assets\/(signs|blades)/.test(id)) return "signs";
-  if (id.startsWith("assets/dialogue-")) return "dialogue";
   if (/^assets\/(owners|chef|closeup|booth)/.test(id)) return "people";
   return "art";
 }

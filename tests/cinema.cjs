@@ -11,7 +11,7 @@ const { chromium } = require("playwright-core"),
  import {servicePrompt} from "./src/services.js"
  import {catScuffles,fightAudience} from "./src/scuffles.js"
  import {Box3} from "three"
- const {camera,ready,draw,scene}=renderer()
+ const {camera,ready,draw,scene,animate}=renderer()
  window.check=async()=>{
  await ready
  const pictures=[]
@@ -105,6 +105,25 @@ const { chromium } = require("playwright-core"),
    if(pictures.at(-1)[1]===pictures.at(-2)[1])throw Error("Static washer")
    shot(shop.kind+"-entry",shop,shop.washers,4,6,1.58)
  }
+ const repair=shops.find(s=>s.kind==="drone")
+ const fleet=repair.demo.drones
+ if(fleet.length!==4)throw Error("Missing flight docks")
+ const center=repair.entry.clone().setY(1.45).addScaledVector(repair.normal,-1.2)
+ shot("docks",repair,center,repair.frontage*.57,7,1.58)
+ for(const drone of fleet){
+   camera.position.copy(drone.home).addScaledVector(repair.normal,1.1)
+   camera.position.y=1.56
+   camera.lookAt(drone.home)
+   aim(performance.now())
+   if(document.querySelector("#service span").textContent!=="Flight check")throw Error("Missing Flight check")
+   document.querySelector("#service").click()
+   if(!drone.flying)throw Error("Wrong launch")
+ }
+ for(let i=1;i<=30;i++)animate(camera,7+i*.1)
+ if(fleet.some(d=>!d.flying||d.point.y<1.9))throw Error("No simultaneous flight")
+ shot("flight",repair,center,repair.frontage*.57,10,1.58)
+ for(let i=1;i<=53;i++)animate(camera,10+i*.1)
+ if(fleet.some(d=>d.flying||!d.point.equals(d.home)))throw Error("Missed landing")
  const pair=[-1,1].map(x=>({x,z:16,h:0,next:1,wait:0,route:[[x,16],[x,21]],sprite:{userData:{}}}))
  const fight=catScuffles(scene,pair,()=>0)
  const cloud=scene.children.at(-1)

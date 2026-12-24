@@ -1,7 +1,8 @@
 // Opposite exits use the inverse step on the ring of six-digit base-36 codes.
 export function doorLink(seed, side, ordinal) {
   const size = 36 ** 6;
-  const step = ((1 + ordinal + 16 * (side % 2)) * 1315423911) % size;
+  // The edge selects the neighbour. The ordinal only selects the arrival door.
+  const step = ((1 + 16 * (side % 2)) * 1315423911) % size;
   const value = parseInt(seed.replace("-", ""), 36) % size;
   const destination = (value + size + (side < 2 ? step : -step)) % size;
   const raw = destination.toString(36).toUpperCase().padStart(6, "0");

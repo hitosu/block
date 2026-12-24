@@ -11,8 +11,8 @@ Explore a rainy neighbourhood at night in first person. Follow a pedestrian, sto
 - The title screen suggests a **Block number** in XXX-XXX format. The initial choice uses randomness and the current time. Choose **Reroll** for another suggestion or type six letters or digits, with or without the hyphen.
 - Press **START** to load the block. The button fills from left to right and shows **LOADING** with a percentage. The first 70% tracks media downloads by size. When playing from local files, the indicator advances as each pack finishes loading. The rest covers scene preparation and graphics uploads. It reaches 100% after the first frame appears, then the menu closes. A normal visit starts on the central street.
 - The number determines the initial shop selection and layout, signs, arcade lineup and starting routes. Revisiting starts a new walk. Queues, orders, resident positions and pocket contents reset.
-- Select **BLOCK** in the corner to return to the menu. The input keeps the number and the address drops the active seed. Starting a walk puts the selected number in the URL. Select the number in the corner to copy it.
-- Each of the 44 perimeter doors has a segmented LED display showing the destination. A slash distinguishes zero from the letter O. Aim at a door within 3.85 metres to see its destination prompt. Press **E** or click to travel directly. The same door in the same block always leads to the same place.
+- Select **BLOCK** in the corner to return to the menu. The input keeps the number and the address drops the active seed. Starting a walk puts the selected number in the URL. Select the number in the corner to copy a link to the current block without the entry door or sound settings.
+- Each of the 44 perimeter doors has a segmented LED display showing the destination. A slash distinguishes zero from the letter O. Aim at a door within 3.85 metres to see its destination prompt. Press **E** or click to travel directly. Each side leads to one fixed neighbouring block. All the doors on that side show the same number. Any door on the opposite side of the neighbouring block leads back.
 - A brief loading overlay shows the destination number until the first view of the new street is ready. You arrive facing the street at the matching door on the opposite edge of the new block. The address updates in place with the block number and arrival door. Travel keeps the current page open and preserves the sound setting. Turn around and go back through the door to return to the original block.
 
 ## Controls and feedback
@@ -34,6 +34,14 @@ On phones, **START** requests fullscreen and a landscape orientation lock. If th
 
 Aim at a visible sign to read the shop name. A label without a key gives information only. Items must be visible and ready to collect. There are no payments, inventory management or quests. During a handover the item travels to its recipient and disappears. It does not stay in a walking character’s hands or float beside them.
 
+## Street wind
+
+Loose paper, packaging and scraps of cable drift on the roads within 14 metres of you. The wind changes direction and strength every 6–15 seconds, easing into occasional periods of complete calm. Buildings shelter the streets from crosswinds. Gusts sweep along the road and across open intersections. Paper slides, twists and lifts at the edges in stronger gusts. Cable drags slowly along the ground. Debris caught against a kerb settles until the wind can move it again. Bottles and cans stay where they landed.
+
+Occasionally a small rat darts between two nearby grates, then disappears below the road. It stays on clear stretches of street and is separate from the resident population.
+
+Steam rises from street grates in pulsing wisps. It rises almost vertically at the grate, then drifts with the same local gusts that move the paper. Buildings soften the crosswind. When the wind drops, the plume settles back above the grate.
+
 ## Residents
 
 Shopkeepers work at their own venues. The moving population includes pedestrians, four local cats and three drones. Sleepers stay beside the walls, outside the flow of foot traffic.
@@ -51,7 +59,7 @@ Shopkeepers work at their own venues. The moving population includes pedestrians
 
 Press **E** to talk to a pedestrian or shopkeeper. A pedestrian in the street stops and faces you for about five seconds. Looking around does not interrupt them. Walking away releases them to continue their route.
 
-Speech appears above the speaker on a translucent background. You only see a bubble when you can see the speaker. Once visible, the whole bubble draws over the scene so a wall cannot cut off the text. During a handover, visibility is checked separately for each participant. A short, varied sequence of soft tones marks the start of each line.
+Speech appears above the speaker on a translucent background. Each line is centred in the smallest of four widths that fits the text. The tail stays centred above the speaker. You only see a bubble when you can see the speaker. Once visible, the whole bubble draws over the scene so a wall cannot cut off the text. During a handover, visibility is checked separately for each participant. A short, varied sequence of soft tones marks the start of each line.
 
 There are 72 street conversations, 32 table conversations, 64 scripts for personality pairings and 50 conversations with shopkeepers. Each has four connected lines. Requests to join a table, fortunes and direct responses to you count separately.
 
@@ -95,12 +103,16 @@ When the cloud appears, up to three available pedestrians within five metres sto
 
 ## Picture and sound
 
-A quiet electric piano accompanies the walk. It softens indoors and during conversations and gives way to records playing in the vinyl shop.
+A quiet electric piano accompanies the walk. It softens indoors and gives way to records playing in the vinyl shop.
 
-Night traffic hums beneath the rain. Distant voices blend into a murmur that grows clearer as more pedestrians come within eight metres. It dips during speech and returns gradually. A passing car, a bicycle bell or a distant train horn occasionally cuts through. Walls soften and muffle traffic. New street sounds begin outdoors between lines of dialogue.
+Night traffic hums beneath the rain. Distant voices blend into a murmur that grows clearer as more pedestrians come within eight metres. Speech bubbles have a distinct voice cue. Music and ambient sounds keep their usual levels while characters talk. Nearby walkers make soft footsteps on wet pavement. A taxi, a scooter, a bicycle bell or a passing metro train occasionally cuts through. Walls soften and muffle traffic. New street sounds begin outdoors.
+
+Each of the 87 venues has its own continuous mix, including alternate tenants. Listen for water and a slow pump in the aquarium, a washing drum and splashing at Bubble Wash, or conversation over simmering stock at a noodle counter. The sound fades in over the last 1.5 metres before the entrance, follows the direction of the shop and fades out as you walk away. It softens during record playback and trailers.
+
+A bell rings as you enter a market stall. Listen near a shop to hear the work inside, from the clink of ice at a bar to scissors at the tailor or a wrench at the repair bench. Each shop template has three cues that vary in pitch and play without immediate repeats. Exhibits have their own sounds.
 
 - Buildings, built-in lights, furniture and machine cabinets are three-dimensional. People, animals, merchandise and small props are illustrated. Seated characters appear in full, with food shown separately.
 - Walking around an object changes the view. Silhouettes can overlap. A shelf behind a worker must leave the face visible, while a counter in front hides the legs. Feet meet the ground and items rest on surfaces. Head and body scale stay consistent across poses.
 - Signs hang flat on walls or project on double-sided brackets. Indoor and outdoor panels preserve the artwork’s proportions. Light comes from visible lamps, neon and screens. Mirrors at the tailor, barber, nail salon and tattoo studio show an illustrated reflection that shifts with the viewing angle. The frame stays put. Passers-by do not appear in the reflection.
 - Layers of residential towers form the skyline. Streets vary in finishes, silhouettes in lit windows and reflections on wet roads. Clouds should look natural even directly overhead.
-- Sound defaults to on and starts after player input. Sound and fullscreen controls sit at the top right. Rain softens indoors. Occasional local sounds fade with distance from their source. See the [sound credits](../src/audio/CREDITS.md) for recording sources and licences.
+- Sound defaults to on and starts after player input. Sound and fullscreen controls sit at the top right. Rain softens indoors. Occasional local sounds fade with distance from their source. See the [sound credits](../src/audio/CREDITS.md) for details on the sound library.

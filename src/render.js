@@ -1,12 +1,16 @@
+import { handGame } from "./handGame.js";
+import { roomActions } from "./roomActions.js";
+import { cameras } from "./instruments.js";
+import { sewerRat } from "./rat.js";
 import { setSeed } from "./routes.js";
+import { streetWind } from "./wind.js";
 import { showroom } from "./showpieces.js";
 import { vinylDisplays } from "./vinyl.js";
 import { printRoom } from "./workshops.js";
 import { salonMirror } from "./salonMirror.js";
 import { displays } from "./exhibits.js";
 import { arcadeDisplays } from "./arcade.js";
-import { spriteMaps } from "./cast.js";
-import { dialogueReady } from "./dialogue.js";
+import { isWalker, roster, spriteMaps } from "./cast.js";
 import facades from "./assets/surfaces-facades.png";
 import shutters from "./assets/surfaces-shutters.png";
 import skyline from "./assets/condos.png";
@@ -20,7 +24,7 @@ import { residents } from "./windows.js";
 import { grade } from "./grade.js";
 import * as T from "three";
 import { atlas, checkpointArt, rand } from "./art.js";
-import { district, gates, lights, vents } from "./district.js";
+import { district, gates, lights, vents, walls } from "./district.js";
 
 // Bake overlapping light sources into a half-meter irradiance grid.
 function bake() {
@@ -207,12 +211,90 @@ void main(){
  vec3 c=mix(haze(base),refl,.16+pool*.47)+refl*refl*.48;
  gl_FragColor=vec4(c,1.);
 }`;
+// Reconstruct only nearby poses. Keep separate pools so a crowd cannot
+// displace the shopkeeper in front of the camera.
+function characterDetails(gl, staff = false) {
+  const slots = [];
+  const sheet = { value: null },
+    rect = { value: new T.Vector4() };
+  const quad = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms: { sheet, rect },
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `varying vec2 v;
+      void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `varying vec2 v;
+      uniform sampler2D sheet;
+      uniform vec4 rect;
+      void main(){
+        vec2 stepUV=1./vec2(textureSize(sheet,0));
+        vec2 uv=rect.xy+v*rect.zw;
+        vec2 f=fract(uv/stepUV-.5);
+        uv+=(smoothstep(0.,1.,f)-f)*stepUV*.55;
+        vec2 dx=vec2(stepUV.x,0.),dy=vec2(0.,stepUV.y);
+        vec4 c=texture2D(sheet,uv);
+        vec4 blur=.25*(texture2D(sheet,uv+dx)+texture2D(sheet,uv-dx)
+                     +texture2D(sheet,uv+dy)+texture2D(sheet,uv-dy));
+        // Limit contrast at ink edges and preserve premultiplied alpha.
+        vec3 detail=clamp((c.rgb-blur.rgb)*.65,vec3(-.075),vec3(.075));
+        gl_FragColor=vec4(clamp(c.rgb+detail*min(c.a,blur.a),0.,c.a),c.a);
+      }`,
+    }),
+  );
+  quad.frustumCulled = false;
+  const view = new T.Camera();
+  const limit = staff ? 4 : 8;
+  const height = staff ? 864 : 576;
+  const width = staff ? 768 : 384;
+  return (actors, camera) => {
+    let used = 0;
+    for (const actor of actors) {
+      if (
+        !actor.visible ||
+        actor.position.distanceToSquared(camera.position) > 16
+      )
+        continue;
+      const u = actor.material.uniforms,
+        source = u.sheet.value,
+        frame = u.rect.value;
+      if (
+        !source?.image ||
+        (!staff && source !== roster[actor.userData.resident].map) ||
+        source.image.height * Math.abs(frame.w) >= (staff ? height : 500)
+      )
+        continue;
+      const slot = (slots[used++] ??= {
+        target: new T.WebGLRenderTarget(width, height, {
+          depthBuffer: false,
+          generateMipmaps: staff,
+          minFilter: staff ? T.LinearMipmapLinearFilter : T.LinearFilter,
+        }),
+        frame: new T.Vector4(),
+      });
+      if (slot.source !== source || !slot.frame.equals(frame)) {
+        slot.source = sheet.value = source;
+        rect.value.copy(frame);
+        slot.frame.copy(frame);
+        gl.setRenderTarget(slot.target);
+        gl.render(quad, view);
+      }
+      u.sheet.value = slot.target.texture;
+      frame.set(0, 0, 1, 1);
+      if (used === limit) break;
+    }
+  };
+}
+
 export function renderer(progress) {
   const gl = new T.WebGLRenderer({
     antialias: true,
     powerPreference: "high-performance",
   });
   document.body.append(gl.domElement);
+  const detail = characterDetails(gl);
+  const staffDetail = characterDetails(gl, true);
   T.Cache.enabled = true;
   const camera = new T.PerspectiveCamera(68, 1, 0.042, 190);
   const mirror = camera.clone(),
@@ -298,6 +380,8 @@ export function renderer(progress) {
     uniforms.signs.value = signAtlas(gates);
     uniforms.surfaces.value.anisotropy = 4;
     const drawProps = smallProps(scene, uniforms, common);
+    const rat = sewerRat(scene, vents, walls);
+    const blow = streetWind(scene, walls, shader);
     uniforms.field.value = bake();
     const vertex =
       "void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}";
@@ -445,12 +529,19 @@ export function renderer(progress) {
     rain.frustumCulled = false;
     scene.add(rain);
     for (const shop of shops) if (shop.mirror) salonMirror(scene, shop);
+    const lenses = cameras(shops, camera);
     const show = showroom(scene, shops);
     const updatePress = printRoom(scene, shops);
     const updateVinyl = vinylDisplays(scene, shops);
     const updateExhibits = displays(scene, shops);
     const screens = arcadeDisplays(scene, shops);
     const animate = population(scene, uniforms, common);
+    const armShop = shops.find((s) => s.duelPoint);
+    if (armShop) armShop.duel = handGame(scene, armShop);
+    const rooms = roomActions(scene, shops, gates);
+    scene.userData.activities = rooms.targets;
+    const walkers = scene.children.filter((o) => isWalker(o.userData.resident));
+    const staff = scene.children.filter((o) => o.userData.owner !== undefined);
     // All TextureLoader requests were issued in this same task. Wait for the
     // separate canvas atlases too before exposing any gameplay.
     // Weight completed stages, including GPU upload and the first render.
@@ -468,7 +559,6 @@ export function renderer(progress) {
     const ready = Promise.all([
       texturesReady,
       uniforms.signs.value.userData.ready,
-      dialogueReady,
     ]).then(async () => {
       if (!progress) return;
       progress(88);
@@ -492,12 +582,19 @@ export function renderer(progress) {
       animate,
       ready,
       draw(t) {
+        rooms.update();
+        lenses.before();
         screens(t);
         updateExhibits(camera, t);
         updateVinyl(camera);
         updatePress(camera);
         show(camera, t);
         animate(camera, t);
+        armShop?.duel.update(camera);
+        rat(camera, t);
+        const ventWind = blow(camera.position, t);
+        detail(walkers, camera);
+        staffDetail(staff, camera);
         for (const shop of shops)
           uniforms.glowLevel.value[shop.id] = brightness(shop, t);
         uniforms.time.value = t;
@@ -512,7 +609,8 @@ export function renderer(progress) {
         rain.visible = true;
         gl.setRenderTarget(target);
         renderView(camera);
-        finish(gl, camera);
+        finish(gl, camera, ventWind);
+        lenses.after(gl.domElement);
         if (pendingDisposal) {
           for (const material of pendingDisposal) material.dispose();
           pendingDisposal = null;
@@ -536,8 +634,10 @@ function releaseScene(scene, uniforms) {
     for (const mat of [obj.material].flat()) {
       materials.add(mat);
       if (mat.map) resources.add(mat.map);
+      if (mat.matcap) resources.add(mat.matcap);
       for (const { value } of Object.values(mat.uniforms || {}))
-        if (value?.isTexture) resources.add(value);
+        if (value?.isTexture && !value.isRenderTargetTexture)
+          resources.add(value);
     }
   });
   for (const resource of resources) if (!keep.has(resource)) resource.dispose();

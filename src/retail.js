@@ -135,8 +135,11 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     ornament(pos, shop.normal, "pendant", u, 2.55, z, 0.53, 0.34, color);
     light(u, 2.44, z, color, 4.2, 0.94, 0.75);
   };
-  lamp(merch, -1.06, shop.dish >= 0 ? 0xffb362 : tint);
-  if (!corner) lamp(x - hand * 1.69, -1.47, 0xffdeab);
+  if (kind === "drone") lamp(x, -1.34, tint);
+  else {
+    lamp(merch, -1.06, shop.dish >= 0 ? 0xffb362 : tint);
+    if (!corner) lamp(x - hand * 1.69, -1.47, 0xffdeab);
+  }
   light(x, 2.61, 0.24, tint, 3.85, 0.48);
   function plinth(u, z, width, height, depth, color = wall) {
     place("case", u, 0.1 + height / 2, z, width, height, depth, color);
@@ -148,6 +151,11 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     place("ring", u, y, z, d, d, d, c, emit, Math.PI / 2);
   }
   function item(u, y, z, s, j) {
+    if (shop.demo?.tools && !shop.station)
+      shop.demo.tools.push({
+        point: pos(u, y + 0.14, z),
+        index: j % shop.demo.buttons.length,
+      });
     if (kind === "keys") {
       stock.push({
         index: 32 + ((j + Math.round(y * 3)) % 4),
@@ -186,7 +194,6 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       bike: [0, 1, 2, 3],
       tools: [2],
       repair: [2],
-      drone: [4],
       radio: [5],
       junk: [6],
       arcade: [7],
@@ -570,6 +577,50 @@ export function retail(shop, corner, place, obstacle, light, pos) {
           );
       }
     }
+  } else if (kind === "drone") {
+    // Each dock has its own departure lane, even in a corner unit.
+    const drones = [];
+    const dock = (u, z, top, side) => {
+      const size = 0.29;
+      place("drum", u, top + 0.022, z, 0.51, 0.044, 0.51, dark);
+      place("drum", u, top + 0.046, z, 0.46, 0.008, 0.46, tint, -2);
+      const point = pos(u, top + 0.05 + size / 2, z);
+      const i = drones.length;
+      const flight = {
+        point,
+        home: point.clone(),
+        flying: false,
+        elapsed: 0,
+        side,
+        duration: 6.4 + i * 0.56,
+        target: pos(
+          x + side * w * (i === 1 ? 0.27 : 0.1),
+          1.98 + (i % 2) * 0.37,
+          z > -1 ? -2.12 : -0.46,
+        ),
+      };
+      drones.push(flight);
+      stock.push({
+        index: 4,
+        point,
+        size,
+        normal: shop.normal,
+        angle: -side * 0.42,
+        flight,
+      });
+    };
+    desk(merch, -0.48, width);
+    for (const dir of [-1, 1])
+      dock(merch + hand * dir * width * 0.26, -0.48, shop.perch.y, hand);
+    shop.perch = null;
+    for (const z of [-0.56, -1.95])
+      dock(
+        opposite,
+        z,
+        plinth(opposite, z, 0.76, z > -1 ? 0.67 : 0.96, 0.72, metal),
+        -hand,
+      );
+    shop.demo = { drones, tile: 1, count: 0, point: drones[0].point };
   } else if (kind === "arcade") {
     fitArcade(shop, x, w, pos, obstacle, light);
   } else if (role >= 0) {
@@ -584,8 +635,19 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     const h = [1.46, 0.91, 0.39][role];
     shop.host = pos(center - (stage ? 0.31 : 0.5), 0, depth + 0.03);
     shop.station = { role, target: pos(target, top, depth) };
+    if (role === 1)
+      shop.demo.tools.push({
+        point: pos(target, top + h / 2, depth),
+        index: 0,
+      });
+    if (bench) {
+      const u = x + w / 2 - 0.83;
+      const y = plinth(u, -0.58, 1.18, 0.78, 0.74, metal);
+      shop.demo.point = pos(u, y, -0.58);
+    }
     stock.push({
       index: 28 + role,
+      rotor: role === 1 ? shop.demo : null,
       point: pos(target, top + h * 0.5, depth),
       normal: shop.normal,
       size: h,
@@ -657,6 +719,13 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     } else shelf(x, -2.57, w * 0.68, corner ? 3 : 5, 1);
   } else if (shop.format !== "shop") {
     counter(shop, x, w, hand, place, pos, plinth, obstacle, ring);
+    if (kind === "limb" || kind === "chips") {
+      const u = x - hand * (w * 0.5 - 0.92);
+      const top = plinth(u, -0.56, 1.16, 0.79, 0.77, metal);
+      if (kind === "limb") shop.duelPoint = pos(u, top, -0.56);
+      else shop.demo.point = pos(u, top, -0.56);
+      place("bar", u, top - 0.14, -0.165, 1.02, 0.026, 0.02, 0x52efda, -2);
+    }
   } else if (service) {
     shop.host = pos(x, 0, -1.58);
     const mirrorX = x - hand * (kind === "barber" ? 0.45 : 0.83);

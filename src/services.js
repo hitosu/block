@@ -5,7 +5,13 @@ import { Ray, Vector3 } from "three";
 import { activate } from "./exhibits.js";
 import { gates } from "./district.js";
 import { machines } from "./retail.js";
-import { caption, deck, greetingDeck } from "./dialogue.js";
+import {
+  caption,
+  deck,
+  greetingDeck,
+  speakerVisible,
+  thanks,
+} from "./dialogue.js";
 import { feline } from "./streetLife.js";
 import { purchase } from "./counters.js";
 import { shops } from "./shops.js";
@@ -110,10 +116,15 @@ export function servicePrompt(
   }
   const talkers = scene.children.filter(
     (o) =>
+      o.userData.salon !== undefined ||
       o.userData.sleeper !== undefined ||
       o.userData.resident !== undefined ||
       o.userData.owner !== undefined,
   );
+  const flowers = shops.find(
+    (s) => s.kind === "flower" && s.variant !== 6 && s.demo?.gardens,
+  )?.demo;
+  const gratitude = deck(thanks.length, Math.random);
   const say = caption(scene);
   const ray = new Vector3(),
     diff = new Vector3();
@@ -150,6 +161,7 @@ export function servicePrompt(
   let current,
     reply,
     noteUntil = 0;
+  const duel = shops.find((s) => s.duel)?.duel;
   const fortune = deck(16, Math.random);
   const cinemas = shops.filter((s) => s.monitors);
   const demos = shops.filter((s) => s.demo);
@@ -160,7 +172,8 @@ export function servicePrompt(
   const fitting = shops.find((s) => s.fitting)?.fitting;
   const games = shops.flatMap((s) => s.cabinets || []);
   function trigger(target) {
-    if (target?.cinema) target.cinema.playTrailer(target.index);
+    if (target?.duel) target.duel.play(target.index);
+    else if (target?.cinema) target.cinema.playTrailer(target.index);
     else if (target?.demo) tryDemo(target.demo, target.index);
     else if (target?.cheer) target.cheer();
     else if (target?.mic) target.mic.start();
@@ -222,6 +235,12 @@ export function servicePrompt(
       if (!hit || t * 0.14 < hit.score) hit = { ...action, score: t * 0.14 };
     }
     if (!seat) {
+      hit = duel?.hit(camera.position, ray);
+      for (const activity of scene.userData.activities ?? [])
+        test(activity.point, activity.radius, {
+          activity,
+          label: activity.label,
+        });
       for (const cinema of cinemas)
         cinema.monitors.forEach((point, index) =>
           panel(point, cinema.normal, 0.68, 0.51, {
@@ -231,6 +250,43 @@ export function servicePrompt(
           }),
         );
       for (const demo of demos) {
+        if (demo.kind === "repair" || demo.kind === "chips") {
+          const pick = demo.demo.switches?.hit(camera.position, ray);
+          if (pick && (!hit || pick.score < hit.score)) hit = { demo, ...pick };
+          continue;
+        }
+        if (demo.demo.gardens) {
+          if (demo.demo.stems.length === 3 || demo.demo.gift) continue;
+          demo.demo.gardens.forEach((p, index) =>
+            test(p.clone().setY(p.y + 0.28), 0.32, {
+              demo,
+              index,
+              label:
+                demo.variant === 6
+                  ? "Lure fireflies here"
+                  : "Pick " +
+                    [
+                      "peonies",
+                      "sunflowers",
+                      "irises",
+                      "roses",
+                      "lilies",
+                      "hydrangeas",
+                    ][index] +
+                    " · " +
+                    ((demo.demo.stems.length % 3) + 1) +
+                    "/3",
+            }),
+          );
+          continue;
+        }
+        if (demo.demo.drones) {
+          demo.demo.drones.forEach(({ point, flying }, index) => {
+            if (!flying)
+              test(point, 0.235, { demo, index, label: "Flight check" });
+          });
+          continue;
+        }
         if (demo.demo.guitars) {
           demo.demo.guitars.forEach(({ point, size, label }, index) =>
             panel(point, demo.normal, size * 0.42, size, {
@@ -241,8 +297,21 @@ export function servicePrompt(
           );
           continue;
         }
-        const { point, size, label } = demo.demo;
-        panel(point, demo.normal, size, size, { demo, label });
+        const { point, size, buttons, tools } = demo.demo;
+        const width = size / buttons.length;
+        for (const { point, index } of tools)
+          test(point, demo.kind === "bike" ? 0.39 : 0.18, {
+            demo,
+            index,
+            label: buttons[index],
+          });
+        buttons.forEach((label, index) => {
+          const center = point.clone(),
+            offset = (index - (buttons.length - 1) / 2) * width;
+          center.x += demo.normal.z * offset;
+          center.z -= demo.normal.x * offset;
+          panel(center, demo.normal, width, size, { demo, index, label });
+        });
       }
       if (
         club &&
@@ -252,7 +321,13 @@ export function servicePrompt(
         test(club.mic.point, 0.47, { mic: club.mic, label: "Tell a joke" });
       if (printer) {
         const { point, options } = printer.press;
-        test(point, 0.36, { printer, label: "Print next design" });
+        test(point, 0.36, {
+          printer,
+          label:
+            printer.variant === 7 && Number.isFinite(printer.press.since)
+              ? "Re-ink this block"
+              : "Print next design",
+        });
         options.forEach(({ point, size, title }, index) =>
           panel(point, printer.normal, size, size, {
             printer,
@@ -348,6 +423,21 @@ export function servicePrompt(
       }
     for (const actor of talkers) {
       if (!actor.visible) continue;
+      if (flowers?.stems.length === 3) {
+        const point = actor.position.clone();
+        point.y += actor.scale.y * 0.17;
+        if (
+          point.distanceToSquared(camera.position) < 3.85 ** 2 &&
+          speakerVisible(scene, actor, camera)
+        )
+          test(point, Math.max(0.35, Math.min(0.65, actor.scale.y * 0.37)), {
+            actor,
+            gift: true,
+            label: "Give bouquet",
+          });
+        continue;
+      }
+      if (actor.userData.salon !== undefined) continue;
       if (actor.userData.sleeper !== undefined) {
         test(actor.position, 0.6, { actor, row: 16, label: "Talk" });
         continue;
@@ -431,6 +521,7 @@ export function servicePrompt(
   function begin(tap) {
     if (document.getElementById("menu")) return;
     current = focus(tap);
+    if (current?.activity) return current.activity.run();
     if (current?.meal) {
       current.meal.state = "eating";
       current.meal.flight = { buyer: camera, t: 0 };
@@ -441,6 +532,7 @@ export function servicePrompt(
     if (current?.stand) return stand();
     if (current?.seat) return sit(current.seat);
     if (
+      current?.duel ||
       current?.cinema ||
       current?.demo ||
       current?.cheer ||
@@ -479,6 +571,22 @@ export function servicePrompt(
           remaining: 5,
         };
       }
+      if (current.gift) {
+        flowers.gift = { actor, at: now, stems: flowers.stems };
+        flowers.stems = [];
+        const purring = resident !== undefined && feline(resident);
+        if (purring) actor.userData.purrUntil = now + 2500;
+        actor.userData.nextReply = now + 3000;
+        reply = {
+          actor,
+          row: "flowers",
+          line: gratitude(),
+          purring,
+          end: now + 3000,
+        };
+        button.hidden = true;
+        return;
+      }
       if (now < (actor.userData.nextReply ?? 0)) return;
       actor.userData.nextReply = now + 2250;
       let index;
@@ -513,12 +621,23 @@ export function servicePrompt(
   window.addEventListener("keydown", onKey);
   function update(now) {
     if (reply && now < reply.end && reply.actor.visible)
-      say({ sprite: reply.actor }, reply.row, reply.line, camera, false, true);
+      say(
+        { sprite: reply.actor, purring: reply.purring },
+        reply.row,
+        reply.line,
+        camera,
+        false,
+        true,
+      );
     else if (reply) {
       say();
       reply = null;
     }
     current = focus();
+    for (const s of demos)
+      if (s.demo.switches)
+        s.demo.switches.hover = current?.demo === s ? current.index : -1;
+    if (duel) duel.hover = current?.duel ? current.index : -1;
     const title = (!current || current.stand) && signName();
     if (title && !current) current = { label: title };
     button.disabled = !!title && !current?.stand;

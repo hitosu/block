@@ -129,6 +129,28 @@ const assert = require("node:assert/strict");
         loads.push(r.url());
     });
     await enter();
+    const copied = await page.evaluate(async () => {
+      let link;
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (value) => {
+            link = value;
+          },
+        },
+      });
+      document.getElementById("blockCode").click();
+      return link;
+    });
+    const destination = new URL(page.url());
+    destination.search = "";
+    destination.hash =
+      "seed=" + new URLSearchParams(destination.hash.slice(1)).get("seed");
+    assert.equal(copied, destination.href);
+    await page.waitForFunction(
+      (code) => document.getElementById("blockCode").textContent === code,
+      new URLSearchParams(destination.hash.slice(1)).get("seed"),
+    );
     assert.notDeepEqual(await layout(), original);
     assert.deepEqual(await enter(), initial);
     assert.deepEqual(await layout(), original);

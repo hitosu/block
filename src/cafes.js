@@ -250,7 +250,7 @@ export function cafeVisits(scene, actors) {
       group: g,
       stop: shop,
       pose: 0,
-      drink: false,
+      drinkWait: 0,
     });
     g.guests.push(v);
     travel(v, bar ? "bar" : "cafe", lane(shop, shop.entry, dir * 0.84));
@@ -304,7 +304,10 @@ export function cafeVisits(scene, actors) {
         !g.player &&
         g.linger == null &&
         (!g.guests.length ||
-          (!g.prefersSolo && !g.closing && g.guests.length === 1 && g.clock < 9)),
+          (!g.prefersSolo &&
+            !g.closing &&
+            g.guests.length === 1 &&
+            g.clock < 9)),
     );
     const open = available.filter((g) => g.guests.length);
     if (
@@ -459,6 +462,8 @@ export function cafeVisits(scene, actors) {
       shop.customer = true;
       v.elapsed += dt;
       if (shop.demo && v.elapsed <= dt) tryDemo(shop);
+      if (shop.duel && v.elapsed <= dt)
+        shop.duel.play(Math.floor(Math.random() * 3), true);
       if (shop.fitting && v.elapsed >= 3 && v.elapsed - dt < 3) {
         shop.fitting.look = (shop.fitting.look + 1) % 4;
         soundEvent(shop.fitting.point, "cloth");
@@ -618,6 +623,26 @@ export function cafeVisits(scene, actors) {
     g.rollIn += 5;
     if (random() < 0.3) redirectWalker(g.shop, g);
   }
+  function serveDrinks(shop, seated, dt, leaving) {
+    for (const v of seated) {
+      v.drinkWait = Math.max(0, v.drinkWait - dt);
+      if (leaving || v.drinkWait <= 0) {
+        const [x, z] = local(
+          shop,
+          shop.stoolCenter + v.dir * shop.stoolOffset,
+          0.56,
+        );
+        const distance = (slot) =>
+          (slot.origin.x - x) ** 2 + (slot.origin.z - z) ** 2;
+        const slot = shop.slots
+          .filter((slot) => !slot.empty)
+          .sort((a, b) => distance(a) - distance(b))[0];
+        // An empty counter costs a turn. Departure replaces the next turn.
+        if (!leaving) v.drinkWait = 10 + Math.random() * 10;
+        if (slot) purchase(shop, v.a.sprite, slot);
+      }
+    }
+  }
   function dine(g, dt, camera) {
     invite(g, dt);
     const { shop, guests } = g;
@@ -628,18 +653,12 @@ export function cafeVisits(scene, actors) {
     if (!guests.length || g.closing) return;
     const seated = guests.filter((v) => v.stage === "meal");
     if (!seated.length) return;
-    if (!g.table && seated.some((v) => !v.drink)) g.served = false;
-    if (!g.chatOnly && !g.served) {
-      if (!g.table) {
-        if (!shop.refill) {
-          const buyer = seated.find((v) => !v.drink);
-          if (buyer && purchase(shop, buyer.a.sprite)) buyer.drink = true;
-          g.served = guests.every((v) => v.drink);
-        }
-      } else if (!shop.task)
-        shop.task = { elapsed: 0, group: g, table: g.table };
+    if (g.table && !g.chatOnly && !g.served && !shop.task)
+      shop.task = { elapsed: 0, group: g, table: g.table };
+    if (seated.length !== guests.length) {
+      if (!g.table) serveDrinks(shop, seated, dt, false);
+      return;
     }
-    if (seated.length !== guests.length) return;
     if (!g.chats && seated.length === 2) {
       const actors = seated.map((v) => v.a);
       // Draw consecutive scripts from the shuffled decks to avoid repeats.
@@ -652,6 +671,7 @@ export function cafeVisits(scene, actors) {
       g.linger != null
         ? (g.linger -= dt) <= 0
         : g.clock >= soloSeconds * (together ? 2 : 1);
+    if (!g.table) serveDrinks(shop, seated, dt, leaving);
     const t = g.clock,
       half = t < soloSeconds ? 0 : 1,
       chat = g.chats?.[half],

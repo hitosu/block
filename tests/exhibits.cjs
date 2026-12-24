@@ -6,9 +6,10 @@ const { chromium } = require("playwright-core"),
       resolveDir: process.cwd(),
       contents: `
  import {shops,shopCatalog} from "./src/shops.js"
- import {serviceVoices} from "./src/dialogue.js"
- import skyPage from "./src/assets/dialogue-skies0.png"
+ import {serviceVoices,drawCaption,bubbleWidths} from "./src/dialogue.js"
+ import skyPage from "./dialogue/skies.txt"
  import {activate} from "./src/exhibits.js"
+ import {isWalker} from "./src/cast.js"
  import {switchHologram} from "./src/planetarium.js"
  import {watchProjection,activityStop} from "./src/neighborhood.js"
  import {Box3} from "three"
@@ -17,9 +18,7 @@ const { chromium } = require("playwright-core"),
  const {camera,ready,draw,scene}=renderer()
  window.check=async()=>{
  await ready
- const skyText=new Image()
- skyText.src=skyPage
- await skyText.decode()
+ const skyText=skyPage.trim().split(String.fromCharCode(10)).map(s=>s.trim().split("|"))
  const update=servicePrompt(camera,scene), button=document.querySelector("#service")
  const replyBubble=scene.children.at(-1)
  const list=shops.filter(s=>s.display)
@@ -73,11 +72,28 @@ const { chromium } = require("playwright-core"),
   d.since=-1000
  }
  const old=d.value
+ if(s.exhibit===1 && !isWalker(d.subject))throw Error("Missing initial portrait")
  button.click()
  if(d.value!==old+1)throw Error(d.label+" blocked by "+button.innerText)
  button.click()
  if(d.value!==old+1)throw Error("No cooldown")
  d.since-=1700
+ if(s.exhibit===1){
+   if(d.subject!=null)throw Error("Player got a pedestrian photo")
+   camera.position.copy(d.point).addScaledVector(s.normal,1.45)
+   camera.lookAt(d.point)
+   draw(++tick)
+   extra.push(['error',document.querySelector('canvas').toDataURL()])
+   const visitor={stop:s,nodes:[[0,0,3,0]],stage:"watch",a:{x:0,z:0,sprite:{userData:{resident:0}}}}
+   s.audience??=new Map()
+   s.audience.set(visitor,0)
+   activityStop(visitor)
+   s.audience.delete(visitor)
+   if(d.subject!==0)throw Error("Wrong visitor photo")
+   d.since-=1000
+   draw(++tick)
+   extra.push(['visitor',document.querySelector('canvas').toDataURL()])
+ }
  if(s.exhibit===2){
    const tank=scene.getObjectByName("Jellyfish Aquarium")
    const swimmers=tank.children.filter(o=>o.isGroup)
@@ -159,7 +175,7 @@ const { chromium } = require("playwright-core"),
    const voice=serviceVoices(overlay)
    voice.update(camera,0)
    const sample=document.createElement("canvas")
-   sample.width=512
+   sample.width=bubbleWidths.at(-1)
    sample.height=120
    const ctx=sample.getContext("2d")
    const seen=new Set()
@@ -173,8 +189,7 @@ const { chromium } = require("playwright-core"),
      if(seen.has(shown))throw Error("Repeated astronomer line")
      seen.add(shown)
      if(![0,1,2,3].some(j=>{
-       ctx.clearRect(0,0,512,120)
-       ctx.drawImage(skyText,-512*j,-120*variant)
+       drawCaption(ctx,skyText[variant][j])
        return sample.toDataURL()===shown
      }))throw Error("Wrong sky commentary "+variant)
    }
