@@ -15,6 +15,36 @@ const dark = 0x191827,
   metal = 0x57637a,
   wood = 0x78423e;
 
+export function interiorSign(shop, x, w, place, light) {
+  const { id, kind } = shop;
+  const signY =
+    shop.key === "volt"
+      ? 2.43
+      : kind === "arcade" || shop.exhibit !== undefined
+        ? 2.31
+        : 2.17;
+  const [span, height] = signSize(
+    shop,
+    w * 0.78,
+    kind === "arcade" ? 0.42 : shop.key === "volt" ? 0.56 : 0.78,
+  );
+  // Recess the light into the upper trim so it cannot obscure the artwork.
+  const stripY = signY + height / 2 + 0.054;
+  place(
+    "panel",
+    x,
+    signY + 0.03,
+    -2.797,
+    span + 0.06,
+    height + 0.12,
+    0.05,
+    dark,
+  );
+  place("panel", x, signY, -2.76, span, height, 0.03, 0xffffff, 32 + id * 2);
+  place("bar", x, stripY, -2.765, span - 0.06, 0.036, 0.036, 0xffdfba, -2);
+  light(x, stripY, -2.57, 0xffdfba, 3.55, 0.8);
+}
+
 export function retail(shop, corner, place, obstacle, light, pos) {
   const { id, tint, kind } = shop;
   const x = -corner * 1.48,
@@ -99,24 +129,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
         wall,
       );
   place("bar", x, 2.61, 0.24, w * 0.76, 0.047, 0.047, tint, -2);
-  place(
-    "panel",
-    x,
-    shop.key === "volt"
-      ? 2.43
-      : kind === "arcade" || shop.exhibit !== undefined
-        ? 2.31
-        : 2.17,
-    -2.76,
-    ...signSize(
-      shop,
-      w * 0.78,
-      kind === "arcade" ? 0.42 : shop.key === "volt" ? 0.56 : 0.78,
-    ),
-    0.03,
-    0xffffff,
-    32 + id * 2,
-  );
+  interiorSign(shop, x, w, place, light);
   const lamp = (u, z, color) => {
     place("rod", u, 2.83, z, 0.022, 0.34, 0.022, metal);
     ornament(pos, shop.normal, "pendant", u, 2.55, z, 0.53, 0.34, color);
@@ -124,8 +137,6 @@ export function retail(shop, corner, place, obstacle, light, pos) {
   };
   lamp(merch, -1.06, shop.dish >= 0 ? 0xffb362 : tint);
   if (!corner) lamp(x - hand * 1.69, -1.47, 0xffdeab);
-  place("bar", x, 2.54, -2.57, w * 0.66, 0.057, 0.05, 0xffdfba, -2);
-  light(x, 2.54, -2.57, 0xffdfba, 3.55, 0.8);
   light(x, 2.61, 0.24, tint, 3.85, 0.48);
   function plinth(u, z, width, height, depth, color = wall) {
     place("case", u, 0.1 + height / 2, z, width, height, depth, color);

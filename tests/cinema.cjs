@@ -6,6 +6,7 @@ const { chromium } = require("playwright-core"),
       resolveDir: process.cwd(),
       contents: `
  import {shops,signSize,shopCatalog} from "./src/shops.js"
+ import {interiorSign} from "./src/retail.js"
  import {renderer} from "./src/render.js"
  import {servicePrompt} from "./src/services.js"
  import {catScuffles,fightAudience} from "./src/scuffles.js"
@@ -21,10 +22,24 @@ const { chromium } = require("playwright-core"),
  }
  for(const face of scene.userData.signs)
    checkSign(face.shop,face.width,face.height,face.center.y>3&&face.shop.mount==="vertical")
- if(shops.every(s=>s.key===s.id))for(const item of shopCatalog){
-   const s={...shops[item.template],...item}
+ for(const item of shopCatalog){
+   const {variant,exhibit,tile,sign,...base}=shops[item.template]
+   const s={...base,...item}
    for(const width of [2,5])checkSign(s,...signSize(s,width,1))
+   if(s.kind==="cafe")continue
+   for(const width of [4.29,7.29]){
+     const parts=[]
+     interiorSign(s,0,width,(kind,x,y,z,w,h,d)=>parts.push({kind,x,y,z,w,h,d}),()=>{})
+     const [frame,face,strip]=parts
+     checkSign(s,face.w,face.h)
+     if(frame.w<=face.w||frame.w>face.w+.1||strip.w>face.w||
+        strip.y-strip.h/2<=face.y+face.h/2||strip.y+strip.h/2>frame.y+frame.h/2||
+        strip.z-strip.d/2>frame.z+frame.d/2||strip.z+strip.d/2>face.z+face.d/2)
+       throw Error(s.name+" misaligned sign trim at "+width)
+   }
  }
+ const dome=scene.userData.signs.find(f=>f.shop.exhibit===0&&f.center.y<3)
+ if(dome)shot("planetarium-sign",dome.shop,dome.center,2,0,1.58)
  const opt=shops[0]
  const sign=scene.userData.signs.find(f=>f.shop===opt&&f.center.y<3)
  if(sign)shot("optics",opt,sign.center,2.3,0,1.58)
