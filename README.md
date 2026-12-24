@@ -1,6 +1,6 @@
 # BLOCK
 
-**[Play BLOCK](https://hitosu.github.io/block/)** · [Start with AAA-004](https://hitosu.github.io/block/#seed=AAA-004) · [Game design](docs/design.md) · [Shop directory](docs/catalog.md)
+**[Play BLOCK](https://hitosu.github.io/block/)** · [Start with ZEN-107](https://hitosu.github.io/block/#seed=ZEN-107) · [Game design](docs/design.md) · [Shop directory](docs/catalog.md)
 
 A first-person night walk through a rainy neighbourhood. Follow a parcel drone to its next delivery, share a booth with a stranger or take the stage at Open Mic. If a crowd stops in the street, check what the cats are doing.
 
@@ -8,9 +8,9 @@ A first-person night walk through a rainy neighbourhood. Follow a parcel drone t
 
 ## Three walks to try
 
-- [AAA-004](https://hitosu.github.io/block/#seed=AAA-004) · Water a bonsai, switch the planetarium projection and try a joke at Open Mic.
-- [AAA-002](https://hitosu.github.io/block/#seed=AAA-002) · Feed the jellyfish and ask the Moon Oracle for a reading.
-- [AAA-001](https://hitosu.github.io/block/#seed=AAA-001) · Try all four guitars at Volt Strings.
+- [ZEN-107](https://hitosu.github.io/block/#seed=ZEN-107) · Water a bonsai, switch the planetarium projection and try a joke at Open Mic.
+- [LUN-512](https://hitosu.github.io/block/#seed=LUN-512) · Feed the jellyfish and ask the Moon Oracle for a reading.
+- [AMP-101](https://hitosu.github.io/block/#seed=AMP-101) · Try all four guitars at Volt Strings.
 
 | A guest at the bar | A surprise act at Open Mic |
 | --- | --- |
