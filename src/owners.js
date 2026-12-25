@@ -561,6 +561,11 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
           height * 0.5 +
           h * (1 - visibleFraction) +
           (body.userData.step || 0);
+        if (shop.kind === "dance" && shop.demo) {
+          body.position.x += normal.z * (shop.demo.step || 0) * 0.55;
+          body.position.z -= normal.x * (shop.demo.step || 0) * 0.55;
+          body.position.y += shop.demo.jump || 0;
+        }
         if (sheet === rocker) {
           const beat = (performance.now() - shop.demo.at) / shop.demo.beat;
           body.rotation.z =

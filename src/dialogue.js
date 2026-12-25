@@ -23,6 +23,34 @@ const rows = (text) =>
     .split(/\r?\n/)
     .map((row) => row.split("|"));
 export const thanks = flowerText.trim().split(/\r?\n/);
+import resultsText from "../dialogue/results.txt";
+const results = rows(resultsText);
+const outcomes = [
+  "true",
+  "wobble",
+  "clock",
+  "eclipse",
+  "dance",
+  "miss",
+  "fox",
+  "lock",
+  "radio",
+  "static",
+  "cut",
+  "ink",
+  "route",
+  "wrong",
+  "foam",
+  "match",
+  "mixed",
+];
+const draws = results.map((row) => deck(row.length, Math.random));
+export function resultLine(name) {
+  const index = outcomes.indexOf(name);
+  return { row: 359 + index, line: draws[index]() };
+}
+import fittingText from "../dialogue/fitting.txt";
+const fittingLines = rows(fittingText);
 const bar = rows(barText);
 const stories = rows(storyText);
 const petLines = rows(petText);
@@ -41,6 +69,8 @@ const greetings = rows(greetingsText),
 
 // Preserve the simulation's row IDs, including the extended street pool.
 export function dialogueLine(id, line, seated = false, greeting = false) {
+  if (id >= 359) return results[id - 359][line];
+  if (id >= 356) return fittingLines[id - 356][line];
   if (id >= 332) return bar[id - 332][line];
   if (id === "story") return stories[Math.floor(line / 7)][line % 7];
   if (id === "flowers") return thanks[line];
@@ -288,7 +318,7 @@ export function caption(scene) {
   bubble.renderOrder = 10000;
   bubble.visible = false;
   scene.add(bubble);
-  let key, voiced;
+  let key, voiced, span;
   return (
     a,
     id,
@@ -316,7 +346,7 @@ export function caption(scene) {
     if (!speakerVisible(scene, a.sprite, camera)) return;
     if (key !== tile) {
       const c = canvas.getContext("2d");
-      drawCaption(c, dialogueLine(id, line, seated, greeting));
+      span = drawCaption(c, dialogueLine(id, line, seated, greeting));
       map.needsUpdate = true;
       key = tile;
     }
@@ -332,6 +362,15 @@ export function caption(scene) {
     );
     const w = T.MathUtils.clamp(d * 0.39, 1.15, 2.2);
     bubble.scale.set((w * width) / 512, (w * 120) / 512, 1);
+    if (greeting && id >= 356) {
+      // Keep the visible part of the canvas inside the frame at a workbench.
+      const p = bubble.position.applyMatrix4(camera.matrixWorldInverse);
+      const m = camera.projectionMatrix.elements;
+      const x = Math.max(0, (-0.97 * p.z) / m[0] - (w * span) / 1024);
+      p.x = T.MathUtils.clamp(p.x, -x, x);
+      p.y = Math.min(p.y, (-0.97 * p.z) / m[5] - bubble.scale.y / 2);
+      p.applyMatrix4(camera.matrixWorld);
+    }
   };
 }
 // Event-specific lines begin at row 192.

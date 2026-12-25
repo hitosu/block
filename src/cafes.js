@@ -476,7 +476,12 @@ export function cafeVisits(scene, actors, walls) {
       if (shop.demo && v.elapsed <= dt) tryDemo(shop);
       if (shop.duel && v.elapsed <= dt)
         shop.duel.play(Math.floor(Math.random() * 3), true);
-      if (shop.fitting && v.elapsed >= 3 && v.elapsed - dt < 3) {
+      if (
+        shop.fitting &&
+        performance.now() - (shop.fitting.last ?? -Infinity) > 14000 &&
+        v.elapsed >= 3 &&
+        v.elapsed - dt < 3
+      ) {
         shop.fitting.look = (shop.fitting.look + 1) % 4;
         soundEvent(shop.fitting.point, "cloth");
       }

@@ -81,7 +81,7 @@ export function foxMask() {
   return glaze(c);
 }
 export function ceramics(root, items) {
-  for (const { style, point } of items) {
+  return items.map(({ style, point }) => {
     const jar = style === "jade",
       tall = style === "blossom";
     const c = canvas(768, 512);
@@ -157,6 +157,9 @@ export function ceramics(root, items) {
       }),
     );
     root.add(body);
+    body.geometry.translate(0, -h / 2, 0);
     body.position.copy(root.worldToLocal(point.clone()));
-  }
+    body.position.y += h / 2;
+    return body;
+  });
 }

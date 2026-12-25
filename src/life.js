@@ -79,6 +79,9 @@ void main(){
 // The reflected view uses its own view matrix and therefore its own depth.
 const characterVertex = "\n#define CHARACTER\n" + vertex;
 const fragment = `
+#ifdef FITTING
+uniform float sash, fabric;
+#endif
 #ifdef STOCK_FINISH
 uniform vec3 finish;
 uniform vec2 hue;
@@ -128,6 +131,26 @@ void main(){
  if(ink.a<.5)discard;
  #endif
  ink.rgb/=ink.a;
+ #ifdef FITTING
+ float waist=.713-.032*pow(2.*v.x-1.,2.);
+ float u=abs(v.x-.5);
+ #ifdef HANGER
+ if(fabric>0.&&v.y<.88){
+ #else
+ if(fabric>0.&&v.y>.47&&v.y<.947){
+ #endif
+ float lum=dot(ink.rgb,vec3(.25,.6,.15));
+ vec3 dye=fabric<1.5?vec3(.18,1.31,1.17):fabric<2.5?vec3(1.65,.42,.68):vec3(.71,.55,1.84);
+ float weave=cos(132.*v.x)*cos(188.*v.y);
+ ink.rgb=mix(ink.rgb,lum*dye,.77)+.072*smoothstep(.68,.98,weave);
+ }
+ if(sash>0.&&abs(v.y-waist)<.032&&u<.195){
+ vec3 dye=sash<1.5?vec3(.69,.045,.07):sash<2.5?vec3(.03,.18,.29):vec3(.81,.42,.11);
+ float edge=abs(v.y-waist);
+ ink.rgb=dye*(.79+.15*cos(v.y*406.)+.14*sin(v.x*48.));
+ if(edge>.026||abs(u-.045)<.008||u<.05&&edge>.015)ink.rgb=vec3(.91,.66,.26);
+ }
+ #endif
  #ifdef STOCK_FINISH
  // Change paint while retaining the metal highlights and printed details.
  vec3 neutral = vec3(dot(ink.rgb,vec3(1./3.)));
@@ -325,13 +348,16 @@ export function population(scene, shared, common) {
           defines:
             index >= 16 && index < 20
               ? { WALL_CONTACT: 1 }
-              : painted
-                ? { STOCK_FINISH: 1 }
-                : {},
+              : fitting
+                ? { FITTING: 1, ...(index >= 40 && { HANGER: 1 }) }
+                : painted
+                  ? { STOCK_FINISH: 1 }
+                  : {},
           uniforms: {
             ...shared,
             sheet: { value: map },
             rect: { value: rect },
+            ...(fitting && { sash: { value: 0 }, fabric: { value: 0 } }),
             ...(painted && {
               finish: { value: new T.Color(finishes[copy % finishes.length]) },
               hue: { value: new T.Vector2(Math.cos(hue), Math.sin(hue)) },
@@ -385,6 +411,10 @@ export function population(scene, shared, common) {
           ? [0, 1, 2, 3, 4, 3, 3, 3][octant]
           : Math.min(octant, 8 - octant);
         if (index >= 32) {
+          if (fitting) {
+            mesh.material.uniforms.sash.value = fitting.sash;
+            mesh.material.uniforms.fabric.value = fitting.fabric;
+          }
           const synth = index < 36,
             hanging = index >= 40;
           const [l, t, r, b] =

@@ -200,9 +200,31 @@ async function loadPacks(files) {
   }
 }
 
+const startLabel = start.innerHTML;
+let restart;
+window.showBlockMenu = (code, onStart) => {
+  restart = onStart;
+  form.removeAttribute("aria-busy");
+  start.innerHTML = startLabel;
+  start.style.removeProperty("--loaded");
+  reroll.disabled = seedInput.disabled = false;
+  update(code);
+  document.querySelector("header").before(form);
+};
+
 form.onsubmit = (e) => {
   e.preventDefault();
   if (start.disabled) return;
+  const seed = seedInput.value;
+  if (mobile) {
+    document.body.classList.add("touch");
+    void fullscreen(true);
+  }
+  if (restart) {
+    form.remove();
+    restart(seed);
+    return;
+  }
   // Unlock audio during the gesture, before the asynchronous city load.
   if (window.AudioContext && navigator.userActivation?.isActive !== false) {
     try {
@@ -211,11 +233,6 @@ form.onsubmit = (e) => {
     } catch (error) {
       console.warn(error);
     }
-  }
-  const seed = seedInput.value;
-  if (mobile) {
-    document.body.classList.add("touch");
-    void fullscreen(true);
   }
   if (!document.documentElement.dataset.arrival) {
     const url = new URL(location.href);

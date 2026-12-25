@@ -539,7 +539,8 @@ async function nearbySound(shop) {
   filter.frequency.value = 1400 + ((shop.id * 37) % 72) * 58;
   const yaw = listener.rotation.y;
   pan.pan.value = (x * Math.cos(yaw) - z * Math.sin(yaw)) / (d + 0.5);
-  gain.gain.value = (shop.kind === "butcher" ? 0.27 : 0.13) * (1 - d / 6.8) ** 1.4;
+  gain.gain.value =
+    (shop.kind === "butcher" ? 0.27 : 0.13) * (1 - d / 6.8) ** 1.4;
   source.connect(filter).connect(gain).connect(pan).connect(master);
   source.start();
 }
@@ -756,14 +757,17 @@ async function playStand(p, type, d) {
   channels.set(d, sources);
   const radio = type === "receiver";
   if (radio && d.pick !== 1) return;
-  const clips = type === "guitar"
-    ? [[[frostbite, sakura, hazard, ghost][d.selected], 0, 4, 0, 0.74]]
-    : radio
-    ? [
-        [tuning, 0, 0.85, 0, 0.24],
-        [broadcast, (d.frequency ?? 2) * 4, 4, 0.85, 0.48],
-      ]
-    : [[[crystal, bass, pad][d.pick], 0, 5, 0, 0.48]];
+  const clips =
+    type === "guitar"
+      ? [[[frostbite, sakura, hazard, ghost][d.selected], 0, 4, 0, 0.74]]
+      : radio
+        ? [
+            [tuning, 0, 0.85, 0, 0.24],
+            ...((d.signal ?? 1) === 1
+              ? [[broadcast, (d.frequency ?? 2) * 4, 4, 0.85, 0.48]]
+              : []),
+          ]
+        : [[[crystal, bass, pad][d.pick], 0, 5, 0, 0.48]];
   const buffers = await Promise.all(clips.map(([url]) => decode(url)));
   if (!active || !listener || channels.get(d) !== sources) return;
   const { pan, level } = spatial(p);
@@ -785,6 +789,18 @@ async function playStand(p, type, d) {
   });
 }
 
+import spokeFx from "./audio/spoke.mp3";
+import clockworkFx from "./audio/clockwork.mp3";
+import sudsFx from "./audio/suds.mp3";
+import spiritFx from "./audio/spirit.mp3";
+import sorterFx from "./audio/sorter.mp3";
+const workshopClips = {
+  spoke: spokeFx,
+  clockwork: clockworkFx,
+  suds: sudsFx,
+  spirit: spiritFx,
+  sorter: sorterFx,
+};
 export function soundEvent(p, type, cat) {
   const fighting =
     type === "yowl" ||
@@ -798,6 +814,16 @@ export function soundEvent(p, type, cat) {
   )
     return;
   lastEvent = audio.currentTime;
+  if (Object.hasOwn(workshopClips, type)) {
+    localClip(workshopClips[type], p, 0.47).catch(console.warn);
+    return;
+  }
+  if (type === "danceStep") {
+    const hz = [320, 830, 510][cat];
+    note(p, hz, 0.41, 0.2, "sine");
+    note(p, hz * 2, 0.12, 0.045, "triangle");
+    return;
+  }
   if (type === "shutter" || type === "cameraTick") {
     const snap = type === "shutter";
     localClip(snap ? shutter : cameraTick, p, snap ? 1.15 : 0.25).catch(
@@ -1033,17 +1059,19 @@ function trailerMusic(track) {
       pan: audio.createStereoPanner(),
     };
     screenAudio = current;
-    decode(trailers[track.film]).then((buffer) => {
-      // The viewer may have changed TVs or walked back in mid-trailer.
-      if (screenAudio !== current || !active) return;
-      const offset = track.elapsed ?? 0;
-      if (offset >= buffer.duration) return;
-      const source = audio.createBufferSource();
-      current.source = source;
-      source.buffer = buffer;
-      source.connect(current.gain).connect(current.pan).connect(master);
-      source.start(0, offset);
-    }).catch(console.warn);
+    decode(trailers[track.film])
+      .then((buffer) => {
+        // The viewer may have changed TVs or walked back in mid-trailer.
+        if (screenAudio !== current || !active) return;
+        const offset = track.elapsed ?? 0;
+        if (offset >= buffer.duration) return;
+        const source = audio.createBufferSource();
+        current.source = source;
+        source.buffer = buffer;
+        source.connect(current.gain).connect(current.pan).connect(master);
+        source.start(0, offset);
+      })
+      .catch(console.warn);
   }
   const { level, pan } = spatial(track.point);
   screenAudio.gain.gain.setTargetAtTime(level * 0.8, audio.currentTime, 0.03);
@@ -1142,7 +1170,10 @@ export function soundscape(camera, t, walkers = []) {
   }
   planMusic(shop.exhibit === 0 ? shop.display : null, now);
   const screening = trailerMusic(shop.trailer);
-  const playing = recordSound(shop.vinyl) || !!march || screening ||
+  const playing =
+    recordSound(shop.vinyl) ||
+    !!march ||
+    screening ||
     (shop.demo?.guitars && performance.now() - shop.demo.at < 4000);
   roomTone(room, now, playing, intensity);
   score(now, inside, playing);

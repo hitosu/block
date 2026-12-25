@@ -7,6 +7,7 @@ import { gates } from "./district.js";
 import { machines } from "./retail.js";
 import {
   caption,
+  resultLine,
   deck,
   greetingDeck,
   speakerVisible,
@@ -162,6 +163,22 @@ export function servicePrompt(
   let current,
     reply,
     noteUntil = 0;
+  for (const actor of talkers) {
+    const shop = shops[actor.userData.owner];
+    if (!shop) continue;
+    shop.react = (name) => {
+      const now = performance.now();
+      if (reply?.actor === actor && reply.result === name && now < reply.end)
+        return;
+      reply = {
+        actor,
+        result: name,
+        ...resultLine(name),
+        end: now + 5200,
+        pending: true,
+      };
+    };
+  }
   const duel = shops.find((s) => s.duel)?.duel;
   const fortune = deck(16, Math.random);
   const cinemas = shops.filter((s) => s.monitors);
@@ -171,7 +188,8 @@ export function servicePrompt(
   const printer = shops.find((s) => s.press);
   const vinyl = shops.find((s) => s.vinyl)?.vinyl;
   const installations = shops.filter((s) => s.display);
-  const fitting = shops.find((s) => s.fitting)?.fitting;
+  const tailor = shops.find((s) => s.fitting),
+    fitting = tailor?.fitting;
   const games = shops.flatMap((s) => s.cabinets || []);
   function trigger(target) {
     if (target?.removeLens) optics.zoom = false;
@@ -183,7 +201,20 @@ export function servicePrompt(
     else if (target?.printer) pullPrint(printer, target.index, camera);
     else if (target?.vinyl) cue(vinyl, target.index);
     else if (target?.fitting) {
-      fitting.look = (fitting.look + 1) % 4;
+      const part = target.part ?? 0,
+        key = ["look", "sash", "fabric"][part];
+      if (target.preset) Object.assign(fitting, target.preset.outfit);
+      else fitting[key] = (fitting[key] + 1) % 4;
+      fitting.last = performance.now();
+      const actor = talkers.find((o) => o.userData.owner === tailor.id);
+      if (actor)
+        reply = {
+          actor,
+          row: 356 + part,
+          line: fitting[key],
+          end: fitting.last + 5200,
+          pending: true,
+        };
       soundEvent(fitting.point, "cloth");
     } else if (target?.installation) {
       const s = target.installation,
@@ -200,9 +231,11 @@ export function servicePrompt(
       }
     } else if (target?.gate) {
       travel(target.gate);
-    } else if (target?.game)
-      soundEvent(target.game.point, "arcade", target.game.game);
-    else target?.m?.vend();
+    } else if (target?.game) {
+      if (target.game.press())
+        soundEvent(target.game.point, "arcade", target.game.game);
+      else soundEvent(target.game.point, "cloth");
+    } else target?.m?.vend();
   }
   function focus(tap) {
     if (optics?.zoom)
@@ -348,15 +381,34 @@ export function servicePrompt(
           const n = vinyl.normal;
           diff.copy(camera.position).addScaledVector(ray, t).sub(vinyl.point);
           if (
-            t > 0 && t <= 3.85 &&
+            t > 0 &&
+            t <= 3.85 &&
             Math.abs(diff.dot(n)) <= 0.287 &&
             Math.abs(diff.x * n.z - diff.z * n.x) <= 0.527 &&
             (!hit || t * 0.14 < hit.score)
-          ) hit = { ...playback, score: t * 0.14 };
+          )
+            hit = { ...playback, score: t * 0.14 };
         }
       }
-      if (fitting)
-        test(fitting.point, 0.59, { fitting, label: "Change outfit" });
+      if (fitting) {
+        for (const preset of fitting.presets)
+          panel(preset.center, tailor.normal, preset.width, preset.height, {
+            fitting,
+            preset,
+            label: preset.label,
+          });
+        test(fitting.point, 0.29, { fitting, label: "Change outfit" });
+        test(fitting.point.clone().setY(1.31), 0.23, {
+          fitting,
+          part: 1,
+          label: "Fit another belt",
+        });
+        test(fitting.point.clone().setY(1.55), 0.19, {
+          fitting,
+          part: 2,
+          label: "Change fabric",
+        });
+      }
       for (const installation of installations) {
         const { normal, point, width, height, label } = installation.display;
         if (installation.exhibit === 0)
@@ -383,7 +435,10 @@ export function servicePrompt(
           label: "Enter BLOCK " + gate.code,
         });
       for (const game of games)
-        panel(game.point, game.normal, 0.78, 1.55, { game, label: game.title });
+        panel(game.point, game.normal, 0.78, 1.55, {
+          game,
+          label: game.hint ?? game.title,
+        });
     }
     const meal = seat?.group.shop.playerMeal;
     if (meal?.state === "ready") {
@@ -633,7 +688,16 @@ export function servicePrompt(
   };
   window.addEventListener("keydown", onKey);
   function update(now) {
-    if (reply && now < reply.end && reply.actor.visible)
+    // Give players looking down at a device time to look back at its owner.
+    if (
+      reply?.pending &&
+      now < reply.end &&
+      speakerVisible(scene, reply.actor, camera)
+    ) {
+      reply.pending = false;
+      reply.end = now + 2900;
+    }
+    if (reply && now < reply.end && !reply.pending && reply.actor.visible)
       say(
         { sprite: reply.actor, purring: reply.purring },
         reply.row,
@@ -642,10 +706,11 @@ export function servicePrompt(
         false,
         true,
       );
-    else if (reply) {
+    else if (reply && (!reply.pending || now >= reply.end)) {
       say();
       reply = null;
     }
+    if (reply?.pending) say();
     current = focus();
     for (const s of demos)
       if (s.demo.switches)
@@ -663,6 +728,7 @@ export function servicePrompt(
     tap: (x, y) => begin({ x, y }),
     stand,
     dispose() {
+      for (const shop of shops) delete shop.react;
       window.removeEventListener("keydown", onKey);
       button.onclick = null;
       button.hidden = true;

@@ -25,8 +25,13 @@ const { chromium } = require("playwright-core"),
  camera.position.copy(anchor).addScaledVector(s.normal,1.65).setY(1.57)
  camera.lookAt(anchor);camera.updateMatrixWorld()
  draw(t+=.1)
- for(let i=0;i<d.buttons.length;i++){
+ if(s.kind==="dance"){
+    if(d.switches.keys.slice(1).some(m=>m.visible))throw Error("Dance controls visible before start")
+    tryDemo(s,0);draw(t+=.1)
+ }
+ for(let i=s.kind==="dance"?1:0;i<d.buttons.length;i++){
  const items=d.switches.keys.filter(k=>k.userData.pick===i)
+ if((s.kind==="junk"||s.kind==="dance")&&i){camera.position.copy(items[0].getWorldPosition(anchor.clone())).addScaledVector(s.normal,0.85).setY(1.57);draw(t+=.1)}
  if(!items.some(m=>{
  camera.lookAt(m.getWorldPosition(anchor.clone()))
  camera.updateMatrixWorld()
@@ -34,7 +39,7 @@ const { chromium } = require("playwright-core"),
  return d.switches.hover===i
  }))throw Error("Cannot aim "+s.name+" "+i)
  }
- console.log(s.name,d.buttons.length)
+ camera.position.copy(anchor).addScaledVector(s.normal,1.65).setY(1.57);console.log(s.name,d.buttons.length)
  camera.lookAt(anchor);camera.updateMatrixWorld()
  if(s.kind==="bike")d.switches.hover=-1
  tryDemo(s,0)

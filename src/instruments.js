@@ -3,14 +3,14 @@ import { soundEvent } from "./sound.js";
 // Inputs are local to each instrument. Nothing pauses the street simulation.
 const manuals = {
   optics: ["Borrow telephoto lens"],
-  watch: ["Wind the clock"],
+  watch: ["Turn first gear", "Turn middle gear", "Turn last gear"],
   junk: ["Wake the fox"],
   keys: ["Try patch A", "Try patch B", "Try patch C"],
   camera: ["Set 3 s shutter"],
-  dance: ["Launch the light show"],
-  books: ["Follow the courier", "Open the envelope"],
-  bike: ["Spin the wheel"],
-  radio: ["Tune down", "Listen", "Tune up"],
+  dance: ["Start dance lesson", "Step left", "Jump", "Step right"],
+  books: ["Choose a story"],
+  bike: ["Test spin", "Left spokes", "Middle spokes", "Right spokes"],
+  radio: ["Tune down", "Listen", "Tune up", "Rotate antenna"],
   pharmacy: ["Scan pulse"],
   salvage: ["Wake the brass bee", "Wake the dragonfly", "Wake the silk moth"],
   chips: ["Read next sector"],
@@ -19,7 +19,7 @@ const manuals = {
 const variants = [
   ["Align moon", "Align planet"],
   manuals.camera,
-  ["Read next panel"],
+  ["▸"],
   ["Arm oscillator", "Mix signals", "Clear scope"],
 ];
 export const controls = (s) => variants[s.variant] ?? manuals[s.kind];
@@ -30,20 +30,22 @@ export function operate(s, index, player) {
     return false;
   if (s.kind === "pharmacy" && !scan(d, index, player, now)) return false;
   if (s.kind === "repair" && !d.turn?.(index, player, now)) return false;
+  if (d.use && !d.use(index, player)) return false;
   if (player) d.lastPlayer = now;
   d.pick = index;
   const kind = s.kind;
   if (kind === "camera") {
     d.capture = { at: now + 3000, player, tick: 0 };
   } else if (kind === "radio") {
-    d.frequency = ((d.frequency ?? 2) + index - 1 + 5) % 5;
-  } else if (kind === "books") {
-    d.page =
-      s.variant === 2
-        ? ((d.page ?? -1) + 1) % 4
-        : d.page == null || d.page > 2
-          ? index + 1
-          : 3 + (d.page - 1) * 2 + index;
+    d.frequency ??= 2;
+    d.angle ??= 1;
+    if (index === 3) d.angle = (d.angle + 1) % 3;
+    else d.frequency = (d.frequency + index + 4) % 5;
+    const locked = d.signal === 1;
+    d.signal = 1 - Math.abs([2, 0, 1, 2, 0][d.frequency] - d.angle) * 0.45;
+    if (player && index === 1) s.react?.(d.signal === 1 ? "radio" : "static");
+    else if (player && !locked && d.signal === 1) s.react?.("lock");
+    d.buttons[1] = d.signal === 1 ? "Listen" : "Weak signal · try antenna";
   } else if (kind === "salvage") {
     d.launch ??= [];
     if (now - d.launch[index] < 8000) return false;
@@ -51,6 +53,7 @@ export function operate(s, index, player) {
   } else if (kind === "watch" && s.variant === 0) {
     d.orbit ??= [0, 2];
     d.orbit[index] = (d.orbit[index] + 1) % 6;
+    if (player && d.orbit[0] === d.orbit[1]) s.react?.("eclipse");
   } else if (s.variant === 3) {
     d.mix = index === 2 ? 0 : index === 0 ? 1 : Math.min(4, (d.mix ?? 1) + 1);
   } else if (kind === "chips") {
@@ -107,15 +110,6 @@ export function cameras(shops, camera) {
     },
   };
 }
-const story = [
-  ["A courier knocks.", "You signed for this", "letter tomorrow."],
-  ["His route ends", "inside a mirror.", "You hear a knock."],
-  ["Your own handwriting.", "DO NOT FOLLOW ME.", "P.S. Feed the cat."],
-  ["He hands you the bag.", "Your shift starts", "yesterday."],
-  ["The mirror opens.", "On the other side,", "you are still asleep."],
-  ["You chase him.", "Your shadow stays", "to finish the letter."],
-  ["The envelope purrs.", "A tiny invoice falls", "out. Rent, nine lives."],
-];
 export function instrumentFace(c, s, age) {
   const d = s.demo,
     k = s.kind,
@@ -143,46 +137,7 @@ export function instrumentFace(c, s, age) {
     c.stroke();
   }
   c.save();
-  if (k === "books" && (n || s.variant !== 2)) {
-    if (s.variant === 2) {
-      const j = d.page;
-      c.filter = "grayscale(1) contrast(1.4)";
-      c.drawImage(c.canvas, 0, 0, 312, 312);
-      c.filter = "none";
-      for (let i = 0; i < 38; i++) {
-        const a = (i * 6.28) / 38;
-        line(
-          156 + 180 * Math.sin(a),
-          156 + 180 * Math.cos(a),
-          156 + 124 * Math.sin(a),
-          156 + 124 * Math.cos(a),
-          "#fff",
-          2,
-        );
-      }
-      shade(215, 97);
-      text(
-        [
-          "I stole a second.",
-          "Then another.",
-          "The city froze.",
-          "Except the clocks.",
-        ][j],
-        256,
-        22,
-        "white",
-      );
-      text("NIGHT THIEF   " + (j + 1) + "/4", 291, 16, pink);
-    } else {
-      c.fillStyle = "#f0dbb0";
-      c.fillRect(0, 0, 312, 312);
-      text("❖", 60, 25, "#943e2c");
-      story[d.page ?? 0].forEach((l, i) =>
-        text(l, 114 + i * 33, 20, "#392333"),
-      );
-      text(d.page > 2 ? "↻ START AGAIN" : "◆", 245, 18, "#943e2c");
-    }
-  } else if (k === "camera") {
+  if (k === "camera") {
     if (d.capture) {
       const remaining = Math.max(1, Math.ceil((d.capture.at - now) / 1000));
       text(String(remaining), 202, 138, gold);
@@ -204,20 +159,53 @@ export function instrumentFace(c, s, age) {
     }
     const needle = 30 + (d.frequency ?? 2) * 63;
     line(needle, 22, needle, 110, pink, 6);
+    const lock = (d.signal ?? 1) === 1;
     text(
-      [
-        "87.9 · Ferry closed",
-        "91.1 · Lost drone",
-        "94.3 · Night market",
-        "98.2 · Cats on strike",
-        "103.5 · Rooftop rain",
-      ][d.frequency ?? 2],
+      !lock
+        ? ["87.9", "91.1", "94.3", "98.2", "103.5"][d.frequency] + " · ???"
+        : [
+            "87.9 · Ferry closed",
+            "91.1 · Lost drone",
+            "94.3 · Night market",
+            "98.2 · Cats on strike",
+            "103.5 · Rooftop rain",
+          ][d.frequency ?? 2],
       175,
       30,
       gold,
     );
     const listening = n && d.pick === 1 && age < 4.85;
-    text(listening ? (age < 0.85 ? "TUNING" : "ON AIR") : "READY", 262, 32);
+    // Pirate text bursts ride on the locked carrier.
+    if (listening && lock && age > 0.85) {
+      const bursts = [
+        ["NO MORE FERRIES", "THE RIVER MOVED"],
+        ["DRONE FOUND", "REQUESTS ASYLUM"],
+        ["AFTER MIDNIGHT", "WE ACCEPT DREAMS"],
+        ["PICKET AT DAWN", "BRING TUNA"],
+        ["ROOF CAM 04", "IT SEES YOU TOO"],
+      ];
+      shade(189, 123);
+      text(bursts[d.frequency ?? 2][Number(age > 2.85)], 242, 27, aqua);
+      text("UNLISTED FEED", 288, 18, pink);
+      c.restore();
+      return;
+    }
+    for (let i = 0; i < 10; i++) {
+      c.fillStyle =
+        i < Math.round((d.signal ?? 1) * 10) ? (lock ? aqua : pink) : "#263045";
+      c.fillRect(27 + i * 26, 200, 20, 16);
+    }
+    text(
+      !lock
+        ? "TURN ANTENNA"
+        : listening
+          ? age < 0.85
+            ? "TUNING"
+            : "ON AIR"
+          : "READY",
+      270,
+      30,
+    );
   } else if (k === "pharmacy" && !n) {
     text("PULSE", 132, 36);
     text("TOUCH TO SCAN", 197, 23, gold);

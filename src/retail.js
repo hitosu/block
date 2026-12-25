@@ -17,8 +17,9 @@ const dark = 0x191827,
 
 export function interiorSign(shop, x, w, place, light) {
   const { id, kind } = shop;
-  const signY =
-    shop.key === "volt"
+  const signY = ["ink", "barber", "books"].includes(shop.kind)
+    ? 2.59
+    : shop.key === "volt"
       ? 2.43
       : kind === "arcade" || shop.exhibit !== undefined
         ? 2.31
@@ -26,7 +27,13 @@ export function interiorSign(shop, x, w, place, light) {
   const [span, height] = signSize(
     shop,
     w * 0.78,
-    kind === "arcade" ? 0.42 : shop.key === "volt" ? 0.56 : 0.78,
+    ["ink", "barber", "books"].includes(shop.kind)
+      ? 0.5
+      : kind === "arcade"
+        ? 0.42
+        : shop.key === "volt"
+          ? 0.56
+          : 0.78,
   );
   // Recess the light into the upper trim so it cannot obscure the artwork.
   const stripY = signY + height / 2 + 0.054;
@@ -416,7 +423,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
   showcase(shop);
   const instrument = shop.demo?.buttons && !has("bike repair chips");
   function stageInstrument(u, z) {
-    const top = plinth(u, z, 1.16, 0.8, 0.78, metal);
+    const top = plinth(u, z, kind === "dance" ? 0.8 : 1.16, 0.8, 0.78, metal);
     shop.demo.point = pos(u, top, z);
   }
   const role = ["movie", "bike", "repair"].indexOf(kind);
@@ -499,7 +506,14 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       -2,
       Math.PI / 2,
     );
-    shop.fitting = { point: pos(stand, 0.98, -0.83), look: 0, rail: [] };
+    shop.fitting = {
+      point: pos(stand, 0.98, -0.83),
+      look: 0,
+      sash: 0,
+      fabric: 0,
+      rail: [],
+      presets: [],
+    };
     plinth(stand, -0.83, 0.83, 0.085, 0.75, wood);
     const count = corner ? 3 : 5;
     const spacing = corner ? 0.48 : 0.55;
@@ -530,15 +544,33 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       angle: 0,
       fitting: shop.fitting,
     });
-    shop.fitting.rail.forEach((point, i) =>
+    shop.fitting.rail.forEach((point, i) => {
+      const size = corner ? 0.64 : 0.71;
+      const outfit = { look: i % 4, sash: 0, fabric: i === 4 ? 3 : 0 };
+      shop.fitting.presets.push({
+        outfit,
+        center: point.clone().setY(point.y - size / 2),
+        width: spacing,
+        height: size,
+        label:
+          "Try on " +
+          [
+            "crane haori",
+            "floral kimono",
+            "street jacket",
+            "long coat",
+            "violet haori",
+          ][i],
+      });
       stock.push({
-        index: 40 + (i % 4),
+        index: 40 + outfit.look,
         point,
         normal: shop.normal,
-        size: corner ? 0.64 : 0.71,
+        size,
         angle: 0,
-      }),
-    );
+        fitting: outfit,
+      });
+    });
     lamp(stand, -0.84, 0xffc984);
     light(mirrorX, 1.77, -2.58, 0xffbf80, 1.8, 0.52);
   } else if (kind === "post") {
@@ -549,7 +581,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     shop.parcels = [];
     const add = (u, y, z, style, width) =>
       shop.parcels.push({ point: pos(u, y, z), style, width });
-    // The first two parcels are the postmark targets on the counter.
+    // The first parcel rides on the manual sorter.
     add(x - w * 0.24, top, -1.64, 8, 0.49);
     add(x + w * 0.24, top, -1.64, 7, 0.49);
     for (const sign of [-1, 1]) {
@@ -780,6 +812,19 @@ export function retail(shop, corner, place, obstacle, light, pos) {
     if (!shop.chair) desk(merch, -0.42, width * 0.76);
 
     if (kind === "repair") shelf(opposite, -2.48, 1.28, 2, 2);
+  } else if (kind === "books") {
+    // Both readers use the clear centre of the back wall, even in corner units.
+    shop.demo.point = pos(x, 0.96, -2.76);
+    const aisle = w * 0.32;
+    shop.host = pos(x + hand * aisle, 0, -1.67);
+    for (const side of [-1, 1]) {
+      const u = x + side * aisle;
+      shelf(u, -2.55, corner ? 1.05 : 2.08, corner ? 2 : 4, 3);
+      const length = side === hand ? 0.68 : 1.79;
+      const top = plinth(u, -0.31 - length / 2, 0.68, 0.63, length, wood);
+      for (let j = 0; j < (side === hand ? 1 : 3); j++)
+        item(u, top, -0.64 - j * 0.56, 0.82, j);
+    }
   } else if (shop.variant !== undefined && !shop.demo?.gardens) {
     shop.host = pos(x, 0, -1.74);
     const span = w * 0.33;
@@ -788,7 +833,7 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       if (instrument && side === -hand) {
         stageInstrument(u, -0.71);
         shelf(u, -2.49, corner ? 1.03 : 1.64, corner ? 2 : 3, 2);
-      } else if ([2, 5].includes(shop.variant) || side === hand) {
+      } else if (shop.variant === 5 || side === hand) {
         shelf(u, -2.49, corner ? 1.03 : 1.64, corner ? 2 : 3, 3);
         const top = plinth(u, -0.77, 0.78, 0.71, 0.87, metal);
         item(u, top, -0.77, 0.93, 1);
@@ -811,7 +856,11 @@ export function retail(shop, corner, place, obstacle, light, pos) {
       const top = plinth(u, -1.69, 0.63, 0.86, 0.63);
       if (kind !== "dance") item(u, top, -1.69, 0.92, sign > 0 ? 1 : 0);
     }
-    if (instrument) stageInstrument(opposite, -0.6);
+    if (instrument)
+      stageInstrument(
+        kind === "dance" ? x - hand * (w / 2 - 0.64) : opposite,
+        -0.6,
+      );
     if (kind !== "dance") desk(x + hand * w * 0.24, -0.62, width * 0.74);
   } else if (layout === "gallery" || layout === "garden") {
     for (const sign of [-1, 1])

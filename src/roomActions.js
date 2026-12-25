@@ -1,3 +1,4 @@
+import { sorting, studio, wash } from "./extraRooms.js";
 import * as T from "three";
 import { canvas } from "./art.js";
 import { soundEvent } from "./sound.js";
@@ -16,6 +17,7 @@ export function roomActions(scene, shops, gates) {
         soundEvent(point, "cloth");
       },
     });
+    return targets.at(-1);
   }
   for (const s of shops) {
     const n = s.normal,
@@ -42,73 +44,11 @@ export function roomActions(scene, shops, gates) {
         });
       });
     }
-    if (s.parcels) {
-      const neighbours = [...new Set(gates.map((g) => g.code))];
-      for (const [i, parcel] of s.parcels.slice(0, 2).entries()) {
-        const dest = neighbours[(i + s.slot) % neighbours.length];
-        const p = at(parcel.point, 0, parcel.point.y + 0.16, 0.18);
-        const c = canvas(256, 128),
-          map = new T.CanvasTexture(c.canvas);
-        const slip = new T.Mesh(
-          new T.PlaneGeometry(0.39, 0.195),
-          new T.MeshBasicMaterial({ map }),
-        );
-        slip.position.copy(p);
-        slip.rotation.y = Math.atan2(n.x, n.z);
-        slip.visible = false;
-        scene.add(slip);
-        let start = -Infinity;
-        target(p, 0.24, "Postmark for " + dest, () => {
-          start = performance.now();
-          c.fillStyle = "#ffe9c4";
-          c.fillRect(0, 0, 256, 128);
-          c.fillStyle = "#36253b";
-          c.font = "bold 19px monospace";
-          c.fillText("AIR MAIL   →", 12, 27);
-          c.font = "bold 40px monospace";
-          c.fillText(dest, 12, 74);
-          for (let j = 0; j < 52; j++)
-            c.fillRect(12 + j * 3, 87, 1 + ((j * 13) % 5 > 1), 25);
-          c.strokeStyle = c.fillStyle = "#b92337";
-          c.lineWidth = 5;
-          c.beginPath();
-          c.arc(209, 66, 38, 0, 7);
-          c.stroke();
-          c.font = "bold 20px monospace";
-          c.fillText("PAID", 184, 73);
-          map.needsUpdate = true;
-        });
-        updates.push(() => {
-          const t = (performance.now() - start) / 1000;
-          slip.visible = t < 5;
-          slip.position.y =
-            p.y + 0.32 + 0.11 * Math.sin(Math.min(1, t * 3) * Math.PI);
-        });
-      }
-    }
-    if (s.dials)
-      for (const dial of s.dials) {
-        const soap = s.ware === 4;
-        target(
-          dial.point,
-          0.34,
-          soap
-            ? "Add bubbles"
-            : dial.frozen
-              ? "Resume dryer"
-              : "Stop this drum",
-          () => {
-            if (soap) dial.effect.value = performance.now();
-            else dial.frozen = !dial.frozen;
-          },
-        );
-        const button = targets.at(-1);
-        if (!soap)
-          updates.push(() => {
-            button.label = dial.frozen ? "Resume dryer" : "Stop this drum";
-          });
-      }
-    if (s.mirror && !s.fitting) {
+    const room = { scene, s, at, target, updates };
+    if (s.parcels) sorting(room, gates);
+    if (s.dials) wash(room);
+    if (s.mirror && !s.fitting && s.kind !== "nails") studio(room);
+    if (s.mirror && s.kind === "nails") {
       const c = canvas(384),
         map = new T.CanvasTexture(c.canvas);
       const sheet = new T.Mesh(
@@ -119,40 +59,23 @@ export function roomActions(scene, shops, gates) {
       sheet.rotation.y = Math.atan2(n.x, n.z);
       scene.add(sheet);
       sheet.visible = false;
-      const nails = s.kind === "nails",
-        barber = s.kind === "barber",
-        tiger = s.variant === 4;
       let atTime = -Infinity,
-        last = -1,
-        pattern = 0;
+        last = -1;
       const polish = [];
       const start = () => {
         atTime = performance.now();
         last = -1;
-        pattern++;
       };
-      if (nails) {
-        for (const [j, color] of ["#ff5296", "#6afafa"].entries())
-          target(
-            at(s.tableTop, j ? 0.09 : -0.12, 0.8, 0.31),
-            0.126,
-            j ? "Paint aqua" : "Paint rose",
-            () => {
-              if (polish.length === 5) polish.length = 0;
-              polish.push(color);
-              start();
-            },
-          );
-      } else
+      for (const [j, color] of ["#ff5296", "#6afafa"].entries())
         target(
-          s.mirror,
-          0.51,
-          barber
-            ? "Steam up the mirror"
-            : tiger
-              ? "Reveal tiger stripes"
-              : "Trace a neon lotus",
-          start,
+          at(s.tableTop, j ? 0.09 : -0.12, 0.8, 0.31),
+          0.126,
+          j ? "Paint aqua" : "Paint rose",
+          () => {
+            if (polish.length === 5) polish.length = 0;
+            polish.push(color);
+            start();
+          },
         );
       updates.push(() => {
         const t = (performance.now() - atTime) / 1000;
@@ -168,66 +91,17 @@ export function roomActions(scene, shops, gates) {
         c.arc(192, 192, 190, 0, 7);
         c.clip();
         c.translate(192, 192);
-        if (nails) {
-          c.fillStyle = "#171431bb";
-          c.fillRect(-192, -192, 384, 384);
-          for (let j = 0; j < 5; j++) {
-            c.fillStyle = polish[j] ?? "#ebd4cb";
-            const x = -136 + j * 58,
-              y = -62 + 14 * Math.abs(2 - j);
-            c.beginPath();
-            c.roundRect(x, y, 43, 91, 19);
-            c.fill();
-            c.fillStyle = "#ffffffa6";
-            c.fillRect(x + 9, y + 18, 6, 30);
-          }
-        } else if (barber) {
-          c.fillStyle = "rgba(219,245,255," + Math.min(0.85, t * 2) + ")";
-          c.fillRect(-192, -192, 384, 384);
-          c.globalCompositeOperation = "destination-out";
-          c.lineWidth = 13;
-          c.strokeStyle = "black";
-          if (t > 0.6) {
-            for (const x of [-48, 48]) {
-              c.beginPath();
-              c.arc(x, -40, 11, 0, 7);
-              c.fill();
-            }
-            c.beginPath();
-            c.arc(0, 0, 94, 0.3, 0.3 + Math.min(1, t - 0.6) * 2.54);
-            c.stroke();
-          }
-        } else {
-          c.strokeStyle = tiger
-            ? "#ffbf58"
-            : pattern % 2
-              ? "#ff83cc"
-              : "#6bf6ff";
-          c.lineWidth = 6;
-          c.shadowBlur = 12;
-          c.shadowColor = c.strokeStyle;
-          if (tiger) {
-            for (const sign of [-1, 1])
-              for (let i = 0; i < Math.min(5, t * 3); i++) {
-                c.beginPath();
-                c.moveTo(sign * (137 - i * 9), -99 + i * 45);
-                c.quadraticCurveTo(
-                  sign * 60,
-                  -88 + i * 44,
-                  sign * 24,
-                  -35 + i * 35,
-                );
-                c.lineTo(sign * 91, -95 + i * 46);
-                c.stroke();
-              }
-          } else {
-            for (let i = 0; i < Math.min(13, t * 7); i++) {
-              c.beginPath();
-              c.ellipse(0, 67, 32, 84, 0, 0, 7);
-              c.stroke();
-              c.rotate((2 * Math.PI) / 13);
-            }
-          }
+        c.fillStyle = "#171431bb";
+        c.fillRect(-192, -192, 384, 384);
+        for (let j = 0; j < 5; j++) {
+          c.fillStyle = polish[j] ?? "#ebd4cb";
+          const x = -136 + j * 58,
+            y = -62 + 14 * Math.abs(2 - j);
+          c.beginPath();
+          c.roundRect(x, y, 43, 91, 19);
+          c.fill();
+          c.fillStyle = "#ffffffa6";
+          c.fillRect(x + 9, y + 18, 6, 30);
         }
         c.restore();
         map.needsUpdate = true;
@@ -250,7 +124,7 @@ export function roomActions(scene, shops, gates) {
         group.add(beam);
       }
       updates.push(() => {
-        const t = (performance.now() - s.demo.at) / 1000;
+        const t = (performance.now() - s.demo.show) / 1000;
         group.visible = t < 9;
         if (!group.visible) return;
         group.children.forEach((beam, j) => {

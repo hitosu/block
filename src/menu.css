@@ -7,7 +7,11 @@
   padding-left: 8cqw;
   background:
     linear-gradient(90deg, #03081291, transparent 65%),
-    url(title.webp) 64% center/cover;
+    #060916 url(title.webp) 64% center/cover;
+}
+/* Keep the HUD out of the first paint and the menu's tab order. */
+#menu ~ * {
+  visibility: hidden;
 }
 #menu section {
   width: min(38cqw, 520px);

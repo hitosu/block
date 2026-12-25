@@ -1,3 +1,5 @@
+import { reader } from "./reader.js";
+import { balance, movement, choreography, relics } from "./benchGames.js";
 import { pharmacy } from "./pharmacy.js";
 import enamel from "./assets/enamel.png";
 import pollen from "./assets/pollen.png";
@@ -9,7 +11,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { canvas } from "./art.js";
 import { instrumentFace } from "./instruments.js";
 import { loadSprites } from "./cast.js";
-import art from "./assets/showroom.png";
+import { mangaReader } from "./manga.js";
 
 const ink = 0x41475b,
   steel = 0x939cba,
@@ -139,10 +141,8 @@ export function shopInstrument(scene, s) {
     ctx.scale(2, 2);
     const m = face(ctx, w, h, x, y, z);
     m.rotation.x = tilt;
-    const sheet = s.variant === 2 ? loadSprites(art) : null;
     let last;
     updates.push((age) => {
-      if (sheet && !sheet.image) return;
       const animate =
         d.capture ||
         (s.kind === "radio" && d.pick === 1 && age < 4.85) ||
@@ -156,23 +156,6 @@ export function shopInstrument(scene, s) {
       last = id;
       ctx.fillStyle = "#0a1421";
       ctx.fillRect(0, 0, 312, 312);
-      if (sheet) {
-        const img = sheet.image,
-          tw = img.width / 4,
-          th = img.height / 4;
-        const tile = s.variant === 2 ? [15, 2, 4, 8][d.page ?? 0] : d.tile;
-        ctx.drawImage(
-          img,
-          (tile % 4) * tw + 3,
-          Math.floor(tile / 4) * th + 3,
-          tw - 6,
-          th - 6,
-          0,
-          0,
-          312,
-          312,
-        );
-      }
       instrumentFace(ctx, s, age);
       m.material.map.needsUpdate = true;
     });
@@ -198,6 +181,7 @@ export function shopInstrument(scene, s) {
     });
     return m;
   }
+  const tools = { box, disc, add, mesh, text, root, globe, updates, action };
   const lab = s.variant === 3;
   if (s.kind === "keys") {
     box(ink, 1.09, 0.115, 0.66, 0, 0.06, 0);
@@ -297,9 +281,14 @@ export function shopInstrument(scene, s) {
     dial(0, -0.011, 0.14, 0.247, 0.072);
     key("AIR", 1, 0.17, 0.14, 0.245, 0.16, 0);
     dial(2, 0.35, 0.14, 0.247, 0.072);
-    const antenna = box(steel, 0.016, 0.52, 0.016, -0.32, 0.776, -0.18);
-    antenna.rotation.z = -0.37;
-    globe(cream, 0.023, -0.228, 1.02, -0.18);
+    const swivel = add(new T.Group(), -0.3, 0.59, -0.16);
+    action(globe(brass, 0.073, 0, 0, 0, swivel), 3);
+    action(box(steel, 0.028, 0.463, 0.029, 0, 0.233, 0, swivel), 3);
+    action(globe(cream, 0.045, 0, 0.47, 0, swivel), 3);
+    key("ANT", 3, -0.268, 0.298, 0.283, 0.215, 0);
+    updates.push(() => {
+      swivel.rotation.z = ((d.angle ?? 1) - 1) * 0.54;
+    });
   } else if (s.kind === "camera") {
     box(ink, 1.01, 0.58, 0.41, 0, 0.31, -0.035).material.map = finishMap(
       scene,
@@ -336,59 +325,10 @@ export function shopInstrument(scene, s) {
     updates.push(() => {
       flash.material.color.setHex(d.capture ? pink : cream);
     });
+  } else if (s.kind === "books" && s.variant !== 2) {
+    reader(d, { box, face, action, updates });
   } else if (s.kind === "books") {
-    const manga = s.variant === 2;
-    const book = add(new T.Group(), 0, 0.365, -0.024);
-    book.rotation.x = -0.51;
-    box(wood, 0.44, 0.36, 0.28, 0, 0.18, -0.184);
-    for (const sign of [-1, 1]) {
-      const page = add(new T.Group(), 0, 0, 0, book);
-      page.rotation.y = -sign * 0.12;
-      box(
-        manga ? ink : wood,
-        0.527,
-        0.742,
-        0.046,
-        sign * 0.262,
-        0,
-        -0.068,
-        page,
-      );
-      action(
-        box(cream, 0.502, 0.7, 0.08, sign * 0.255, 0, 0, page),
-        sign === -1 || manga ? 0 : 1,
-      );
-    }
-    const artPage = display(0.458, 0.598, 0, 0, 0);
-    book.children[0].add(artPage);
-    artPage.position.set(-0.255, 0.016, 0.043);
-    const note = text(
-      manga ? "TURN PAGE" : "OPEN",
-      0.34,
-      0.08,
-      0.252,
-      0.034,
-      0.05,
-      book.children[1],
-    );
-    if (!manga)
-      text("FOLLOW", 0.34, 0.08, -0.252, -0.297, 0.05, book.children[0]);
-    const right = book.children[1];
-    const print = canvas(384, 420);
-    print.fillStyle = "#f0dbb0";
-    print.fillRect(0, 0, 384, 420);
-    print.fillStyle = "#392333";
-    print.font = "bold 35px serif";
-    print.textAlign = "center";
-    const words = manga
-      ? ["NIGHT", "THIEF", "夜盗"]
-      : ["RETURN", "TO SENDER", "✉"];
-    words.forEach((word, j) => print.fillText(word, 192, 112 + j * 74));
-    face(print, 0.435, 0.456, 0.255, 0.085, 0.045, right);
-    note.position.y = -0.24;
-    updates.push((age) => {
-      right.rotation.y = -0.12 - (age < 0.5 ? 0.53 * Math.sin(age * 6.28) : 0);
-    });
+    mangaReader(d, { box, face, action, updates });
   } else if (s.kind === "bike") {
     const rubber = 0x91929e,
       alloy = 0xdce5ff;
@@ -427,19 +367,7 @@ export function shopInstrument(scene, s) {
         true,
       );
     action(disc(alloy, 0.063, 0.145, 0, 0, 0, wheel));
-    const pick = action(disc(ink, 0.398, 0.065, 0, 0, 0));
-    pick.visible = false;
-    let phase = 0,
-      at = -Infinity,
-      angle = 0;
-    updates.push((age) => {
-      if (at !== d.at) {
-        phase = angle;
-        at = d.at;
-      }
-      angle = phase + 6 * Math.PI * (1 - (1 - Math.min(age / 3.5, 1)) ** 3);
-      wheel.rotation.z = angle;
-    });
+    balance(s, wheel, tools);
   } else if (s.kind === "watch") {
     const astro = s.variant === 0;
     box(wood, 0.884, 0.092, 0.36, 0, 0.046, 0);
@@ -488,30 +416,12 @@ export function shopInstrument(scene, s) {
         sun.material.color.setHex(orbit[0] === orbit[1] ? 0x211830 : brass);
       });
     } else {
-      action(disc(ink, 0.307, 0.008, 0, 0.463, 0.105));
-      const hands = [0.274, 0.181].map((len, i) => {
-        const h = add(new T.Group(), 0, 0.463, 0.13 + 0.021 * i);
-        box(i ? brass : cream, 0.018 + 0.01 * i, len, 0.012, 0, len / 2, 0, h);
-        return h;
-      });
-      disc(brass, 0.035, 0.035, 0, 0.463, 0.161);
-      dial(0, 0.384, 0.134, 0.185, 0.075);
-      updates.push((age) =>
-        hands.forEach(
-          (h, i) =>
-            (h.rotation.z =
-              (i ? 1.05 : -1.05) -
-              (Math.PI *
-                2 *
-                (d.count - (age < 1.8 ? (1 - age / 1.8) ** 3 : 0))) /
-                (i ? 12 : 1)),
-        ),
-      );
+      movement(s, tools);
     }
   } else if (s.kind === "junk") {
     box(wood, 0.65, 0.136, 0.44, 0, 0.068, 0);
     text("稲荷", 0.25, 0.092, 0, 0.071, 0.221, root, "#8e262c", "#ffdb92");
-    ceramics(root, d.pottery);
+    relics(s, ceramics(root, d.pottery), tools);
     box(brass, 0.66, 0.014, 0.45, 0, 0.121, 0);
     box(ink, 0.666, 0.026, 0.457, 0, 0.015, 0);
     const head = add(new T.Group(), 0, 0.535, 0);
@@ -574,7 +484,7 @@ export function shopInstrument(scene, s) {
     globe(brass, 0.041, 0, 0.296, 0.172);
     box(ink, 0.046, 0.005, 0.006, 0, 0.291, 0.212);
     updates.push((age) => {
-      const awake = age < 3.6;
+      const awake = d.awake;
       tail.rotation.z = awake ? -0.14 + 0.28 * Math.sin(age * 7) : 0.1;
       head.rotation.z = awake ? 0.2 * Math.sin(age * 4) : 0;
       head.rotation.x = awake ? 0 : 0.22;
@@ -610,9 +520,9 @@ export function shopInstrument(scene, s) {
     for (const side of [-1, 1])
       box(steel, 0.066, 0.4, 0.105, side * 0.285, 0.199, 0, rig);
     const lamp = add(new T.Group(), 0, 0.381, 0, rig);
-    action(disc(ink, 0.256, 0.4, 0, 0, 0, lamp));
-    action(disc(steel, 0.23, 0.04, 0, 0, 0.2, lamp));
-    const glass = action(disc(pink, 0.196, 0.026, 0, 0, 0.23, lamp, true));
+    disc(ink, 0.256, 0.4, 0, 0, 0, lamp);
+    disc(steel, 0.23, 0.04, 0, 0, 0.2, lamp);
+    const glass = disc(pink, 0.196, 0.026, 0, 0, 0.23, lamp, true);
     glass.material.map = finishMap(scene, "glass");
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI) / 6;
@@ -642,7 +552,9 @@ export function shopInstrument(scene, s) {
     beam.material.depthWrite = false;
     beam.material.opacity = 0.135;
     beam.material.blending = T.AdditiveBlending;
-    updates.push((age) => {
+    choreography(s, tools);
+    updates.push(() => {
+      const age = (performance.now() - d.show) / 1000;
       beam.visible = age < 7;
       rig.rotation.y = age < 7 ? Math.sin(age * 3) * 0.85 : 0;
       lamp.rotation.x = age < 7 ? -0.69 + 0.48 * Math.cos(age * 4) : -0.32;

@@ -411,11 +411,13 @@ export const textures = {
         : 1;
       // Cap the sheet, not the source. Leave enough pixels per view for close inspection.
       const name = basename(path);
-      const small = {
-        "wrapping.png": 384,
-        "rat.png": 320,
-        "rat-views.png": 448,
-      }[name];
+      const small = /^manga[0-7]\.png$/.test(name)
+        ? 768
+        : {
+            "wrapping.png": 384,
+            "rat.png": 320,
+            "rat-views.png": 448,
+          }[name];
       const compactWidth =
         (takeaway ? 1920 : small) ??
         {

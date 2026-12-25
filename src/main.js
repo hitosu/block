@@ -64,19 +64,26 @@ function enterBlock(door) {
   }
   canvas.dataset.seed = seed;
 }
-async function travel({ code, door }) {
-  if (changing) return;
+function leaveBlock() {
   changing = true;
-  $("#travel strong").textContent = "BLOCK " + code;
-  $("#travel").hidden = false;
   service.dispose();
   map.show(false);
   held.clear();
-  look = null;
+  look = move = null;
+  $("i").style.transform = "";
   step = dx = dz = 0;
   setSprint(false);
+}
+function travel({ code, door }) {
+  if (changing) return;
+  leaveBlock();
+  return loadScene(code, door);
+}
+async function loadScene(code, door) {
+  $("#travel strong").textContent = "BLOCK " + code;
+  $("#travel").hidden = false;
   const mute = $("#sound").classList.contains("on") ? 0 : 1;
-  const hash = "#seed=" + code + "&door=" + door + "&mute=" + mute;
+  const hash = "#seed=" + code + (door ? "&door=" + door + "&mute=" + mute : "");
   try {
     // Let the browser paint the destination before the synchronous build.
     await new Promise(requestAnimationFrame);
@@ -84,7 +91,7 @@ async function travel({ code, door }) {
     await engine.changeBlock(code);
     enterBlock(door);
     document.documentElement.dataset.seed = code;
-    document.documentElement.dataset.arrival = door;
+    if (door) document.documentElement.dataset.arrival = door;
     document.title = "BLOCK " + code;
     clearTimeout(feedback);
     codeButton.textContent = code;
@@ -376,12 +383,18 @@ $("#sound").onclick = () => {
 };
 
 $("#home").onclick = () => {
-  const url = new URL(location.href);
-  url.searchParams.delete("seed");
-  url.hash = "menu=" + seed;
-  const samePage = url.search === location.search;
-  location.replace(url.href);
-  if (samePage) location.reload();
+  if (changing || $("#menu")) return;
+  leaveBlock();
+  if (locked()) document.exitPointerLock();
+  if (window.cityAudio) toggleSound(false);
+  delete document.documentElement.dataset.arrival;
+  history.replaceState(history.state, "", "#");
+  window.showBlockMenu(seed, (code) => {
+    if ($("#sound").classList.contains("on")) toggleSound(true);
+    footer.innerHTML = hints;
+    footer.style.opacity = 1;
+    return loadScene(code);
+  });
 };
 const codeButton = $("#blockCode");
 let feedback;

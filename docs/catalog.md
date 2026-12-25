@@ -37,7 +37,7 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | --- | --- |
 | Reclaimed optical implants | Market · an optical implant · Borrow telephoto lens |
 | Goldfish Noodles | Table service · Koi noodles |
-| Watch Repair | Wind the clock |
+| Watch Repair | Turn linked gears to align three hands at XII |
 | Fresh fish market | Market · fresh fish |
 | Matcha latte | Takeout · a matcha latte |
 | Taiyaki | Takeout · taiyaki |
@@ -49,12 +49,12 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Star parfait | Takeout · a star parfait |
 | Drone Repair | Flight check on each of four docked drones |
 | Moon Rain Coffee | Table service · Moon roast |
-| Barbershop | Steam up the mirror |
-| Curios & Antiques | Browse vintage instruments, books and painted pottery. Wake the painted fox. |
+| Barbershop | Try holographic haircuts, tints and accessories |
+| Curios & Antiques | Browse vintage instruments, books and painted pottery. Release ceramic spirits and offer them to the fox. |
 | Boba tea black pearls | Takeout · bubble tea |
-| Electronics Repair | Close three circuits to restart the android |
+| Electronics Repair | Rotate nine circuit tiles to wake Neko |
 | Flower Market | Pick three stems and give the bouquet to a character |
-| Tattoo Studio | Trace a neon lotus on the mirror |
+| Tattoo Studio | Layer tattoo motifs, colours and borders |
 | Cinema | Select a TV to start a trailer |
 | Gyoza | Takeout · gyoza |
 | Salt bread | Takeout · salt bread |
@@ -65,15 +65,15 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Camera Shop | Set a three-second shutter timer |
 | Katsu sandwich | Takeout · a katsu sandwich |
 | Scallops | Seated counter · scallops |
-| Dance Studio | Launch the light show |
+| Dance Studio | Repeat the dancer’s steps to unlock the light show |
 | Candied apples | Takeout · candied apples |
-| Bubble Wash laundromat | Laundry service · Add bubbles |
-| Bookshop | Choose a path through a short story |
+| Bubble Wash laundromat | Laundry service · Fill all three drums to spill foam |
+| Bookshop | Explore six branching stories with 24 endings |
 | Takoyaki | Seated counter · takoyaki |
-| Midnight Dry Cleaning | Laundry service · Stop and resume individual drums |
-| Tailor | Change the outfit on the mannequin |
+| Midnight Dry Cleaning | Laundry service · Stop the dryers on three matching garments |
+| Tailor | Combine an outfit, belt and fabric on the mannequin |
 | Dragon Udon | Table service · Dragon udon |
-| Cycle Repair | Spin the wheel |
+| Cycle Repair | Balance three spoke groups and test the wheel |
 | Vinyl Shop | Preview eight of sixteen records |
 | Rebuilt drone parts | Market · a drone · Wake three clockwork pollinators |
 | Green Cross pharmacy | Market · a box of medicine · Scan a mechanical heart and take one of 16 printed reports |
@@ -81,12 +81,12 @@ This directory uses a fixed order. Addresses vary by block number. Names match t
 | Rainbow crepe | Takeout · a rainbow crepe |
 | Melon bubble tea | Takeout · melon bubble tea |
 | Jasmine tea | Takeout · jasmine tea |
-| Post Office | Parcel drop-off and collection · Postmark a parcel |
+| Post Office | Parcel drop-off and collection · Sort parcels for neighbouring blocks |
 | Crystal jelly | Takeout · crystal jelly |
-| Retro Radio | Tune the radio |
+| Retro Radio | Tune stations and align the antenna |
 | Firebird Grill | Table service · Firebird skewers |
 | Nail Salon | Paint five nails in two colours |
-| Arcade | Trigger cabinet sounds |
+| Arcade | Play five rounds on each one-button cabinet |
 | Warm sake bar | Bar · warm sake |
 | Secondhand cyber arms | Market · take a hand from the counter or play rock, paper, scissors at the side stand |
 | Fox soba | Seated counter · soba |
@@ -116,7 +116,7 @@ The first eight retain the original owner’s activity. Two more offer distinct 
 | --- | --- |
 | Astral Clockworks | Watch Repair |
 | Summit Photo Studio | Camera Shop |
-| After Hours Manga | Bookshop |
+| After Hours Manga | Bookshop (eight wordless branching comics) |
 | Pulse Synth Lab | Synths |
 | Tiger Ink | Tattoo Studio |
 | Ocean Vinyl | Vinyl Shop |

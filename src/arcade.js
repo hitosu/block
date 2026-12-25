@@ -1,3 +1,4 @@
+import { coinGame } from "./coinGames.js";
 import { finishMap } from "./finishes.js";
 import * as T from "three";
 import { canvas } from "./art.js";
@@ -298,7 +299,8 @@ export function arcadeDisplays(scene, shops) {
   })
     .translate(0, 0, -0.375)
     .rotateY(Math.PI / 2);
-  for (const { game, base, normal } of shops.flatMap((s) => s.cabinets || [])) {
+  for (const unit of shops.flatMap((s) => s.cabinets || [])) {
+    const { game, base, normal } = unit;
     const g = new T.Group();
     g.position.copy(base);
     g.rotation.y = Math.atan2(normal.x, normal.z);
@@ -329,6 +331,7 @@ export function arcadeDisplays(scene, shops) {
       mesh.position.set(side * 0.39, y, z);
       mesh.rotation.set(tilt, (side * Math.PI) / 2, 0);
       g.add(mesh);
+      return mesh.material;
     }
     function tile(h = 1) {
       const texture = atlas.clone();
@@ -353,8 +356,11 @@ export function arcadeDisplays(scene, shops) {
     screen.magFilter = screen.minFilter = T.NearestFilter;
     screen.generateMipmaps = false;
     screen.repeat.x = 0.125;
-    screens.push({ game, screen });
-    face(0.65, 0.49, 1.4, 0.19, screen, -Math.atan(0.07 / 0.58));
+    const tick = coinGame(
+      unit,
+      face(0.65, 0.49, 1.4, 0.19, screen, -Math.atan(0.07 / 0.58)),
+    );
+    screens.push({ game, screen, tick });
     const c = canvas(320, 110);
     c.fillStyle = "#211931";
     c.fillRect(0, 0, 320, 110);
@@ -390,7 +396,9 @@ export function arcadeDisplays(scene, shops) {
     );
   }
   return (t) => {
-    for (const { game, screen } of screens)
+    for (const { game, screen, tick } of screens) {
+      tick();
       screen.offset.x = (Math.floor(t * (6 + (game % 4)) + game) % 8) / 8;
+    }
   };
 }

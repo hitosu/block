@@ -8,6 +8,7 @@ const { chromium } = require("playwright-core"),
       contents: `
  import {shops,shopCatalog} from "./src/shops.js"
  import {renderer} from "./src/render.js"
+ import {coinGame} from "./src/coinGames.js"
  import {reel,fitArcade} from "./src/arcade.js"
  import {doorLink} from "./src/doors.js"
  import {gates} from "./src/district.js"
@@ -38,7 +39,20 @@ const { chromium } = require("playwright-core"),
    if(n<(w<5?3:5)||n>(w<5?4:7)||new Set(test.cabinets.map(c=>c.game)).size!==n)throw Error("Capacity")
  }
  if(counts.size!==5)throw Error("Layout variety")
+ let now=performance.now()
+ const real=performance.now.bind(performance)
+ performance.now=()=>now
  for(let game=0;game<10;game++){
+   const unit={game,title:"Test"},idle={},material={map:idle}
+   const update=coinGame(unit,material)
+   if(!unit.press()||material.map===idle)throw Error("Cannot start "+game)
+   for(let i=0;i<240&&unit.hint!=="Play again";i++){
+     now+=100;update()
+     if(i%6===0&&unit.hint!=="Play again")unit.press()
+   }
+   if(unit.hint!=="Play again")throw Error("Round stuck "+game)
+   now+=4100;update()
+   if(material.map!==idle||unit.hint)throw Error("No attract mode "+game)
    const src=reel(game),part=document.createElement("canvas")
    part.width=128;part.height=96
    const frames=new Set()
@@ -48,6 +62,7 @@ const { chromium } = require("playwright-core"),
    }
    if(frames.size!==8)throw Error("Repeated frame in "+game)
  }
+ performance.now=real
  camera.position.copy(s.entry).addScaledVector(s.normal,2.3)
  camera.position.y=1.42
  camera.rotation.set(-.05,Math.atan2(s.normal.x,s.normal.z),0,"YXZ")
@@ -65,15 +80,15 @@ const { chromium } = require("playwright-core"),
     channel: "chrome",
     args: ["--enable-unsafe-swiftshader"],
   });
+  const fixture = require("./fixture.cjs")(outputFiles[0]);
   try {
-    for (const seed of ["ABC-123", "ARC-001","ARC-005"]) {
+    for (const seed of ["ABC-123", "ARC-001", "ARC-005"]) {
       const page = await browser.newPage({
         viewport: { width: 1100, height: 620 },
       });
       page.on("pageerror", console.error);
-      await page.setContent("<style>body{margin:0}</style>");
-      await page.evaluate((seed) => (location.hash = "seed=" + seed), seed);
-      await page.addScriptTag({ content: outputFiles[0].text });
+      await page.goto(fixture.url + "#seed=" + seed);
+      await page.addScriptTag(fixture.script);
       const [names, url] = await page.evaluate(() => window.check());
       console.log(seed, names);
       require("fs").writeFileSync(
@@ -83,6 +98,7 @@ const { chromium } = require("playwright-core"),
       await page.close();
     }
   } finally {
+    fixture.close();
     await browser.close();
   }
 })();

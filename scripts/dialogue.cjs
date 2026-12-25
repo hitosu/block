@@ -3,6 +3,8 @@ let total = 0;
 for (const [name, count] of [
   ["stories", 64],
   ["bar", 24],
+  ["fitting", 3],
+  ["results", 17],
   ["duel", 3],
   ["reboot", 1],
   ["petting", 3],

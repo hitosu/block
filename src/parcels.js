@@ -22,7 +22,9 @@ export function parcels(scene, shop, shared, vertex, fragmentShader) {
     );
     mesh.name = "Postal parcel";
     scene.add(mesh);
-    return (camera, visible = true) => {
+    return (camera, visible = true, scale = 1, current = style) => {
+      rect.x = (current % 4) / 4;
+      rect.y = (2 - Math.floor(current / 4)) / 3;
       mesh.visible =
         visible &&
         !!map.image &&
@@ -34,7 +36,8 @@ export function parcels(scene, shop, shared, vertex, fragmentShader) {
       );
       mesh.rotation.y = yaw;
       mesh.position.copy(point);
-      mesh.position.y += (width * 75) / 256;
+      mesh.scale.setScalar(scale);
+      mesh.position.y += (scale * width * 75) / 256;
     };
   }
   const decor = shop.parcels.map(({ point, style, width }) =>
@@ -43,7 +46,9 @@ export function parcels(scene, shop, shared, vertex, fragmentShader) {
   const flight = shop.dropPoint.clone(),
     handoff = parcel(flight, 0, 0.43);
   return (camera, p, active) => {
-    decor.forEach((show) => show(camera));
+    decor.forEach((show, i) =>
+      show(camera, true, shop.parcels[i].scale, shop.parcels[i].style),
+    );
     flight.copy(p);
     handoff(camera, active);
   };

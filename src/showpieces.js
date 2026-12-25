@@ -37,7 +37,7 @@ export function showcase(s) {
     s.demo = { gardens: [], stems: [], tile: 3, count: 0, at: -Infinity };
     return;
   }
-  const info = controls(s);
+  const info = controls(s)?.slice();
   if (!info || s.exhibit !== undefined) return;
   const tile = tiles[s.kind],
     label = info[0];
@@ -113,9 +113,26 @@ export function tryDemo(s, index) {
     soundEvent(d.point, d.online ? "select" : "repair");
     return;
   }
-  const cue = s.kind === "keys" && s.variant !== 3
-    ? "patch"
-    : s.kind === "radio" ? "receiver" : "demo";
+  if (s.kind === "dance" && index > 0 && d.show === -Infinity) return;
+  if (d.use) {
+    soundEvent(
+      d.point,
+      {
+        books: "cloth",
+        bike: "spoke",
+        watch: "clockwork",
+        junk: "spirit",
+        dance: d.show === -Infinity ? "cloth" : "select",
+      }[s.kind],
+    );
+    return;
+  }
+  const cue =
+    s.kind === "keys" && s.variant !== 3
+      ? "patch"
+      : s.kind === "radio"
+        ? "receiver"
+        : "demo";
   soundEvent(d.point, cue, d);
 }
 // One nine-shot reel per set. Cut times are seconds from the start of a loop.
@@ -384,9 +401,7 @@ export function showroom(scene, shops) {
           meshes.forEach((m, i) => {
             const playing = s.demo.selected === i && t < 4;
             m.material.color.setScalar(playing ? 0.98 : 0.68);
-            m.rotation.z = playing
-              ? 0.04 * Math.sin(t * 29) * (1 - t / 4)
-              : 0;
+            m.rotation.z = playing ? 0.04 * Math.sin(t * 29) * (1 - t / 4) : 0;
           });
         };
       }

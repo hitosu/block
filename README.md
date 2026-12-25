@@ -31,13 +31,13 @@ The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶).
 | Food and drink | 6 cafés, 3 bars, 10 seated counters and 24 takeout spots. Each of the 37 bar and counter items has 4 sprites in 2 orientations, for 296 presentations from 148 sprites. Vending machines dispense 16 different container designs. |
 | Moving cast | 35 of 43 pedestrians, 4 resident cats and 3 drones. That makes 42 active characters from a cast of 50. |
 | Other residents | 4 sleepers, 70 or 71 shopkeepers and 6 client designs per salon across the barber, tattoo and nail studios |
-| Screens | 3–7 cabinets from 10 games with 8 frames each, plus 5 cinema trailers with 9 frames and a wordless soundtrack each |
-| Music and craft | 16 record previews, 4 guitar riffs, 16 prints and 4 mannequin outfits |
+| Screens | 3–7 cabinets from 10 playable one-button games with 5 rounds each, plus 5 cinema trailers with 9 frames and a wordless soundtrack each |
+| Music and craft | 16 record previews, 4 guitar riffs, 16 prints and 64 mannequin combinations |
 | Attractions | 6 sky scenes and a rare secret projection, 16 fortunes, 6 jellyfish, 6 bonsai with 5 growth stages each and portraits of passing residents |
 
 ### Conversations
 
-The [dialogue files](dialogue/) contain **2,242 line entries with 2,232 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
+The [dialogue files](dialogue/) contain **2,322 line entries with 2,312 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
 
 | Collection | Contents | Lines |
 | --- | --- | ---: |
@@ -46,6 +46,8 @@ The [dialogue files](dialogue/) contain **2,242 line entries with 2,232 distinct
 | Bar conversations | 24 four-line exchanges with the bartender | 96 |
 | Open Mic | 32 four-line routines | 128 |
 | Greetings and reactions | Individual lines for encounters and replies | 496 |
+| Shop results | Owner reactions to player actions | 68 |
+| Tailor | Comments on outfits, belts and fabric | 12 |
 | Cyber arms | Shopkeeper comments on wins, losses and draws | 12 |
 | Counter cats | Shopkeeper greetings and purrs | 12 |
 | Electronics Repair | Neko's wake-up remarks | 4 |
@@ -108,6 +110,6 @@ Run `npm test` with Chrome installed to build and check controls, seeded simulat
 
 Run `npm run sprites` to rebuild the transparency gallery at `tmp/tests/sprites.html` using the same texture processing as the game. Change the background or open a sheet at full size to inspect its edges. The percentage counts bright, nearly neutral pixels on the silhouette. White hair, paper and smoke can also score highly. The six `tmp/tests/alpha-*.png` contact sheets have transparent and dark versions.
 
-Run `node tests/shops.cjs` for the open microphone, audience reactions and shop close-ups in AAA-004. Run `node tests/exhibits.cjs` to check the five rotating attractions and `node tests/vinyl.cjs` for the record shop.
+Run `node tests/shopGames.cjs` for twelve interactive shops and `node tests/arcade.cjs` for all ten cabinet games. Run `node tests/shops.cjs` for the open microphone, audience reactions and shop close-ups in AAA-004. Run `node tests/exhibits.cjs` to check the five rotating attractions and `node tests/vinyl.cjs` for the record shop.
 
 [Sound credits](src/audio/CREDITS.md) · [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE)

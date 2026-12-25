@@ -4,11 +4,13 @@ The [directory](catalog.md) lists the people, places and objects you can encount
 
 ## An evening in BLOCK
 
-Explore a rainy neighbourhood at night in first person. Follow a pedestrian, stop for dinner, listen in on a conversation, try an arcade cabinet or take a door to another block. There is no score, set route or ending. The neighbourhood carries on even when you stand still.
+Explore a rainy neighbourhood at night in first person. Follow a pedestrian, stop for dinner, listen in on a conversation, try an arcade cabinet or take a door to another block. Individual cabinets keep local scores for the current visit. The walk has no overall score, set route or ending. The neighbourhood carries on even when you stand still.
 
 ## Shop design
 
 Moss Garden and the planetarium show two ways to combine illustrated objects with a small 3D installation. A plant attracts fireflies. A projector changes the sky and the astronomer responds. Give each shop a distinct action whose result is visible in the room. Let residents discover it too.
+
+For in-world menus, highlight the entire choice under the reticle before activation. Use the same hit area for the highlight, click, E and touch. Leave gaps inactive and clear stale highlights on page changes.
 
 ## Block numbers and travel
 
@@ -17,7 +19,7 @@ Moss Garden and the planetarium show two ways to combine illustrated objects wit
 - The title screen suggests a **Block number** in XXX-XXX format. The initial choice uses randomness and the current time. Choose **Reroll** for another suggestion or type six letters or digits, with or without the hyphen.
 - Press **START** to load the block. The button fills from left to right and shows **LOADING** with a percentage. The first 70% tracks media downloads by size. When playing from local files, the indicator advances as each pack finishes loading. The rest covers scene preparation and graphics uploads. It reaches 100% after the first frame appears, then the menu closes. A normal visit starts on the central street.
 - The number determines the initial shop selection and layout, signs, arcade lineup and starting routes. Revisiting starts a new walk. Queues, orders, resident positions and pocket contents reset.
-- Select **BLOCK** in the corner to return to the menu. The input keeps the number and the address drops the active seed. Starting a walk puts the selected number in the URL. Select the number in the corner to copy a link to the current block without the entry door or sound settings.
+- Select **BLOCK** in the corner to return to the menu. The input keeps the number and the address drops the active seed. Starting another walk rebuilds the selected block at the central street using the loaded media and renderer. The page stays open and the sound preference carries over. Select the number in the corner to copy a link to the current block without the entry door or sound settings.
 - Each of the 44 perimeter doors has a segmented LED display showing the destination. A slash distinguishes zero from the letter O. Aim at a door within 3.85 metres to see its destination prompt. Press **E** or click to travel directly. Each side leads to one fixed neighbouring block. All the doors on that side show the same number. Any door on the opposite side of the neighbouring block leads back.
 - A brief loading overlay shows the destination number until the first view of the new street is ready. You arrive facing the street at the matching door on the opposite edge of the new block. The address updates in place with the block number and arrival door. Travel keeps the current page open and preserves the sound setting. Turn around and go back through the door to return to the original block.
 

@@ -39,12 +39,12 @@ Street food includes taiyaki, tempura, onigiri, gyoza, curry, takoyaki, sushi, e
 | --- | --- |
 | Pharmacy, butcher and fish market | Take a medicine box, sliced meat or fish from the counter. The seller replaces it in the same spot. At the butcher, chopping, board taps and a tray landing follow the refill animation. |
 | Secondhand cybernetics | Four shops specialise in optics, mechanical arms, neural chips and rebuilt drone parts. |
-| Two laundry shops | Staff greet customers empty-handed. A customer drops off a bundle and goes about their business. After 45 seconds it is ready. The same customer comes back after finishing their current activity. You cannot collect it for them. Behind the glass, drums spin at different speeds, pause and reverse. Add bubbles to individual drums at Bubble Wash or stop and resume a drum at Midnight Dry Cleaning. |
-| Tailor | The tailor works at a sewing machine. Walk around to see eight angles. A mannequin stands next to a full-length mirror and clothes rails. Press **E** on the mannequin to cycle through a haori, kimono, jacket and long coat. A visitor can also change the outfit during a consultation. |
-| Post Office | Twelve parcel designs keep their labels facing the same way as you move. A visitor leaves a box on the counter. The clerk accepts it and can return it to the same visitor 45 seconds later. Her hands are empty between visits. You can talk to her, but only the recipient can collect the parcel. Postmark either counter box to see its destination in a neighbouring block. |
-| Barbershop | The barber moves around the client. The mirror faces the chair. Steam it up to reveal a smile. |
+| Two laundry shops | Staff greet customers empty-handed. A customer drops off a bundle and goes about their business. After 45 seconds it is ready. The same customer comes back after finishing their current activity. You cannot collect it for them. Behind the glass, drums spin at different speeds, pause and reverse. At Bubble Wash, fill all three drums within 6.6 seconds to send suds spilling onto the pavement. At Midnight Dry Cleaning, stop the dryers on three matching garments. Release individual drums to try again. A match restarts them after three seconds. The signs on the counter double as controls. |
+| Tailor | The tailor works at a sewing machine. Walk around to see eight angles. A mannequin stands next to a full-length mirror and clothes rails. Press **E** on the mannequin to cycle through a haori, kimono, jacket and long coat. Select any hanging garment to apply its complete preset, replacing the previous sash and fabric. Corner shops have three presets and longer rails have five. Aim at the belt or collar to fit a sash or change fabric. Four choices in each of three slots give 64 looks. The tailor comments on each change. Visitors wait 14 seconds after your last adjustment before changing the outfit. |
+| Post Office | Twelve parcel designs keep their labels facing the same way as you move. A visitor leaves a box on the counter. The clerk accepts it and can return it to the same visitor 45 seconds later. Her hands are empty between visits. You can talk to her, but only the recipient can collect the parcel. Read the label on the conveyor and press the matching destination below. Each delivery brings another parcel for one of the four neighbouring blocks. A wrong route resets the streak and leaves the parcel in place. |
+| Barbershop | The barber moves around the client. The mirror faces the chair. The illuminated frame previews four holographic cuts, four tints and four accessory settings. Each cut has a dedicated portrait without accessories, with earrings, with a visor and with butterfly clips. |
 | Nail Salon | A bear in a hard hat works across a table from the client. Pick rose or aqua polish for each of five nails. The mirror previews the combination. |
-| Tattoo Studio | The artist works beside a seated client. From behind, the padded backrest covers the client's back. The mirror traces a neon lotus. Tiger Ink draws claw marks instead. |
+| Tattoo Studio | The artist works beside a seated client. From behind, the padded backrest covers the client's back. Layer a lotus, koi, dragon or tiger with four ink colours and four border settings. Tiger Ink opens on the tiger and Tattoo Studio starts with the lotus. |
 | Cinema | The projectionist threads a projector on a platform to one side. Small rooms have three TVs and large ones have five. Each shows the first frame of a different film. Select a TV for a nine-frame trailer with its own wordless score and sound effects. The screen resets when the trailer ends or you choose another TV. The films are Scarlet Express, Amber Tides, Ghost Garden, Punch Circuit and Deep Signal. |
 | Cycle Repair and Electronics Repair | A mechanic works on a wheel and an electronics specialist repairs an android. You can view the workers and equipment from different sides. |
 | Watches and radios | Watch the owners work and listen to their conversations with visitors. |
@@ -86,20 +86,20 @@ The block number selects two different attractions from this group. They occupy 
 
 There is no owner, sales counter or checkout queue. Narrow rooms hold 3–4 cabinets and wide rooms hold 5–7. The block number determines the games, their order, cabinet angles and offsets. Each game appears at most once per room.
 
-Each cabinet carries its game’s artwork and loops eight frames on screen. Click or press **E** for a short, bright, high-pitched tune. About one time in five you hear a rising two-note coin chime instead. The games are ambient displays with no controls or scores. Visitors choose an available cabinet and play for 7–14 seconds, triggering the same sounds at intervals. When every cabinet is busy, they pick another destination.
+Select a cabinet to start five quick rounds. Press **E**, click or tap the cabinet again to play. Each hit scores one point. The result and the best score for that machine appear for four seconds before the eight-frame attract loop resumes. Visitors choose an available cabinet and play for 7–14 seconds, triggering the same sounds at intervals. When every cabinet is busy, they pick another destination.
 
-| Game | Screen animation |
+| Game | One-button action |
 | --- | --- |
-| Redline | A neon race at sunset |
-| Orbit Jet | A ship weaving through asteroids |
-| Koi Dive | A carp and bubbles underwater |
-| Beat Relay | A stream of musical notes |
-| Roof Cat | A cat leaping across rooftops |
-| Crystal Drop | Falling crystals |
-| Iron Clash | Two robots duelling |
-| Moon Putt | Golf on the Moon |
-| Sky Mail | A mail plane among the clouds |
-| Fire Bloom | Fireworks over the city |
+| Redline | Change lanes to avoid the oncoming car |
+| Orbit Jet | Fire when the ship lines up with the target |
+| Koi Dive | Swim between two depths to collect bubbles |
+| Beat Relay | Hit the note as it crosses the line |
+| Roof Cat | Jump over the rooftop obstacle |
+| Crystal Drop | Release the crystal above the socket |
+| Iron Clash | Counter when the opponent moves in |
+| Moon Putt | Match the power bar to the flag |
+| Sky Mail | Compensate for the wind when dropping mail |
+| Fire Bloom | Ignite the rocket inside the ring |
 
 ## Ocean Vinyl and Vinyl Shop
 
@@ -125,15 +125,20 @@ At Print Gallery and Woodblock Prints, select a framed design to watch the outli
 
 Use **E** or tap the object. Aim directly at the moving parts, keys or pages on each instrument. The highlighted part and the action hint show what you can use. Visitors leave a recently used instrument alone for fourteen seconds.
 
-- Wind a watch or align the two bodies at Astral Clockworks for an eclipse. At Cycle Repair, spin the tyre, rim and spokes on a fixed axle. The wheel coasts to a stop over 3.5 seconds.
+Owners respond to results at the wheel, clock, radio, antiques, dance, styling, tattoo, parcel and laundry stations. Each outcome has four lines in shuffled rotation. Look back at the owner within five seconds to catch the comment. Unstaffed arcade cabinets rate the run on screen.
+
+- At Watch Repair, point all three hands at XII. A click turns that gear clockwise one quarter turn and its neighbours counterclockwise. A gear starting at XII turns alone. Order matters. Each starting position takes four to six moves with optimal play. Solving it starts the pendulum. Select a gear again to rebuild. Astral Clockworks keeps the orbital eclipse puzzle.
+- At Cycle Repair, tap the tyre to test the wheel. Each adjuster cycles through slack, true and overtight. Aim for three diamonds and a green hub. Each correction spins the wheel for 3.5 seconds. Select the balanced wheel to fit another.
 - Press the shutter on the tabletop camera to set a three-second timer and turn to frame the street. Both Camera Shop and Summit Photo Studio count down from three and take one square photo. Each second ticks softly. You hear your own shutter wherever you walk, while visitors’ shots sound from the camera. The photo stays on the display until the next exposure.
-- Choose the left or right page of the open book to follow the courier or open the letter in the Bookshop. Each path has two endings. After Hours Manga tells a four-panel story about stolen time.
+- Both bookshops place the reader in the middle of the back wall, with the books and bookseller on the sides. The flat Bookshop reader offers six interactive stories with three decisions and four endings each. Select Bookshelf at any time or Read again at the end. Completed titles stay marked during the visit. Visitors leave your page alone. After Hours Manga offers eight silent comics. Pick a cover and choose between two illustrated continuations at each fork. Each comic has eight endings. Use the curved arrow to go back or the grid to choose another comic.
 - At Secondhand Cyber Arms, press Rock, Paper or Scissors on the side stand. The mechanical hand winds up, shows its gesture and calls it out in a speech bubble. The display shows WIN, LOSE or DRAW from the challenger's perspective. The shopkeeper comments on the result. Press any button to play again. The hands on the counter are ordinary pickups.
 - At Electronics Repair, turn the nine circuit tiles on the side bench to power Neko, a pocket robot cat. Follow the glowing path from the left input to the right socket. A tile pulses after a pause to suggest a move. Visitors can help when the player is away. Neko raises its head, unfolds its ears and responds with one of four lines. Select the awake cat for a different puzzle. Eight route layouts vary the wiring and starting rotations.
 - At Rebuilt Drone Parts, touch a mechanical insect or its metal flower. The bee, dragonfly and moth fly different paths for eight seconds and settle back on their flowers. Wake all three together to brighten their trails. Visitors can wake them too.
 - Salvaged Neural Chips has a flat screen on the side wall. Tap anywhere on it to pick a random sector. Each eight-digit hexadecimal address always yields the same seven distinct lines in the same order from a pool of 256 unrelated fragments. There is no fixed reading order. Visitors can use it, but leave the current entry alone while you read nearby.
 - Borrow the telephoto lens at the optical bench. Zoom stays on until you press E, click or tap to remove the lens, even outside the shop. Green Cross scans a mechanical heart in a glass chamber. Its beat follows the simulated pulse trace. The printer feeds out one of sixteen fictional findings without repeats until the batch is exhausted. Take the slip or start a new scan. Visitors can also run a scan.
-- At Curios & Antiques, look for the gramophone, bound books, vintage clocks and hand-painted ceramics. Wake the painted fox to see its eyes light up, ears twitch and tail sway. At Retro Radio, use the dials to select one of five stations. AIR plays a tuning sweep followed by four seconds of the selected music broadcast. Turning a dial stops playback. In the dance studio, activate the moving spotlight to sweep the stage.
+- At Curios & Antiques, wake the painted fox or release spirits from the ceramic vessels first. Gather every light above the fox and touch it to send them dancing around the statue.
+- At Retro Radio, select one of five frequencies and rotate the antenna with ANT until the bars fill. AIR plays a tuning sweep and a four-second broadcast when locked. Watch for two short pirate messages during the broadcast. Changing the angle or frequency interrupts playback.
+- At Dance Studio, press START on the wall. The dancer demonstrates one move, then adds one to the sequence each round. Match the colours, gestures and three distinct tones on the arrows. One mistake ends the run. Complete all six rounds for a light show. The arrows disappear after either result or when you leave the studio.
 - Play three five-second patches on the synth. A plays glassy keys, B plays bass and C plays a soft pad. A new selection interrupts the previous one. Pulse Synth Lab has an oscilloscope. ARM starts a signal, MIX layers oscillators and CLEAR resets the trace. Ocean Vinyl lets you queue the current record on the left speaker and clear the queue on the right. Five lights on the deck show the queued sides.
 
 ## Street vending machines

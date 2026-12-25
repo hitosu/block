@@ -78,16 +78,17 @@ export function counter(shop, x, w, hand, place, pos, plinth, obstacle, ring) {
     shop.shelfScale = Math.min(0.84, (span * 0.16) / 0.49);
   }
   shop.perch = pos(x + hand * span * 0.15, top, -depth - 0.035);
-  place(
-    "case",
-    bar ? x : x - hand * span * 0.16,
-    1.3,
-    -2.655,
-    bar ? span : span * 0.68,
-    0.08,
-    0.29,
-    wood,
-  );
+  if (!laundry)
+    place(
+      "case",
+      bar ? x : x - hand * span * 0.16,
+      1.3,
+      -2.655,
+      bar ? span : span * 0.68,
+      0.08,
+      0.29,
+      wood,
+    );
   if (!bar && !laundry && style !== 0) {
     const u = x + hand * (span * 0.33);
     const rows = market ? 3 : style;

@@ -25,9 +25,31 @@ const assert = require("node:assert/strict");
   assert.ok(vinylBytes <= 16 * 70 * 1024, "Keep vinyl previews under 70 KiB each on average");
   assert.ok(thunderBytes <= 23 * 1024, "Keep thunder under 23 KiB");
   const scoreBytes = files.statSync(folder + "/night.mp3").size;
-  assert.ok(scoreBytes <= 1.5 * 1024 * 1024, "Keep the night score under 1.5 MiB");
-  assert.ok(bytes - mediaBytes - scoreBytes - vinylBytes - thunderBytes - standBytes - shutterBytes <= 512 * 1024, "Keep ambience and effects under 512 KiB");
-  assert.ok(standBytes <= 144 * 1024, "Keep synth and radio clips under 144 KiB");
+  assert.ok(
+    scoreBytes <= 1.5 * 1024 * 1024,
+    "Keep the night score under 1.5 MiB",
+  );
+  const shopBytes = ["suds", "spirit", "spoke", "clockwork", "sorter"].reduce(
+    (n, f) => n + files.statSync(folder + "/" + f + ".mp3").size,
+    0,
+  );
+  assert.ok(shopBytes <= 24 * 1024, "Keep workshop cues under 24 KiB");
+  assert.ok(
+    bytes -
+      shopBytes -
+      mediaBytes -
+      scoreBytes -
+      vinylBytes -
+      thunderBytes -
+      standBytes -
+      shutterBytes <=
+      512 * 1024,
+    "Keep ambience and effects under 512 KiB",
+  );
+  assert.ok(
+    standBytes <= 144 * 1024,
+    "Keep synth and radio clips under 144 KiB",
+  );
   const { outputFiles, metafile } = await build({
     metafile: true,
     loader: { ".png": "empty", ".mp3": "dataurl" },
