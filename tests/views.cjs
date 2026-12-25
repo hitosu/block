@@ -22,13 +22,13 @@ const { build } = require("esbuild");
  }
  window.pair=()=>{
    const shop=shops[67],n=shop.normal, p=shop.entry.clone().addScaledVector(n,1.58)
-   const src=scene.children.find(a=>a.userData.resident===0)
+   const src=scene.userData.walkers[0].sprite
    const actors=[-1,1].map((dir,bottom)=>{
      const sprite=src.clone()
      sprite.material=src.material.clone()
      sprite.visible=true
      scene.add(sprite)
-     const setting=placeSetting({a:{sprite,shade:{},height:bottom?1.72:1.52},sheet:16,bottom,group:{shop,table:0},dir,pose:0},scene)
+     const setting=placeSetting({a:{sprite,identity:39+Number(bottom),shade:{},height:bottom?1.72:1.52},sheet:16,bottom,group:{shop,table:0},dir,pose:0},scene)
      return {sprite,setting}
    })
    camera.position.copy(p).setY(1.46)
@@ -121,14 +121,16 @@ const { build } = require("esbuild");
     channel: process.env.BROWSER_CHANNEL || "chrome",
     args: ["--enable-unsafe-swiftshader"],
   });
+  const fixture = require("./fixture.cjs")(outputFiles[0]);
   try {
     const page = await browser.newPage({
       viewport: { width: 760, height: 496 },
     });
     page.on("pageerror", console.log);
-    await page.setContent("<style>body{margin:0}</style>");
+    await page.goto(fixture.url);
+    await page.addStyleTag({ content: "body{margin:0}" });
     await page.evaluate(() => (location.hash = "seed=classic"));
-    await page.addScriptTag({ content: outputFiles[0].text });
+    await page.addScriptTag(fixture.script);
     await page.evaluate(() => window.ready);
     for (const [name, shift, t] of [
       ["idle", 0, null],
@@ -311,6 +313,7 @@ const { build } = require("esbuild");
         Buffer.from(mist.split(",")[1], "base64"),
       );
   } finally {
+    fixture.close();
     await browser.close();
   }
 })();

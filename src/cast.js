@@ -1,3 +1,23 @@
+import { seed, shuffledFor } from "./routes.js";
+import * as m62 from "./assets/motion/62.png";
+import * as m63 from "./assets/motion/63.png";
+import * as m64 from "./assets/motion/64.png";
+import * as m65 from "./assets/motion/65.png";
+import * as m50 from "./assets/motion/50.png";
+import * as m51 from "./assets/motion/51.png";
+import * as m52 from "./assets/motion/52.png";
+import * as m53 from "./assets/motion/53.png";
+import * as m54 from "./assets/motion/54.png";
+import * as m55 from "./assets/motion/55.png";
+import * as m56 from "./assets/motion/56.png";
+import * as m57 from "./assets/motion/57.png";
+import * as m58 from "./assets/motion/58.png";
+import * as m59 from "./assets/motion/59.png";
+import * as m60 from "./assets/motion/60.png";
+import * as m61 from "./assets/motion/61.png";
+import * as closeup11 from "./assets/closeup-11.png";
+import * as closeup12 from "./assets/closeup-12.png";
+import * as closeup13 from "./assets/closeup-13.png";
 import * as closeup0 from "./assets/closeup-0.png";
 import * as closeup1 from "./assets/closeup-1.png";
 import * as closeup2 from "./assets/closeup-2.png";
@@ -123,6 +143,22 @@ export const roster = [
   ["Grove", 1.54, 1.01, m47, true],
   ["Static", 1.12, 1.26, m48, true],
   ["Ripple", 1.3, 1.15, m49, true],
+  ["Slicker", 1.67, 1.22, m50],
+  ["Gouda", 1.59, 0.94, m51],
+  ["Inspector", 1.94, 1.34, m52],
+  ["Sprout", 1.71, 1.56, m53],
+  ["Relay", 1.8, 1.17, m54],
+  ["Wisteria", 1.56, 0.76, m55],
+  ["Glacier", 1.89, 1.44, m56],
+  ["Dash", 1.76, 1.79, m57],
+  ["Diesel", 1.91, 1.02, m58],
+  ["Scarlet", 1.75, 1.51, m59],
+  ["Terrapin", 1.37, 0.89, m60],
+  ["Shuffle", 1.78, 1.37, m61],
+  ["Snowcap", 0.51, 1.91, m62],
+  ["Mackerel", 0.49, 2.17, m63],
+  ["Bowtie", 0.52, 1.96, m64],
+  ["Truffle", 0.5, 2.24, m65],
 ].map(([name, height, speed, sheet, spirit = false]) => ({
   spirit,
   name,
@@ -146,6 +182,9 @@ for (const [sheet, ids] of [
   [closeup8, [27, 28, 29, 31]],
   [closeup9, [33, 34, 42, 44]],
   [closeup10, [47, 48, 49]],
+  [closeup11, [50, 51, 52, 53]],
+  [closeup12, [54, 55, 56, 57]],
+  [closeup13, [58, 59, 60, 61]],
 ]) {
   const texture = loadSprites(sheet.default);
   ids.forEach((id, col) =>
@@ -153,8 +192,27 @@ for (const [sheet, ids] of [
   );
 }
 
+// Pose atlases hold four cats each, in this order.
+export const catIds = [4, 36, 37, 38, 62, 63, 64, 65];
+export const feline = (id) => catIds.includes(id);
+export const isWalker = (id) =>
+  Number.isInteger(id) && id >= 0 && id < roster.length &&
+  !(id >= 5 && id <= 7) && !feline(id);
+const walkers = roster.filter((_, id) => isWalker(id));
+const cats = catIds.map(id => roster[id]);
 export const cast = roster.slice(0, 42);
-export const isWalker = (id) => id < 4 || (id >= 8 && id < 36) || id >= 39;
+
+// Keep identities separate from routes. Only the artwork fixture uses fixed casts.
+export function openingCast(code = seed) {
+  const pool = code === "classic" ? walkers : shuffledFor(walkers, "visitors/" + code);
+  const pets = code === "classic" ? cats : shuffledFor(cats, "cats/" + code);
+  let next = 0, cat = 0;
+  for (let slot = 0; slot < cast.length; slot++) {
+    if (isWalker(slot)) cast[slot] = pool[next++];
+    else if (feline(slot)) cast[slot] = pets[cat++];
+  }
+  return cast;
+}
 // Camera-relative octants. The left three angles mirror the right three.
 export function strideFrame(i, diff, pace, time, moving) {
   const { map, frames } = roster[i];

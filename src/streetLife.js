@@ -2,18 +2,22 @@ import { purchase } from "./counters.js";
 import { lane, choose, random, connect } from "./routes.js";
 import * as T from "three";
 import drinks, { cells as labels, aspect } from "./assets/drinks.png";
-import { loadSprites } from "./cast.js";
+import { catIds, feline, loadSprites } from "./cast.js";
 import { streetRoute } from "./footTraffic.js";
 import { walls } from "./district.js";
 import { machines } from "./retail.js";
 import { shops } from "./shops.js";
-import cats, { cells as catFrames } from "./assets/cats.png";
+import * as cats from "./assets/cats.png";
+import * as moreCats from "./assets/cats-extra.png";
 import { soundEvent } from "./sound.js";
 
 export const MAX_LITTER = 48;
-const catMap = loadSprites(cats);
-export const feline = (i) => i === 4 || (i >= 36 && i <= 38);
-const breed = (i) => (i === 4 ? 0 : i - 35);
+export { feline };
+const catPoses = [cats, moreCats].map(sheet => ({
+  map: loadSprites(sheet.default),
+  frames: sheet.cells,
+  aspect: sheet.aspect,
+}));
 
 // Enter each block from its surrounding roads. Cats choose a new stop
 // after landing and use intersections instead of cutting through buildings.
@@ -98,8 +102,7 @@ export function perchChoice(roll = random()) {
   return { sleep: false, seconds: 0 };
 }
 
-export function catPose(a, i, dt, moving, from, to, nearSide, cats = []) {
-  const col = breed(i);
+export function catPose(a, moving, from, to, nearSide, cats = []) {
   const up = !!to[4],
     down = !!from[4];
   const club = a.route.destination;
@@ -189,12 +192,14 @@ export function catPose(a, i, dt, moving, from, to, nearSide, cats = []) {
     pose = down && route.sleep ? 1 : 0;
   } else a.h = 0;
   if (pose < 0) return;
-  const [l, t, r, b] = catFrames[pose * 4 + col];
+  const breed = catIds.indexOf(a.identity);
+  const sheet = catPoses[Math.floor(breed / 4)];
+  const [l, t, r, b] = sheet.frames[pose * 4 + breed % 4];
   const flip = nearSide && pose >= 2;
   return [
-    catMap,
+    sheet.map,
     [flip ? r : l, 1 - b, (flip ? -1 : 1) * (r - l), b - t],
-    (r - l) / (b - t),
+    ((r - l) * sheet.aspect) / (b - t),
     [0.84, 0.425, 0.87, 0.87][pose],
     ["sit", "sleep", "jump", "land"][pose],
   ];

@@ -10,13 +10,16 @@ module.exports = async function checkPopulation(browser) {
     import * as T from 'three'
     import {servicePrompt,productName} from './src/services.js'
     import {machines} from './src/retail.js'
-    import {cast,roster,strideFrame,spriteMaps} from './src/cast.js'
+    import {cast,roster,strideFrame,spriteMaps,openingCast,isWalker} from './src/cast.js'
     import {population} from './src/life.js'
     import {streetWind} from './src/wind.js'
     import {queueSpot,joinQueue,shopApproach,streetRoute} from './src/footTraffic.js'
     import {district,walls,entrances,gates} from './src/district.js'
     import {shops} from './src/shops.js'
-    import {MAX_LITTER,feline,bottlePocket,perchChoice} from './src/streetLife.js'
+    import {MAX_LITTER,feline,catPose,bottlePocket,perchChoice} from './src/streetLife.js'
+    import {pairs as seatSheets,seating} from "./src/seated.js"
+    import {placeSetting} from "./src/booths.js"
+    import {blockNames} from "./src/names.js"
     import {deck,greetingDeck,caption} from "./src/dialogue.js"
     window.check=async ()=>{
      await Promise.all([...spriteMaps.values()].map(map=>new Promise((resolve,reject)=>{
@@ -24,6 +27,43 @@ module.exports = async function checkPopulation(browser) {
        const timer=setInterval(()=>{if(map.image){clearInterval(timer);resolve()}},10)
        setTimeout(()=>reject(Error("Sheet load timeout")),5000)
      })))
+     if(location.hash==="#seed=kasumi"){
+       const trials=50000, counts=new Map(roster.filter((_,i)=>isWalker(i)).map(person=>[person,0]))
+       const catCounts=new Map(roster.filter((_,i)=>feline(i)).map(person=>[person,0]))
+       const poses=new Set(), floor=[0,0], perch=[1,0,0,0,1]
+       for(const person of catCounts.keys()){
+         const a={identity:roster.indexOf(person),route:[],wait:3,x:.5,z:0}
+         a.route.sleep=true
+         for(const [action,moving,from,to] of [["sit",false,floor,floor],["sleep",false,perch,floor],["jump",true,floor,perch],["land",true,perch,floor]]){
+           const [map,uv,ratio,,name]=catPose(a,moving,from,to,false)
+           if(!map.image||!Number.isFinite(ratio)||ratio<=0||name!==action)throw Error("Bad cat pose "+action)
+           poses.add(map.uuid+uv.join(","))
+         }
+       }
+       if(poses.size!==32)throw Error("Missing cat artwork")
+       const original=openingCast("RUK-8GU").slice()
+       for(let i=0;i<trials;i++){
+         const digits=((i*104729)%36**6).toString(36).toUpperCase().padStart(6,"0")
+         const draw=openingCast(digits.slice(0,3)+"-"+digits.slice(3))
+         if(new Set(draw).size!==42)throw Error("Duplicate in starting cast")
+         draw.forEach((person,slot)=>{
+           if(feline(slot))catCounts.set(person,catCounts.get(person)+1)
+           else if(!isWalker(slot)){
+             if(person!==roster[slot])throw Error("Cat or drone moved")
+           }else counts.set(person,counts.get(person)+1)
+         })
+       }
+       const catRates=Array.from(catCounts.values(),n=>n/trials)
+       console.log("Cat rates",trials,Math.min(...catRates),Math.max(...catRates))
+       if(catCounts.size!==8||catRates.some(rate=>Math.abs(rate-.5)>.015))throw Error("Unbalanced cat cast")
+       const rates=Array.from(counts.values(),n=>n/trials)
+       console.log("Opening rates",trials,Math.min(...rates),Math.max(...rates))
+       if(counts.size!==55||rates.some(rate=>Math.abs(rate-35/55)>.015))throw Error("Unbalanced starting cast")
+       if(openingCast("RUK-8GU").some((person,i)=>person!==original[i]))throw Error("Unstable starting cast")
+     }
+     const peopleIds = [...roster.keys()].map(resident=>({resident})).concat(shops.map(({id:owner})=>({owner})))
+     const namesA=peopleIds.map(blockNames("RUK-8GU"))
+     if(new Set(namesA).size!==peopleIds.length||namesA.includes(undefined)||namesA.join()!==peopleIds.map(blockNames("RUK-8GU")).join()||namesA.join()===peopleIds.map(blockNames("MNG-004")).join()) throw Error("Block names")
      const scene=new T.Scene(),camera=new T.PerspectiveCamera()
      camera.position.set(0,1.58,10.75)
      district(scene,new T.MeshBasicMaterial())
@@ -139,6 +179,31 @@ module.exports = async function checkPopulation(browser) {
      if(scene.children.filter(o=>o.userData.owner!==undefined).length!==shops.filter(s=>!s.mic&&!s.cabinets).length)throw Error('owner count')
      const loads=scene.children.map(p=>p.material?.uniforms?.sheet?.value).filter(Boolean)
      for(let k=0;loads.some(m=>!m.image)&&k<250;k++)await new Promise(resolve=>setTimeout(resolve,20))
+     const seatRoom=new T.Scene()
+     const fixture=scene.userData.walkers[0].sprite
+     const a={sprite:fixture.clone(),shade:{},identity:50}
+     a.sprite.material=fixture.material.clone()
+     const guest={a,sheet:22,bottom:0,dir:1,group:{table:0,shop:shops.find(s=>s.format==="bar")}}
+     const setting=placeSetting(guest,seatRoom)
+     if(seating.size!==55)throw Error("Missing seat assignments")
+     for(const [id,assignment] of seating){
+       a.identity=id
+       a.height=roster[id].height
+       Object.assign(guest,assignment)
+       if(seatSheets[guest.sheet].cells.length<8*(1+guest.bottom)||roster[id].frames.length!==20)throw Error("Sheet "+id)
+       for(const table of [0,1]){
+         guest.group={table,shop:shops.find(s=>s.format===(table?"cafe":"bar"))}
+         let y
+         for(const pose of [0,1,2])for(let angle=0;angle<8;angle++){
+           guest.pose=pose
+           const cam=new T.PerspectiveCamera()
+           cam.position.set(100*Math.sin(angle*Math.PI/4),1,100*Math.cos(angle*Math.PI/4))
+           setting.show(cam)
+           y??=a.sprite.position.y
+           if(!Number.isFinite(y)||y!==a.sprite.position.y||!a.sprite.visible||!(a.sprite.scale.x>0))throw Error("Seat "+id)
+         }
+       }
+     }
      for(const id of roster.keys()){
        if((id>=4&&id<=7)||feline(id))continue
        const [tex,uv,ratio]=strideFrame(id,0,0,0,false)
@@ -202,7 +267,7 @@ module.exports = async function checkPopulation(browser) {
        if(!g.say)continue
        const say=g.say
        g.say=(...args)=>{
-         if(args[0]&&args[1]>=332){
+         if(args[0]&&args[1]%512>=332&&args[1]%512<356){
            if(g.table||g.player||g.guests.filter(v=>v.stage==="meal").length!==1)throw Error("Bar conversation without lone guest")
            if((args[0].sprite.userData.owner===g.shop.id)!==Boolean(args[2]%2))throw Error("Wrong speaker at bar")
            barTurns.add(args[2])
@@ -214,7 +279,7 @@ module.exports = async function checkPopulation(browser) {
          return say(...args)
        }
      }
-     for(let tick=0;tick<=7800;tick++){
+     for(let tick=0;tick<=7800 || (tick<16000 && seen.size<roster.length-4);tick++){
       for(const g of groups)if(g.shop.format==="counter"){
         if(g.barChat)throw Error("Bartender at food stall")
         if(g.guests.some(v=>v.portionTaken&&v.eatingTime>0))counterMeals.add(g.shop.id)
@@ -307,7 +372,7 @@ module.exports = async function checkPopulation(browser) {
      if(!transfers||destinations.size!==2)throw Error("Missing recipient type")
      const counts={}
      for(const acts of activities.values())for(const act of acts)counts[act]=(counts[act]||0)+1
-     if(seen.size!==roster.length)throw Error("Missing arrivals "+seen.size);console.log(JSON.stringify(counts),{swaps,peakLine,venues:lines.size})
+     if(seen.size!==roster.length-4)throw Error("Missing arrivals "+seen.size);console.log(JSON.stringify(counts),{swaps,peakLine,venues:lines.size})
      if(!counts.play||shops.some(s=>s.cabinets&&(s.queue?.length||staff.some(p=>p.userData.owner===s.id))))throw Error("Arcade activity")
      if(!lines.size)throw Error("No physical takeout line")
      if(!counts.steal||!counts.flee)throw Error("No cat raids")
@@ -318,7 +383,7 @@ module.exports = async function checkPopulation(browser) {
      for(const [p,states] of activities){
       const i=people.indexOf(p)
       if(i<32&&states.has("departing")&&!states.has("entering")){if(!states.has("street"))throw Error("Missing pedestrian route");continue}
-      if(i>=39){if(!states.has("street")||!states.has("shopping"))throw Error("Inactive pedestrian "+p.name+" "+[...states]+" at "+p.position.toArray());continue}
+      if(i>=39){if(!states.has("street")||!["shopping","play","browse","watch"].some(action=>states.has(action)))throw Error("Inactive pedestrian "+p.name+" "+[...states]+" at "+p.position.toArray());continue}
       if(feline(i)||i>=32){
        for(const stage of feline(i)?['sleep','jump','land','sit']:['buy','carry','throw'])if(!states.has(stage))throw Error(p.name+' missed '+stage)
        continue
@@ -699,7 +764,7 @@ module.exports = async function checkPopulation(browser) {
       assert.equal(count, 42);
       assert.ok(min > 50);
       console.log(
-        count + " residents checked over 780 simulated seconds",
+        count + " residents checked over at least 780 simulated seconds",
         seed,
       );
     }

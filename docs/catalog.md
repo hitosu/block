@@ -20,11 +20,11 @@ Each block has six groups of buildings with twelve shop entrances and eight numb
 
 ## Residents
 
-There are 42 moving participants at once. Eight more pedestrians are available to rotate in for the 35 currently present. The names here help identify residents and do not float above their heads.
+There are 42 moving participants at once. Twenty more pedestrians are available to rotate in for the 35 currently present. The labels below identify the artwork. The block number assigns distinct names from a shared pool of 655 to residents and owners. Aim at a character to see their name in the interaction prompt.
 
-- **Pedestrians** — Echo, Ronin, Fox courier, Rain, Chef, Florist, Frog grocer, CRT host, Punk, Shark bouncer, Astronaut, DJ, Mechanic, Doctor, Repair unit, Bear carpenter, Raven, Mist, Oni, Tanuki, Rider, Grandmother, Conductor, Lizard photographer, Officer, Bunny, Pilot, Android, Foundry, Cobalt, Old Steel, Violet, Maple, Stereo, Sage, Drizzle, Iris, Reed, Brass, Ember.
+- **Pedestrians** — Echo, Ronin, Fox courier, Rain, Chef, Florist, Frog grocer, CRT host, Punk, Shark bouncer, Astronaut, DJ, Mechanic, Doctor, Repair unit, Bear carpenter, Raven, Mist, Oni, Tanuki, Rider, Grandmother, Conductor, Lizard photographer, Officer, Bunny, Pilot, Android, Foundry, Cobalt, Old Steel, Violet, Maple, Stereo, Sage, Drizzle, Iris, Reed, Brass, Ember, Slicker in a yellow poncho, Gouda the tabby, Inspector in a burgundy coat, Sprout with green braids, Relay the robot, Wisteria in a kimono, Glacier the arctic fox, Dash the runner, Diesel the biker, Scarlet in a red suit, Terrapin the tortoise and Shuffle wearing headphones.
 - **Urban spirits in the same pedestrian pool** — Grove, Static, Ripple.
-- **Resident cats** — Circuit cat, Pepper, Ginger, Mochi.
+- **Resident cats** — Circuit cat, Pepper, Ginger, Mochi, Snowcap, Mackerel, Bowtie and Truffle. Four designs per block.
 - **Drones** — Parcel drone delivers purchases, Clinic bot visits cats and Police drone patrols the streets.
 
 Four sleepers beside the walls, shopkeepers and salon clients are counted separately. Each block has 71 shopkeepers, or 70 when Open Mic is present. The arcade and Open Mic have no owner.

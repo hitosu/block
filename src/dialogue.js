@@ -44,7 +44,9 @@ const outcomes = [
   "match",
   "mixed",
 ];
-const draws = results.map((row) => deck(row.length, Math.random));
+const draws = results
+  .slice(0, outcomes.length)
+  .map((row) => deck(row.length, Math.random));
 export function resultLine(name) {
   const index = outcomes.indexOf(name);
   return { row: 359 + index, line: draws[index]() };
@@ -69,24 +71,28 @@ const greetings = rows(greetingsText),
 
 // Preserve the simulation's row IDs, including the extended street pool.
 export function dialogueLine(id, line, seated = false, greeting = false) {
-  if (id >= 359) return results[id - 359][line];
-  if (id >= 356) return fittingLines[id - 356][line];
-  if (id >= 332) return bar[id - 332][line];
+  const alternate = id >= 512;
+  if (alternate) id -= 512;
+  const pick = (pool, row) =>
+    pool[row + (alternate ? pool.length / 2 : 0)][line];
+  if (id >= 359) return pick(results, id - 359);
+  if (id >= 356) return pick(fittingLines, id - 356);
+  if (id >= 332) return pick(bar, id - 332);
   if (id === "story") return stories[Math.floor(line / 7)][line % 7];
   if (id === "flowers") return thanks[line];
-  if (greeting) return greetings[id][line];
-  if (id >= 329) return petLines[id - 329][line];
+  if (greeting) return pick(greetings, id);
+  if (id >= 329) return pick(petLines, id - 329);
   if (id === 328) return gestures[line] + "!";
-  if (id === 327) return rebootLines[0][line];
-  if (id >= 324) return duelLines[id - 324][line];
-  if (id >= 320) return scuffle[id - 320][line];
-  if (id >= 288) return street[id - 288 + 64][line];
-  if (id >= 256) return skies[id - 256][line];
-  if (id >= 224) return mic[id - 224][line];
-  if (id >= 192) return service[id - 192][line];
-  if (id >= 128) return tradeLines[id - 128][line];
-  if (id >= 64) return pairLines[id - 64][line];
-  return (seated ? cafe : street)[id][line];
+  if (id === 327) return pick(rebootLines, 0);
+  if (id >= 324) return pick(duelLines, id - 324);
+  if (id >= 320) return pick(scuffle, id - 320);
+  if (id >= 288) return pick(street, id - 288 + 64);
+  if (id >= 256) return pick(skies, id - 256);
+  if (id >= 224) return pick(mic, id - 224);
+  if (id >= 192) return pick(service, id - 192);
+  if (id >= 128) return pick(tradeLines, id - 128);
+  if (id >= 64) return pick(pairLines, id - 64);
+  return pick(seated ? cafe : street, id);
 }
 
 export const bubbleWidths = [240, 368, 480, 704];
@@ -143,10 +149,15 @@ export function deck(count, rng = random) {
 const drawStory = deck(stories.length, Math.random);
 export const farewellPause = 3;
 const bubbleTime = 2.8;
+// Parallel script banks keep the original event IDs stable.
+function scriptId(base, index, pool) {
+  const size = pool.length / 2;
+  return base + (index % size) + (index >= size ? 512 : 0);
+}
 const drawBar = deck(bar.length, Math.random);
 export function barConversation() {
   const row = drawBar();
-  return timedLines(332 + row, bar[row], true);
+  return timedLines(scriptId(332, row, bar), bar[row], true);
 }
 export const seatedPause = () => 1.8 + Math.random() * 2.4;
 
@@ -183,27 +194,27 @@ export function storytelling(invited) {
 // Greeting rows 100 through 107 are reserved for new table companions.
 const invitation = deck(32, Math.random);
 export const joinRequest = () => 400 + invitation();
-export const cafeDeck = deck(32),
+export const cafeDeck = deck(cafe.length),
   streetDeck = deck(street.length);
 // Couriers, technicians, artists and neighbors, in cast order.
 const types = [
   2, 0, 0, 3, 3, 1, 1, 1, 3, 3, 3, 1, 2, 0, 1, 2, 1, 1, 1, 1, 2, 2, 3, 3, 0, 3,
-  0, 2, 0, 2, 0, 1, 1, 1, 1, 1, 3, 3, 3, 0, 2, 3, 1, 0, 2, 1, 3, 3, 2, 0,
+  0, 2, 0, 2, 0, 1, 1, 1, 1, 1, 3, 3, 3, 0, 2, 3, 1, 0, 2, 1, 3, 3, 2, 0, 0, 3,
+  1, 2, 1, 3, 0, 0, 1, 3, 2, 2,
 ];
-const pairs = Array.from({ length: 16 }, () => deck(4));
+const pairs = Array.from({ length: 16 }, () => deck(8));
 export function exchange(actors, seated = false) {
   const [a, b] = actors.map((a) => types[a.sprite.userData.resident]);
   const group = a * 4 + b;
   const specific = random() < 0.43;
-  const id = specific
-    ? group * 4 + pairs[group]()
-    : seated
-      ? cafeDeck()
-      : streetDeck();
-  const sizes = (specific ? pairLines : seated ? cafe : street)[id];
-  // Extra street conversations occupy rows 288 onward.
-  const row = specific ? 64 + id : id >= 64 ? 288 + (id - 64) : id;
-  return timedLines(row, sizes, seated);
+  const pool = specific ? pairLines : seated ? cafe : street;
+  const choice = specific ? pairs[group]() : seated ? cafeDeck() : streetDeck();
+  const index = specific
+    ? group * 4 + (choice % 4) + (choice >= 4 ? 64 : 0)
+    : choice;
+  let row = scriptId(specific ? 64 : 0, index, pool);
+  if (pool === street && row % 512 >= 64) row += 224;
+  return timedLines(row, pool[index], seated);
 }
 const trades =
   "watch drone barber junk repair flower ink movie keys camera dance books cloth bike record post radio nails arcade gallery".split(
@@ -213,11 +224,12 @@ const previous = new Map();
 export function consultation(kind) {
   const i = typeof kind === "number" ? 20 + kind : trades.indexOf(kind);
   if (i < 0) throw Error("Missing dialogue for " + kind);
-  const alternate = previous.has(kind) ? !previous.get(kind) : random() < 0.5;
-  previous.set(kind, alternate);
+  if (!previous.has(kind)) previous.set(kind, deck(4));
+  const choice = previous.get(kind)();
   const row =
-    i >= 19 ? 38 + 2 * (i - 19) + Number(alternate) : i + (alternate ? 19 : 0);
-  return timedLines(128 + row, tradeLines[row], false);
+    (i >= 19 ? 38 + 2 * (i - 19) + (choice % 2) : i + (choice % 2) * 19) +
+    (choice >= 2 ? tradeLines.length / 2 : 0);
+  return timedLines(scriptId(128, row, tradeLines), tradeLines[row], false);
 }
 function timedLines(id, sizes, seated) {
   let t = seated ? 1.5 : 0;
@@ -318,7 +330,12 @@ export function caption(scene) {
   bubble.renderOrder = 10000;
   bubble.visible = false;
   scene.add(bubble);
-  let key, voiced, span;
+  let key,
+    voiced,
+    span,
+    alternate,
+    speaker,
+    idle = true;
   return (
     a,
     id,
@@ -330,8 +347,16 @@ export function caption(scene) {
   ) => {
     bubble.visible = false;
     if (!a) {
-      voiced = undefined;
+      // Some callers hide the previous bubble before selecting a speaker
+      // on every frame. Only two consecutive clears end the utterance.
+      if (idle) voiced = undefined;
+      idle = true;
       return;
+    }
+    idle = false;
+    if (speaker !== a.sprite) {
+      speaker = a.sprite;
+      voiced = undefined;
     }
     const p = a.sprite.position,
       d = camera.position.distanceTo(p);
@@ -339,16 +364,34 @@ export function caption(scene) {
     const tile =
       typeof id === "string"
         ? id + line
-        : ((greeting ? 1024 : seated ? 512 : 0) + id) * 4 + line;
+        : ((greeting ? 2048 : seated ? 1024 : 0) + id) * 4 + line;
     if (!a.purring && voiced !== tile && !(greeting && (id === 8 || id === 24)))
       speech(p, a.sprite.userData.resident ?? a.sprite.userData.owner ?? 0);
+    // Standalone replies can vary independently. A conversation, story
+    // or comedy routine has already picked one script for its whole run.
+    if (voiced !== tile) {
+      alternate =
+        typeof id === "number" &&
+        id < 512 &&
+        !(greeting && id >= 108 && id < 112) &&
+        (greeting ||
+          (id >= 192 && id < 224) ||
+          (id >= 256 && id < 288) ||
+          (id >= 320 && id < 332) ||
+          (id >= 356 && id < 512)) &&
+        Math.random() < 0.5;
+    }
     voiced = tile;
     if (!speakerVisible(scene, a.sprite, camera)) return;
-    if (key !== tile) {
+    const captionKey = alternate ? "alt" + tile : tile;
+    if (key !== captionKey) {
       const c = canvas.getContext("2d");
-      span = drawCaption(c, dialogueLine(id, line, seated, greeting));
+      span = drawCaption(
+        c,
+        dialogueLine(alternate ? id + 512 : id, line, seated, greeting),
+      );
       map.needsUpdate = true;
-      key = tile;
+      key = captionKey;
     }
     bubble.visible = true;
     bubble.position.set(

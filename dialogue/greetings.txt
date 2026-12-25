@@ -122,3 +122,127 @@ Thanks! What a crowd!|You're a great audience!|Thanks, I needed that!|I love thi
 You just made my night!|Thanks! You're the best!|That's my kind of crowd!|Can I take you on tour?
 That's my time. Get home safe!|Good night! Tip your delivery drone.|You've been lovely. Both of you.|Thanks! I'll see you in the queue.
 That's my set. The cat's up next!|I'm off. Try the noodles next door!|Thanks, folks! Mind the puddles.|Good night! You can unmute me now.
+You know a dry shortcut?|I like that jacket.|Last stop for me.|I walk faster in neon.
+My boots are still charging.|Working late too?|I took the scenic route.|My map insists I'm home.
+I came to sketch the lights.|The alleys have good acoustics.|Every sign is a poem.|I'm collecting shades of blue.
+Hello, stranger.|Been here long?|You look like a regular.|Need a landmark?
+Hot pan, happy cook.|I saved a crispy one.|That smell travels far.|Want a little extra spice?
+Plenty to discover here.|Try something unexpected.|I just unpacked a crate.|Mind the display case.
+Let's hear that rattle.|I can mend most things.|Need a spare screw?|Bring it over to the light.
+There's a spot by the wall.|Lunch at midnight? Sure.|The kettle's singing.|I wiped down that table.
+Mew!|Myaaa?|Mrrowl!|Nya-ha!
+Delivery grid synced.|Obstacle spotted.|Wing lights steady.|Waiting for a job.
+Shall we try a new look?|A little texture today?|The mirror's all yours.|I just sharpened these.
+Try a satin finish.|I've got glow powder.|What about a little gold?|Choose a shade you love.
+Want to hear the bass?|Try it with headphones.|I just wired that up.|Listen for the echo.
+The good ice is back.|Pick a glass.|Staying for a second round?|There's a fresh lime here.
+Caught before first light.|You can smell the ocean.|Straight from the icebox.|See that silver shine?
+Hot or over ice?|Try a fragrant blend.|I have a fresh pot.|One more spoon of sugar?
+My shoes know the way.|The night smells expensive.|I took a wrong turn in June.|Watch that puddle.
+I run on black coffee.|Late again, right on time.|You move like a courier.|My last stop is uphill.
+I like a broken rhythm.|Do you hear music too?|Can you hold that pose?|I'm taking mental pictures.
+Have we crossed paths?|I'm out for a quiet walk.|I left my phone upstairs.|It's good to see a face.
+I got the heat just right.|That one's still sizzling.|The secret is patience.|I've got fresh supplies.
+I can hold that for you.|See anything interesting?|I like a curious customer.|Look as long as you like.
+That noise is probably fine.|I keep the odd sizes.|Careful with the live end.|I love a tricky repair.
+Hungry after your walk?|Try the seat on the end.|We're open till sunrise.|The kitchen's in good form.
+Prrt?|Prrr-mmmm...|Mew-ow!|Mmmya!
+Sensor sweep complete.|You are below cruising height.|Wind check passed.|I have the right of way.
+The fringe makes the face.|We do quiet cuts too.|Keep your ears still.|I'm thinking silver tips.
+How about tiny moons?|This shade needs two coats.|Try the pearl finish.|I've got a steady hand.
+Pick something loud.|Those speakers have history.|Give the treble a chance.|That track sounds like home.
+Easy on the citrus?|I polished that glass twice.|The stool is yours.|Want the house special?
+See the clear eyes?|Watch those little bones.|The harbor was busy today.|I packed it in fresh ice.
+I brew these by hand.|The leaves came by ferry.|Try it with a little honey.|I like mine unsweetened.
+We had a power cut at noon.|My cat loves the dark.|The lift still smells of candles.|I owe the neighbor a match.
+That pipe sings in winter.|My aunt knows the melody.|She grew up across the tracks.|I know the chorus now.
+The canal froze once.|We skated to school.|My brother still has the skates.|His feet grew out of them.
+A fox ran past my door.|I found a blue feather.|The paper boy forgot my floor.|I love a little mystery.
+They moved the bus stop again.|I like the new benches.|The old ones ate coins.|I found enough for lunch.
+We had a garden up there.|The tomatoes glowed.|We called it sunset salad.|The bees wore tiny tags.
+I collect broken clocks.|They agree twice a day.|My favorite runs backwards.|I'm getting younger at home.
+There was a circus here.|The elephants were steam powered.|My dad sold them coal.|I still have the ticket.
+Somebody painted the moon.|See that bright little patch?|It looks like a rabbit.|My niece sees a shoe.
+I miss paper receipts.|I used to fold them into birds.|The ink stained my fingers.|One flew all the way home.
+This lamp used to be pink.|I preferred the old glow.|It made the rain look sweet.|We called it candy weather.
+The arcade smells of ozone.|I come for the noise.|That old game still works.|My initials are in there.
+There's a frog in the drain.|It sings before a storm.|It might be a sensor.|I bring it crumbs anyway.
+The baker works downstairs.|We all wake up hungry.|The bread sells out by dawn.|Save me the heel.
+I'm looking for a blue scarf.|The wind took it yesterday.|It might be a flag by now.|I hope it's somewhere warm.
+My coat has a heating coil.|The left side is stuck on high.|I keep my lunch there.|Hot sandwiches every day.
+My friend lives in that sign.|She animates the letters.|She's learned to write in light.|Her name takes six seconds.
+I found an old photo booth.|It still takes brass tokens.|The pictures come out green.|Everyone looks like a ghost.
+I used to walk dogs.|Then dogs got autopilot.|Now I walk myself.|Pay could be better.
+The pigeons are back.|They love the warm cables.|One wears a little camera.|I always wave at it.
+I can taste the fog.|A little copper tonight.|It gets sweeter by the docks.|Don't ask how I know.
+I write letters on trains.|The curves shape my words.|My friends know every bend.|They can tell where I got off.
+That shutter hides a stage.|We used to dance there.|My knee still knows the steps.|The echo was wonderful.
+I bought a secondhand dream.|I keep waking up in a boat.|The waves feel almost real.|I should learn to swim.
+Approach corridor clear.|Top speed limited.|Propeller guard engaged.|Standing by for pickup.
+Traffic updated.|Cloud cover tracked.|Roof beacon acquired.|Running on reserve.
+Listening for dispatch.|Please keep your distance.|Navigation lamp on.|Air lane occupied.
+Motor temperature stable.|Parcel latch secured.|Flight plan received.|Beacon delay detected.
+Landing lights checked.|Humidity logged.|Scanning nearby signs.|Emergency route saved.
+Quiet mode requested.|Waiting on the weather.|Signal strength fair.|Tail rotor online.
+Ground contact avoided.|Radio link active.|Battery swap scheduled.|Next waypoint locked.
+Overhead grid busy.|I can see your umbrella.|Avoiding a flock.|Mission timer paused.
+Mmm... just a bit...|Hnh... who...?|Zzz... later, please...|Mmm, soft...
+Uhh... morning already?|Hmmm... still early...|Zzz... nice and quiet...|Mmm... ferry...
+Nn... one more stop...|Mmh... not my shift...|Zzz... lost the key...|Huh... dinner?
+Mmm... dreaming...|Hnn... nearly there...|Zzz... too bright...|Mm... save a seat...
+My aunt still sells tide charts.|Old divers use hand signs.|The bell tower leans west.|The harbor smells of tea.
+My first paycheck bought a knee.|I used to race the lifts.|My ankle has a headphone jack.|A spare thumb comes in handy.
+My school is a hotel now.|We played ball on the roof.|I knew the old gatekeeper.|He taught us to whistle.
+There's music on channel eight.|The night host never sleeps.|I called in once.|He guessed my name.
+The sky went orange last week.|I watched from a stairwell.|The clouds looked like whales.|I took the long way back.
+The ferries had wooden seats.|I loved the upper deck.|We traded coins for postcards.|My pockets still smell of salt.
+We keep chickens upstairs.|They love the dawn adverts.|Fresh eggs on floor ten.|One hen rides the lift.
+My class starts after midnight.|We study old street names.|The station is our classroom.|Our exams are walking tours.
+My hand plays perfect piano.|The rest of me can't read music.|I let it practice at night.|It's learning to cook too.
+A light means someone's waiting.|We leave one on for the boats.|My father's still at sea.|Blue is easy on the eyes.
+Low tide reveals the old steps.|I sat there as a kid.|The water reached our knees.|I saw a coin between the stones.
+My balcony fits one chair.|I rent it out for eclipses.|We share a little telescope.|The stars are free on Sundays.
+My spine got an upgrade.|Doorways got a bit lower.|I can see over the crowd.|Top shelves are mine now.
+I like a cloudy moon.|The glow softens everything.|I saw a halo yesterday.|Someone wished on it.
+My first win cost twenty coins.|I still dream about that level.|The prize was a tiny comb.|I had hair back then.
+My boots came from a diver.|One buckle looks like a shell.|She marked her initials inside.|They still leave wet prints.
+There's a bass line in the vents.|Listen near the pipes.|The rhythm changes at dawn.|My drummer lives upstairs.
+These legs used to dance.|I found a trophy in the box.|My feet keep trying to waltz.|I prefer a good shuffle.
+I'm practicing being quiet.|It's harder than it looks.|I think out loud a lot.|Sorry, was I talking?
+The buns sell out early.|I hide one in my sleeve.|The plum filling is best.|My dog knows the wrapper.
+My boss pays in lunch tickets.|I trade them for spare parts.|Some days I eat twice.|Friday is dumpling day.
+I used to work mornings.|Now I see the street wake up.|The sweepers know me well.|We trade gossip at four.
+Warm air fixes my fingers.|Steam brings the feeling back.|I can play guitar again.|Winter is hard on the joints.
+I patched holes in the sky.|The job came with a harness.|I saw the whole block at once.|It looks tiny from above.
+I got a solar tattoo.|It's been dark for a week.|I stand under signs for fun.|Today it flickered twice.
+My tools fit in my sleeve.|I hear loose screws in my sleep.|The fridge is my next project.|It's started speaking in code.
+I've got flowers and a speech.|I keep forgetting the first line.|Maybe I'll just smile.|Wish me a little courage.
+Morning smells like clean metal.|I watch the drones come home.|The roof is quiet until six.|The city yawns in steam.
+I've seen a fox tap a card.|It took the lift to twelve.|It held the door for me.|I wish my neighbors did that.
+I draw maps from memory.|Sometimes I invent a shortcut.|One of them actually worked.|I'm still looking for the rest.
+I learned to dance in a queue.|Little steps, lots of pauses.|I can do it in a phone booth.|My partner needs more room.
+The best songs start at closing.|I know every exit tune.|I stay until the lights come up.|Then I help with the chairs.
+Can I borrow half a table?|Is that chair spoken for?|Could I sit nearby?|Got space for a neighbor?
+Mind a guest for a while?|Could I join your break?|Is your friend coming back?|May I take the other side?
+One more at this table?|Can I stop here a moment?|Can we split this table?|Is this side available?
+Mind a tired commuter?|Would you share this corner?|Can I put my feet down here?|Could I keep you company?
+Can I take a breather here?|Is someone due here soon?|Room for a late arrival?|Can I pull in here?
+Do you mind a little chat?|Will I be in your way here?|Could I sit opposite you?|Mind if I settle in?
+I could use a seat. Okay?|Any chance I could join?|Can I share the view?|Have you got room for two?
+Spare place for a stranger?|Can I rest here a second?|Is the other spot open?|Okay to park myself here?
+A lost key will turn up.|The last train brings a friend.|Listen for a double knock.|A small kindness travels far.
+Trust the second reflection.|The green light is yours.|A letter will cross the water.|Choose the seat by the door.
+A familiar face brings news.|A broken clock tells your hour.|Follow the sound of laughter.|A red ribbon marks the turn.
+A little rain will save the day.|Look under the blue awning.|Your next mistake pays off.|A cat will choose you soon.
+One plate, coming through!|The kitchen sends its best.|Here comes the good part.|Try it while it's warm.
+I brought an extra spoon.|Just set this down here...|There's a napkin underneath.|Hope you're hungry!
+A little something for you.|Your wait is over.|From our stove to your table.|The chef recommends this one.
+That's the last of this batch.|Plenty here for you.|I brought the good stuff.|Careful of the hot side.
+You picked a favorite.|A fresh plate for you.|I'll let you enjoy that.|Hope it hits the spot.
+Your dinner has arrived.|Just finished this one.|That smells lovely, right?|I'll be close if you need me.
+Give us the first line!|Did the mic bite you?|Say something funny!|We're still awake!
+Do you need a prompt?|Blink twice if you're stuck!|Start with the good one!|We're listening, promise!
+That's the spirit, thanks!|You're carrying this show!|I owe you a front row seat!|Now that's a welcome!
+You're making me blush!|Thanks for believing in me!|I could play here forever!|You lot are magic!
+That's all I've got tonight!|I'm done! Catch the last train!|Thanks for lending me your ears!|You've been loud and lovely!
+I'm handing back the mic!|Take care of each other, folks!|That's it! I'm late for work!|See you after the next reboot!

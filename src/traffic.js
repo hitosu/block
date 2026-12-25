@@ -1,14 +1,13 @@
 import { choose, shuffle, random } from "./routes.js";
 import { streetRoute } from "./footTraffic.js";
 import { gates, entrances, walls } from "./district.js";
-import { cast, roster } from "./cast.js";
+import { isWalker, roster } from "./cast.js";
 import { errands } from "./streetLife.js";
 
 // Reuse the actor slot, including its shadow, instead of adding/removing meshes.
 export function gateTraffic(actors, visits) {
-  const reserve = shuffle(
-    roster.slice(cast.length).map((_, i) => i + cast.length),
-  );
+  const active = new Set(actors.map((a) => a.identity));
+  const reserve = shuffle([...roster.keys()].filter((id) => isWalker(id) && !active.has(id)));
   let wait = 12,
     walker;
   return (dt) => {

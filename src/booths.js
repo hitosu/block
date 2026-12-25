@@ -3,6 +3,38 @@ import { loadSprites, roster } from "./cast.js";
 import * as food from "./assets/meals.png";
 import { pairs } from "./seated.js";
 import { local } from "./routes.js";
+// Hip contact measured up from the sole in each seated profile. Clothes
+// and tails may hang below the seat. Keep the anchor fixed during gestures.
+const hips = [
+  [0.25, 0.25],
+  [0.3, 0.3],
+  [0.25, 0.28],
+  [0.28, 0.25],
+  [0.25, 0.26],
+  [0.23, 0.26],
+  [0.24, 0.27],
+  [0.23, 0.28],
+  [0.28, 0.29],
+  [0.28, 0.29],
+  [0.28, 0.26],
+  [0.22, 0.26],
+  [0.29, 0.31],
+  [0.28, 0.3],
+  [0.33, 0.31],
+  [0.3, 0.34],
+  [0.31, 0.35],
+  [0.29, 0.24],
+  [0.31, 0.29],
+  [0.32, 0.32],
+  [0.12, 0.12],
+  [0.12],
+  [0.28, 0.3],
+  [0.3, 0.29],
+  [0.29, 0.29],
+  [0.28, 0.3],
+  [0.26, 0.29],
+  [0.3, 0.28],
+];
 const catalog = new Map();
 export function preloadSeats() {
   for (const sheet of pairs)
@@ -110,14 +142,8 @@ export function placeSetting(guest, scene) {
           col !== 3,
         height,
       );
-      // Anchor the hips to the stool top even for taller seated figures.
-      const seatLift =
-        0.69 - height * (guest.sheet === 16 && guest.bottom ? 0.35 : 0.31);
-      const base = spirit
-        ? (bar ? 0.69 : 0.421) - height * 0.12
-        : bar
-          ? seatLift
-          : 0.116;
+      const base =
+        (bar ? 0.69 : 0.421) - height * hips[guest.sheet][Number(guest.bottom)];
       mesh.position.set(x, base + height / 2, z);
       mesh.rotation.y = view;
       mesh.userData.action = ["listen", "eat", "talk"][guest.pose];

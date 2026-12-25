@@ -14,6 +14,7 @@ import {
   thanks,
 } from "./dialogue.js";
 import { feline } from "./streetLife.js";
+import { blockNames } from "./names.js";
 import { purchase } from "./counters.js";
 import { shops } from "./shops.js";
 import { soundEvent } from "./sound.js";
@@ -98,6 +99,7 @@ export function servicePrompt(
   turn = () => {},
   travel = () => {},
 ) {
+  const nameOf = blockNames();
   const seats = scene.userData.seats;
   let seat, previous;
   function stand() {
@@ -180,7 +182,7 @@ export function servicePrompt(
     };
   }
   const duel = shops.find((s) => s.duel)?.duel;
-  const fortune = deck(16, Math.random);
+  const fortune = deck(32, Math.random);
   const cinemas = shops.filter((s) => s.monitors);
   const demos = shops.filter((s) => s.demo);
   const optics = demos.find((s) => s.kind === "optics")?.demo;
@@ -221,7 +223,8 @@ export function servicePrompt(
         prev = s.display.value;
       activate(s, undefined, target.tree);
       if (s.exhibit === 3 && s.display.value !== prev) {
-        const index = 432 + fortune();
+        const draw = fortune();
+        const index = 432 + draw % 16 + (draw >= 16 ? 512 * 4 : 0);
         reply = {
           actor: talkers.find((o) => o.userData.owner === s.id),
           row: Math.floor(index / 4),
@@ -535,7 +538,7 @@ export function servicePrompt(
       test(point, cat ? 0.36 : 0.46, {
         actor,
         row,
-        label: cat ? "Pet" : "Talk",
+        label: (cat ? "Pet " : "Talk to ") + nameOf(actor.userData),
       });
     }
     if (

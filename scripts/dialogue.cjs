@@ -27,12 +27,12 @@ for (const [name, count] of [
     .map((row) => row.split("|"));
   const columns = name === "flowers" ? 1 : name === "stories" ? 7 : 4;
   if (
-    lines.length !== count ||
+    lines.length !== count * 2 ||
     lines.some(
       (row) => row.length !== columns || row.some((text) => !text.trim()),
     )
   )
     throw Error(name + " invalid dialogue");
-  total += count * columns;
+  total += lines.length * columns;
 }
 console.log("Validated", total, "lines");

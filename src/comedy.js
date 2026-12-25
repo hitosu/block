@@ -63,7 +63,11 @@ export function stage(s, x, w, place, light, pos) {
 export function comedy(scene, s) {
   if (!s) return () => {};
   const m = s.mic,
-    draw = deck(32, Math.random),
+    joke = deck(64, Math.random),
+    draw = () => {
+      const i = joke();
+      return (i % 32) + (i >= 32 ? 512 : 0);
+    },
     good = deck(12, Math.random),
     bad = deck(12, Math.random),
     impatient = deck(8, Math.random),

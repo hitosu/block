@@ -72,14 +72,13 @@ for (const name of fs
   .sort()) {
   const file = path.join(root, name);
   if (!(await sharp(file).metadata()).hasAlpha) continue;
-  if (name === "owners-7.png") continue; // superseded by owners-market1
   const res = await read({ path: file });
   const buf = Buffer.from(res.contents.split(",")[1].split('"')[0], "base64");
   if (!(await sharp(buf).metadata()).hasAlpha) continue;
   const url = "atlas/" + cards.length + ".webp";
   fs.writeFileSync("tmp/tests/" + url, buf);
   cards.push(
-    `<a href="${url}"><img loading="lazy" src="${url}" alt="${name}"><span>${name} · bright edge ${await whiteEdges(buf)}%</span></a>`,
+    `<a href="${url}"><img loading="lazy" src="${url}" alt="${name}"><span>${name} Â· bright edge ${await whiteEdges(buf)}%</span></a>`,
   );
   const input = await sharp(buf)
     .resize(180, 180, { fit: "contain", background: "#00000000" })
@@ -94,11 +93,11 @@ if (sheet.length) await save();
 
 fs.writeFileSync(
   "tmp/tests/sprites.html",
-  `<!doctype html><meta charset=utf-8><title>BLOCK • Sprites</title>
+  `<!doctype html><meta charset=utf-8><title>BLOCK â€¢ Sprites</title>
 <style>body{background:#19191f;color:white;font:16px system-ui;margin:0}
 header{position:sticky;top:0;background:#19191f;padding:1em}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--size,350px),1fr));gap:16px;padding:16px}
 a{color:white;text-decoration:none}img{background:var(--bg,repeating-conic-gradient(#555 0 25%,#333 0 50%) 0/24px 24px);width:100%;aspect-ratio:1;object-fit:contain}button{margin-left:8px;padding:5px}</style>
-<header>BLOCK · ${cards.length} sprite sheets
+<header>BLOCK Â· ${cards.length} sprite sheets
 <button onclick="document.body.style.removeProperty('--bg')">Checkerboard</button>
 <button onclick="document.body.style.setProperty('--bg','#070716')">Night</button>
 <button onclick="document.body.style.setProperty('--bg','#28746a')">Teal</button>

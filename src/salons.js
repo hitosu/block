@@ -1,4 +1,6 @@
-import * as workers from "./assets/workers.png";
+import * as projectionist from "./assets/staff-80.png";
+import * as mechanic from "./assets/staff-81.png";
+import * as technician from "./assets/staff-82.png";
 import * as tattoos from "./assets/salon-inkguests.png";
 import * as artist from "./assets/salon-inkhost.png";
 import * as T from "three";
@@ -175,7 +177,7 @@ export function workstation(scene, plane, shared, vertex, fragment, shop) {
     shared,
     vertex,
     fragment,
-    workers,
+    [projectionist, mechanic, technician][role],
     shop.name + " owner",
   );
   const data = staff.sprite.userData;
@@ -188,7 +190,7 @@ export function workstation(scene, plane, shared, vertex, fragment, shop) {
       camera,
       shop.host,
       yaw,
-      role * 2 + phase,
+      phase,
       [1.73, 1.13, 1.58][role],
       false,
       [0.11, 0.2, 0.17][role],

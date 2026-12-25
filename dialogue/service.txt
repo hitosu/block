@@ -29,3 +29,34 @@ Boo!|Get off the stage!|What a hack.|Give the mic to the cat.
 Was that the joke?|You owe me two minutes.|My toaster's funnier.|Unplug the mic.
 You suck!|Bring back the silence.|Don't quit your day job.|Tough night for comedy.
 Oops! You weren't meant to see that.|Oh dear. That's classified.|That was a moon. Understood?|Forget you saw those plans.
+I'm here for the pickup.|Dispatch number seven.|Cargo bay ready.|Got a run for me?
+Collecting a parcel.|Next load, please.|I'm on the evening route.|Pickup code confirmed.
+Route downloaded.|I'll carry that.|Fresh batteries today.|I'm cleared for lift.
+Incoming delivery!|Parcel at your door.|Special drop for you.|Sign with a nod.
+You've got a shipment.|A little something arrived.|Please take your parcel.|One safe landing.
+Express from across town.|Sealed and dry.|Your delivery has landed.|Cargo released!
+On the scale it goes.|Printing the stamp now.|I'll tape the seam.|I'll seal that corner.
+Address checks out.|It's in the system.|I'll take it from here.|Your tracking slip.
+A package came for you.|Here's the shipment.|It's been waiting for you.|Check the seal.
+I kept this box dry.|Your parcel, intact.|One delivery to collect.|Here's your mail.
+I'll check those pockets.|Low spin for this one?|Any delicate bits?|I'll treat that stain.
+Straight in the wash.|Let's get this clean.|I'll start a load.|I'll separate the colors.
+Fresh and folded.|Your laundry is ready.|Good as new again.|No trace of that stain.
+Careful, hot buttons!|I pressed the collar too.|Both socks this time.|Just out of the dryer.
+Take the big one.|I've saved you a portion.|Fresh batch for you!|Best eaten right away.
+Right off the stove.|Your usual, ready to go.|Got you an extra napkin.|Packed for the road!
+Take good care of it.|It's yours now.|I checked it twice.|That should do nicely.
+Good eye there.|That's my favorite too.|You found a good one.|A rare pick.
+I'll slip it in a bag.|I'll pad the corners.|Wrapped up tight.|I'll include the receipt.
+Cheers for that!|Much obliged!|Thanks a million.|Just what I needed!
+Thanks for the quick run.|I appreciate the lift.|A big help, thanks.|Excellent, thanks!
+Right on schedule!|You made good time.|Cheers, courier!|Perfect timing, thanks.
+Signed and received!|That's everything, cheers.|You're a lifesaver.|All here, thanks!
+Safe flight back!|Mind the wires, pal.|Thanks, speedy!|Good work, tiny pilot.
+I know that guy!|My boss does that!|That one hit home!|Ha! Guilty!
+You got me there!|Put that on a shirt!|Tell my mother that one!|Another one, please!
+I can't breathe!|My cheeks hurt!|That's terrible. I love it.|I woke the neighbors!
+Next act, please!|My toaster has better timing.|I've heard that twice!|Bring out the cat!
+Is there a punchline coming?|I missed the funny bit.|Was I meant to laugh?|Does this get better?
+Refund my free ticket!|Who booked you?|My ears want to leave.|Try the day shift!
+Oops. Wrong clearance level.|You saw a moon. Understood?|Forget that maintenance hatch.|Oh dear. That's classified.

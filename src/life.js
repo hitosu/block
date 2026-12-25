@@ -30,7 +30,7 @@ import {
 import { shops } from "./shops.js";
 import { cafeVisits } from "./cafes.js";
 import * as T from "three";
-import { cast, strideFrame } from "./cast.js";
+import { openingCast, roster, strideFrame } from "./cast.js";
 
 // Route points are [x, z, dwell time, facing angle, flight altitude].
 // A pedestrian can step aside when the player approaches.
@@ -250,7 +250,9 @@ export function population(scene, shared, common) {
     scene.add(sprite);
     return sprite;
   });
-  const actors = cast.map(({ name, map, frames, height, speed }, i) => {
+  const actors = openingCast().map((person, i) => {
+    const { name, map, frames, height, speed } = person;
+    const identity = roster.indexOf(person);
     const rect = new T.Vector4();
     const material = new T.ShaderMaterial({
       uniforms: { ...shared, sheet: { value: map }, rect: { value: rect } },
@@ -260,7 +262,7 @@ export function population(scene, shared, common) {
     const sprite = new T.Mesh(plane, material),
       shade = new T.Mesh(plane, shadowMaterial);
     sprite.name = name;
-    sprite.userData.resident = i;
+    sprite.userData.resident = identity;
     shade.rotation.x = -Math.PI / 2;
     scene.add(sprite, shade);
     const start = [
@@ -276,7 +278,7 @@ export function population(scene, shared, common) {
       (loop ? loop.slice(k).concat(loop.slice(0, k)) : [spawnPoint()]);
     const [x, z, delay = 0, face = 0, h = 0] = route[0];
     return {
-      identity: i,
+      identity,
       route,
       sprite,
       shade,
@@ -657,8 +659,6 @@ export function population(scene, shared, common) {
         !facingOff &&
         catPose(
           a,
-          i,
-          dt,
           moving,
           route[(a.next + route.length - 1) % route.length],
           route[a.next],

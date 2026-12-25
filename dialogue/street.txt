@@ -70,3 +70,75 @@ What happens when they pause?|We get a break.|How long was the last one?|My soup
 I saw the edge of the world.|What's out there?|A door with a block code.|That's my old address.
 You said that yesterday.|I only get two lines.|That seems a bit unfair.|There goes my last one.
 Do you ever hear music?|Only when that guy's near.|Think he's a musician?|I think he's the speaker.
+Your shoe's flashing.|Low battery.|Can you walk home?|Only downhill.
+Which way is north?|Follow the moss.|It's on both sides.|We're in trouble.
+What fell from the sky?|A little blue screw.|Keep it.|What if it's important?
+Can I borrow a minute?|A whole minute?|I'll give it back.|Make it thirty seconds.
+The lift is free today.|What's the catch?|It picks the floor.|Sounds like a holiday.
+I saw a whale.|In the harbor?|In a puddle.|You need sleep.
+Why carry two umbrellas?|One's for the rain.|And the other?|The balconies.
+How's the new job?|Lots of windows.|Nice view?|Mostly error messages.
+You owe me ten.|I paid you yesterday.|That was a dream.|Keep the change.
+The street got shorter.|New shoes?|No, new station.|That'll do it.
+Has the ferry gone?|Years ago.|Then what's that horn?|Someone remembers.
+I found a paper map.|Does it still work?|Depends.|On what year it is?
+Are those real keys?|Yes, why?|Where's the lock?|Museum, second floor.
+Your sleeve is buzzing.|My mother.|Will you answer?|She's on the other arm.
+Do clouds have names?|That one's Frank.|How can you tell?|That's his usual corner.
+Why are you whispering?|The walls have ears.|So do I.|Yours are cheaper.
+You got the job?|I'm a weather model.|Forecasting rain?|Posing with umbrellas.
+Did you hear a bell?|That's my knee.|Need oil?|No, it's time for lunch.
+The roof is open.|Let's see the stars.|Bring a coin.|For the telescope?
+I rescued a little bot.|What kind?|A parking meter.|Does it follow you?
+Look at that sunset.|It's an advert.|For what?|Windows.
+You changed your hair.|Lost a bet.|Looks good.|I might lose again.
+What's in the bottle?|Fog from up north.|What's it worth?|One clear day.
+Our neighbor moved out.|Which one?|The one who yells.|How will we wake up?
+I had a dream in green.|Just green?|There were subtitles.|What did they say?
+You dropped a feather.|Must be my coat.|Your coat flew away.|It's migrating.
+Why the long queue?|Free samples.|Samples of what?|Patience.
+Can you smell toast?|That's the tram.|Brakes again?|Breakfast service.
+I got a new name.|What's wrong with mine?|You can keep yours.|Thanks for asking.
+What time is it?|There's a clock there.|It says Tuesday.|Close enough.
+The bridge is out.|How do we cross?|Ask the birds.|They're walking too.
+I made a friend today.|What's their name?|Model thirty.|You made one literally.
+Is this your glove?|Try shaking it.|It shook back.|That's mine.
+I planted a coin.|Grow anything?|A little interest.|Water it twice.
+The pavement's humming.|Stand on one leg.|It changed pitch!|Now we're a band.
+You missed the meeting.|Was it important?|We voted on lunch.|I demand a recount.
+My building got smart.|What changed?|It asks for tips.|Use the fire escape.
+Where's your shadow?|Night school.|What's it studying?|Light.
+My new eyes zoom.|Read that sign.|Made in April.|That's the small print!
+What are you carrying?|A quiet moment.|Can I have one?|Shh.
+You look exhausted.|I ran a marathon.|Which one?|All nine seasons.
+This is a fine corner.|For what?|Waiting.|For what?
+My door keeps sneezing.|Dust in the hinge?|Pollen.|From the plastic trees?
+Why so many flowers?|I'm apologizing.|To whom?|Most of floor six.
+Who left the ladder?|The moon crew.|Are they coming back?|At dawn.
+My taxi got lost.|Did you report it?|No, I got out.|Where are we?
+Have you tried the park?|It's too quiet.|That's the point.|I can hear my debts.
+I'm learning to fly.|In this wind?|Just the theory.|Hold the book tight.
+The sign is backwards.|Read the puddle.|Oh, clever.|Cheaper than repairs.
+I found your earring.|That's a fuse.|Is that bad?|Depends what went dark.
+I can hear tomorrow.|Any good news?|A kettle boils.|I'll put tea out.
+Your phone is smoking.|It's thinking.|About what?|Quitting.
+My boots are waterproof.|Why the wet socks?|Water stays in.|Good seal then.
+Got plans tonight?|Chasing a rumor.|Which one?|A vacant apartment.
+Is the arcade open?|Hear that crying?|Yes.|Someone lost a streak.
+The streetlights winked.|They're on a timer.|At me?|You're very punctual.
+Why are you counting?|Lost my pedometer.|How far to go?|Four thousand and... oh.
+Is that a paper ticket?|My first paycheck.|How much?|One ride out of here.
+I miss the old rain.|What changed?|The taste.|Stop drinking it.
+That lamp knows my name.|You wrote it there.|When?|Before we were tall.
+What's the fastest route?|To the clinic?|To the weekend.|Try a nap.
+Your bag looks heavy.|It's full of air.|Compressed?|Very expensive air.
+The stars moved.|We moved.|On purpose?|Ask the driver.
+Did your wish come true?|The power came back.|And the second one?|You're here.
+Do we ever sit offscreen?|I tried once.|What happened?|Nobody rendered the chair.
+Why are we walking?|Someone set a target.|What target?|Ask me when we get there.
+I saw a floating dot.|Right between my eyes?|How did you know?|They're about to press E.
+I remember this corner.|We live here.|In another seed.|Keep your voice down.
+Do we have weekends?|Check the settings.|There's only sound.|Turn Monday off.
+I met my double.|Same clothes?|Same twenty frames.|Did you walk in sync?
+My life flashed by.|What did you see?|A loading bar.|At least it moved.
+Can we leave the block?|Try the door.|Did it work?|My name changed.

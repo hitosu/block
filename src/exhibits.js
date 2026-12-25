@@ -4,7 +4,7 @@ import { garden } from "./workshops.js";
 import * as T from "three";
 import { canvas } from "./art.js";
 import { soundEvent } from "./sound.js";
-import { cast, isWalker, strideFrame } from "./cast.js";
+import { roster, isWalker, strideFrame } from "./cast.js";
 
 const scenes = [
   ["Switch hologram", 1.9, 1.5],
@@ -30,7 +30,7 @@ export function install(s, x, w, hand, place, plinth, light, pos) {
     normal: s.normal,
   };
   if (id === 1) {
-    const walkers = [...cast.keys()].filter(isWalker);
+    const walkers = [...roster.keys()].filter(isWalker);
     s.display.subject = walkers[Math.floor(Math.random() * walkers.length)];
   }
   s.host = pos(x + hand * w * 0.286, 0, -1.65);

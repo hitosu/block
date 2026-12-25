@@ -23,6 +23,14 @@ export function shuffle(list, rng = random) {
   }
   return copy;
 }
+export function shuffledFor(list, code) {
+  let state = 7;
+  for (const c of code) state = Math.imul(state, 31) + c.charCodeAt(0);
+  return shuffle(list, () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  });
+}
 export function tenants(shops) {
   if (seed === "classic") return [...shops];
   const cafes = shuffle(shops.filter((s) => s.kind === "cafe"));

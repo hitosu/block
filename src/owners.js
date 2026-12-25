@@ -5,142 +5,152 @@ import * as gardener from "./assets/gardener.png";
 import * as dj from "./assets/dj.png";
 import * as galaxy from "./assets/galaxy.png";
 import * as pirate from "./assets/pirate.png";
+import * as salvager from "./assets/salvager.png";
 import * as melon from "./assets/melon.png";
 import * as iceCream from "./assets/icecream.png";
-import * as turn0 from "./assets/owners-turn0.png";
-import * as turn1 from "./assets/owners-turn1.png";
-import * as turn2 from "./assets/owners-turn2.png";
-import * as turn3 from "./assets/owners-turn3.png";
-import * as turn4 from "./assets/owners-turn4.png";
-import * as turn5 from "./assets/owners-turn5.png";
-import * as turn6 from "./assets/owners-turn6.png";
-import * as hosts from "./assets/owners-exhibit.png";
 import { salon, workstation } from "./salons.js";
 import * as optics from "./assets/optics.png";
 import * as chips from "./assets/chips.png";
 import * as wash from "./assets/wash.png";
 import * as cleaner from "./assets/cleaner.png";
-import * as line0 from "./assets/owners-kitchen0.png";
-import * as line1 from "./assets/owners-kitchen1.png";
-import * as line2 from "./assets/owners-kitchen2.png";
-import * as line3 from "./assets/owners-kitchen3.png";
-import * as line4 from "./assets/owners-kitchen4.png";
-import * as line5 from "./assets/owners-kitchen5.png";
-import * as line6 from "./assets/owners-kitchen6.png";
-import * as traders from "./assets/owners-market0.png";
-import * as daily from "./assets/owners-market1.png";
+import * as armorer from "./assets/armorer.png";
+import * as pharmacist from "./assets/pharmacist.png";
 import * as T from "three";
 import { caption } from "./dialogue.js";
 import { loadSprites } from "./cast.js";
 import { shops } from "./shops.js";
-import * as crew0 from "./assets/owners-0.png";
-import * as crew1 from "./assets/owners-1.png";
-import * as crew2 from "./assets/owners-2.png";
-import * as crew3 from "./assets/owners-3.png";
-import * as crew4 from "./assets/owners-4.png";
-import * as crew5 from "./assets/owners-5.png";
-import * as crew6 from "./assets/owners-6.png";
-
-import * as crew8 from "./assets/owners-8.png";
-import * as crew9 from "./assets/owners-9.png";
-import * as crew10 from "./assets/owners-10.png";
-import * as crew11 from "./assets/owners-11.png";
-import * as chef0 from "./assets/chef-0.png";
-import * as chef1 from "./assets/chef-1.png";
-import * as chef2 from "./assets/chef-2.png";
-import * as chef3 from "./assets/chef-3.png";
-import * as chef4 from "./assets/chef-4.png";
-import * as chef5 from "./assets/chef-5.png";
-
+import * as staff2 from "./assets/staff-2.png";
+import * as staff3 from "./assets/staff-3.png";
+import * as staff4 from "./assets/staff-4.png";
+import * as staff5 from "./assets/staff-5.png";
+import * as staff6 from "./assets/staff-6.png";
+import * as staff7 from "./assets/staff-7.png";
+import * as staff8 from "./assets/staff-8.png";
+import * as staff9 from "./assets/staff-9.png";
+import * as staff10 from "./assets/staff-10.png";
+import * as staff11 from "./assets/staff-11.png";
+import * as staff12 from "./assets/staff-12.png";
+import * as staff15 from "./assets/staff-15.png";
+import * as staff16 from "./assets/staff-16.png";
+import * as staff18 from "./assets/staff-18.png";
+import * as staff21 from "./assets/staff-21.png";
+import * as staff22 from "./assets/staff-22.png";
+import * as staff23 from "./assets/staff-23.png";
+import * as staff24 from "./assets/staff-24.png";
+import * as staff26 from "./assets/staff-26.png";
+import * as staff27 from "./assets/staff-27.png";
+import * as staff28 from "./assets/staff-28.png";
+import * as staff29 from "./assets/staff-29.png";
+import * as staff30 from "./assets/staff-30.png";
+import * as staff31 from "./assets/staff-31.png";
+import * as staff33 from "./assets/staff-33.png";
+import * as staff34 from "./assets/staff-34.png";
+import * as staff42 from "./assets/staff-42.png";
+import * as staff43 from "./assets/staff-43.png";
+import * as staff45 from "./assets/staff-45.png";
+import * as staff47 from "./assets/staff-47.png";
+import * as staff48 from "./assets/staff-48.png";
+import * as staff52 from "./assets/staff-52.png";
+import * as staff54 from "./assets/staff-54.png";
+import * as staff55 from "./assets/staff-55.png";
+import * as staff56 from "./assets/staff-56.png";
+import * as staff58 from "./assets/staff-58.png";
+import * as staff62 from "./assets/staff-62.png";
+import * as staff63 from "./assets/staff-63.png";
+import * as staff64 from "./assets/staff-64.png";
+import * as staff65 from "./assets/staff-65.png";
+import * as staff66 from "./assets/staff-66.png";
+import * as staff68 from "./assets/staff-68.png";
+import * as staff69 from "./assets/staff-69.png";
+import * as staff71 from "./assets/staff-71.png";
+import * as staff72 from "./assets/staff-72.png";
+import * as staff73 from "./assets/staff-73.png";
+import * as staff75 from "./assets/staff-75.png";
+import * as chef0 from "./assets/staff-90.png";
+import * as chef1 from "./assets/staff-91.png";
+import * as chef2 from "./assets/staff-92.png";
+import * as chef3 from "./assets/staff-93.png";
+import * as chef4 from "./assets/staff-94.png";
+import * as chef5 from "./assets/staff-95.png";
+import * as cafeViews0 from "./assets/staff-96.png";
+import * as cafeViews1 from "./assets/staff-97.png";
+import * as grillViews from "./assets/staff-98.png";
 import * as cook from "./assets/cook.png";
 import * as tailorFront from "./assets/tailor-front.png";
 import * as tailorBack from "./assets/tailor-back.png";
 import * as tailor from "./assets/tailor.png";
-const angles = [turn0, turn1, turn2, turn3, turn4, turn5, turn6];
-// Original owner atlas order stays stable across tenant changes.
-const turnIndex = shops
-  .filter(
-    (s) =>
-      !["arcade", "barber", "ink", "nails", "repair", "movie", "bike"].includes(
-        s.kind,
-      ),
-  )
-  .map((s) => s.id);
-const crew = [
-  crew0,
-  crew1,
-  crew2,
-  crew3,
-  crew4,
-  crew5,
-  crew6,
-  null,
-  crew8,
-  crew9,
-  crew10,
-  crew11,
-];
-const kitchens = [chef0, chef1, chef2, chef3, chef4, chef5];
-const specialties = {
-  barber: true,
-  nails: true,
-  repair: true,
-  ink: true,
-  skewer: cook,
-  cloth: tailor,
+// Four action poses followed by a profile and a rear view per tenant.
+const staffByShop = {
+  2: staff2, // Watch Repair
+  3: staff3, // Fresh fish market
+  4: staff4, // Matcha latte
+  5: staff5, // Taiyaki
+  6: staff6, // Shrimp tempura
+  7: staff7, // Citrus highball bar
+  8: staff8, // Onigiri
+  9: staff9, // Butcher shop
+  10: staff10, // Chashu rice
+  11: staff11, // Star parfait
+  12: staff12, // Drone Repair
+  15: staff15, // Curios & Antiques
+  16: staff16, // Boba tea black pearls
+  18: staff18, // Flower Market
+  21: staff21, // Gyoza
+  22: staff22, // Salt bread
+  23: staff23, // Synths
+  24: staff24, // Eel rice
+  26: staff26, // Curry rice
+  27: staff27, // Camera Shop
+  28: staff28, // Katsu sandwich
+  29: staff29, // Scallops
+  30: staff30, // Dance Studio
+  31: staff31, // Candied apples
+  33: staff33, // Bookshop
+  34: staff34, // Takoyaki
+  42: staff42, // Dango
+  43: staff43, // Rainbow crepe
+  45: staff45, // Jasmine tea
+  47: staff47, // Crystal jelly
+  48: staff48, // Retro Radio
+  52: staff52, // Warm sake bar
+  54: staff54, // Fox soba
+  55: staff55, // Fried chicken
+  56: staff56, // Egg toast
+  58: staff58, // Salmon nigiri
+  62: staff62, // Pork buns
+  63: staff63, // Potato croquettes
+  64: staff64, // Bamboo rice
+  65: staff65, // Chili wontons
+  66: staff66, // Corn dogs
+  68: staff68, // Okonomiyaki
+  69: staff69, // Mochi sweets
+  71: staff71, // Print Gallery
 };
-const lineup = shops
-  .filter((s) => s.kind !== "cafe" && !specialties[s.kind])
-  .map((s) => s.id);
-
-const cooks = [line0, line1, line2, line3, line4, line5, line6];
-// Fraction of standing height visible in each working pose, by sheet and column.
-// Use head and shoulder proportions, not the width of a raised hand or tray.
-const workingHeight = [
-  [1, 1, 1, 1, 1],
-  [0.79, 0.73, 0.78, 0.77, 0.76],
-  [1, 1, 1, 1, 1],
-  [0.75, 0.62, 0.73, 0.75, 0.78],
-  [0.75, 0.74, 0.76, 0.71, 0.73],
-  [0.77, 0.74, 0.78, 0.76, 0.76],
-  [0.66, 0.67, 0.68, 0.66, 0.69],
-];
-const cooksByShop = [
-  ...lineup.filter((id) => shops[id].dish >= 0 && ![21, 22, 58].includes(id)),
-  3,
-  9,
-];
+const fullLength = new Set([2, 12, 15, 18, 23, 27, 30, 33, 48, 71]);
+const exhibits = [staff72, staff73, aquarist, staff75, gardener];
+const kitchens = [chef0, chef1, chef2, chef3, chef4, chef5];
 const counterPortraits = new Map([
   [0, optics],
+  [1, armorer],
   [2, chips],
+  [3, salvager],
   [4, wash],
   [5, cleaner],
+  [6, pharmacist],
 ]);
 function design(shop) {
-  if (shop.key === "volt") return [rocker, 0];
-  if (shop.parcels) return [postal, 0];
-  if (shop.exhibit === 2) return [aquarist, 0];
-  if (shop.exhibit === 4) return [gardener, 0];
-  if (shop.kind === "record") return [dj, 0];
-  if (shop.dish === 34) return [galaxy, 0];
-  if (shop.kind === "melon") return [melon, 0];
-  if (shop.dish === 28) return [pirate, 0];
-  if (shop.dish === 27) return [iceCream, 0];
-  if (shop.display) return [hosts, shop.exhibit];
-  const n = lineup.indexOf(shop.id);
-  if (n < 0)
-    return [specialties[shop.kind] || kitchens[Math.floor(shop.id / 12)], 0];
-  if (counterPortraits.has(shop.ware))
-    return [counterPortraits.get(shop.ware), 0];
-  if (shop.ware >= 0 && shop.ware <= 6)
-    return [
-      shop.ware < 4 ? traders : daily,
-      shop.ware < 4 ? shop.ware : shop.ware - 4,
-    ];
-  const k = cooksByShop.indexOf(shop.id);
-  if (k >= 0) return [cooks[Math.floor(k / 5)], k % 5];
-  if (Math.floor(n / 5) === 7) return [daily, 4];
-  return [crew[Math.floor(n / 5)], n % 5];
+  if (shop.key === "volt") return rocker;
+  if (shop.exhibit !== undefined) return exhibits[shop.exhibit];
+  if (shop.kind === "post") return postal;
+  if (shop.kind === "cloth") return tailor;
+  if (shop.kind === "skewer") return cook;
+  if (shop.kind === "cafe") return kitchens[Math.floor(shop.id / 12)];
+  if (shop.kind === "record") return dj;
+  if (shop.dish === 34) return galaxy;
+  if (shop.kind === "melon") return melon;
+  if (shop.dish === 28) return pirate;
+  if (shop.dish === 27) return iceCream;
+  return counterPortraits.get(shop.ware) ?? staffByShop[shop.id];
 }
 // Only counters with a clear strip behind them opt in. Keep the service
 // anchor fixed so the handoff and restock paths still end at the same point.
@@ -252,49 +262,38 @@ function idleWalk(scene, shop, body, position) {
     }
   };
 }
-// Each worker has their own sheet or column, independent of visiting residents.
+// Each worker has their own sheet, independent of visiting residents.
 export function shopkeepers(scene, plane, shared, vertex, fragment) {
-  const maps = new Map();
   const employees = shops
     .filter((s) => s.kind !== "arcade" && !s.mic)
     .map((shop) => {
       const cafe = shop.kind === "cafe";
-      const special = specialties[shop.kind];
       if (shop.station)
         return workstation(scene, plane, shared, vertex, fragment, shop);
       if (shop.chair)
         return salon(scene, plane, shared, vertex, fragment, shop);
-      const [original, n] = design(shop);
-      const sheet = original;
-      const index = turnIndex.indexOf(shop.id);
+      const sheet = design(shop);
       const waist =
         sheet === pirate ||
         sheet === melon ||
         sheet === iceCream ||
-        sheet === counterPortraits.get(shop.ware);
-      const portrait =
-        sheet === postal ||
-        sheet === gardener ||
-        sheet === galaxy ||
-        waist ||
-        sheet === dj;
+        sheet === counterPortraits.get(shop.ware) ||
+        (sheet === staffByShop[shop.id] && !fullLength.has(shop.id));
       const sewing = sheet === tailor;
+      const special = sewing || sheet === cook;
       const rearMap = sewing && loadSprites(tailorBack.default);
+      const kitchen = kitchens.indexOf(sheet);
       const views = sewing
         ? tailorFront
-        : portrait
-          ? sheet
-          : sheet === aquarist || sheet === rocker
-            ? sheet
-            : shop.display
-              ? hosts
-              : angles[Math.floor(index / 10)];
-      const sideBase = shop.display
-        ? 10 + n
-        : Math.floor((index % 10) / 5) * 10 + (index % 5);
+        : cafe
+          ? kitchen < 3
+            ? cafeViews0
+            : cafeViews1
+          : sheet === cook
+            ? grillViews
+            : sheet;
       const sideMap = loadSprites(views.default);
-      if (!maps.has(sheet)) maps.set(sheet, loadSprites(sheet.default));
-      const map = maps.get(sheet);
+      const map = loadSprites(sheet.default);
       const rect = new T.Vector4();
       const body = new T.Mesh(
         plane,
@@ -320,8 +319,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
       body.userData.owner = shop.id;
       if (cafe || shop.dish >= 0 || shop.kind === "butcher")
         shop.cookPosition = body.position;
-      body.userData.design =
-        Array.from(maps.keys()).indexOf(sheet) + ":" + Math.max(0, n % 5);
+      body.userData.design = map.uuid;
       scene.add(body);
       const h = shop.fitting
         ? 1.41
@@ -330,9 +328,6 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
           : shop.kind === "ink"
             ? 1.58
             : 1.76 + 0.062 * (shop.id % 3);
-      // Several sheets switch from head-to-toe artwork to counter-height crops.
-      // Pin those poses to the same crown line instead of stretching to the floor.
-      const crop = workingHeight[cooks.indexOf(sheet)]?.[n % 5] ?? 1;
       const atCounter = shop.host.clone();
       const stroll =
         shop.idleSpan && !special && !shop.fitting
@@ -349,7 +344,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
         const clock = t * (working ? 4.1 : 2.3) + shop.id * 0.79;
         let frame = [0, 1, 2, 3, 2, 1][Math.floor(clock) % 6];
         if (!working && (shop.front || clock % 15 > 10)) frame = 0;
-        if (shop.refill && crop)
+        if (shop.refill)
           frame = shop.refill < 1.6 ? 1 : shop.refill < 2.9 ? 2 : 3;
         let flip = false;
         stroll?.(t, working, camera);
@@ -359,7 +354,12 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
           : shop.pet?.elapsed
             ? "pet"
             : "idle";
-        if (portrait && sheet !== postal && !shop.laundry) {
+        if (
+          sheet === gardener ||
+          sheet === dj ||
+          sheet === galaxy ||
+          (waist && !shop.laundry)
+        ) {
           if (sheet === gardener) {
             const age = performance.now() - shop.display.since;
             frame = age < 340 ? 1 : age < 1510 ? 2 : age < 2160 ? 3 : 0;
@@ -387,7 +387,7 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
         } else if (shop.display) {
           const elapsed = performance.now() - shop.display.since;
           const using = elapsed < 2200;
-          frame = sheet === aquarist ? Number(using) : n + (using ? 5 : 0);
+          frame = Number(using);
           body.userData.action = using
             ? ["observe", "print", "feed", "read", "water"][shop.exhibit]
             : "idle";
@@ -438,13 +438,13 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
           const job = shop.exchange;
           const t = job?.elapsed;
           const reach = job && t < 1.8 && (job.collect ? t < 0.9 : t > 0.9);
-          frame = n * 4 + (reach ? 2 : job ? 1 : 0);
+          frame = reach ? 2 : job ? 1 : 0;
           body.userData.action = job
             ? job.collect
               ? "returnLaundry"
               : "acceptLaundry"
             : "idle";
-        } else if (!special) frame = frame * 5 + (n % 5);
+        }
         if (shop.refill && shop.rack) {
           const t = shop.refill,
             goal = shop.pending[0].reach;
@@ -481,9 +481,8 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
         const turned =
           !observing && facing < 0.5 && !(cafe && task && task.elapsed >= 3);
         const rear = facing < -0.69;
-        const postalSide = shop.parcels && !portrait && turned && !rear;
-        let art = turned && !postalSide ? views : sheet;
-        let active = turned && !postalSide ? sideMap : map;
+        let art = turned ? views : sheet;
+        let active = turned ? sideMap : map;
         if (sewing) {
           // Same sewing cycle around the chair. The original four poses
           // show the front diagonal. Other angles have two key poses each.
@@ -505,23 +504,12 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
           return;
         }
         if (turned && !sewing) {
-          frame =
-            sheet === aquarist || sheet === rocker
-              ? rear
-                ? 3
-                : 2
-              : portrait
-                ? rear
-                  ? 5
-                  : 4
-                : postalSide
-                  ? n + (frame === n ? 5 : 10)
-                  : sideBase + (rear ? 5 : 0);
-          flip =
-            !rear &&
-            (postalSide && frame === n + 10
-              ? Math.sin(angle) < 0
-              : Math.sin(angle) > 0);
+          if (cafe) frame = (kitchen % 3) + (rear ? 3 : 0);
+          else if (sheet === cook) frame = Number(rear);
+          else
+            frame =
+              (sheet === aquarist || sheet === rocker ? 2 : 4) + Number(rear);
+          flip = !rear && Math.sin(angle) > 0;
         }
         body.userData.view = turned ? (rear ? "back" : "side") : "front";
         body.material.uniforms.sheet.value = active;
@@ -529,27 +517,16 @@ export function shopkeepers(scene, plane, shared, vertex, fragment) {
         const ratio =
           ((r - l) * active.image.width) / ((b - t0) * active.image.height);
         rect.set(flip ? r : l, 1 - b, (flip ? -1 : 1) * (r - l), b - t0);
-        const cropped = !turned && crop < 1 && frame >= 5;
-        // One source-pixel scale per animation. A bowed head changes the
-        // silhouette bounds, never the size of the workbench or the person.
-        const ref =
-          special || cafe
-            ? 0
-            : shop.laundry
-              ? n * 4
-              : (frame % 5) + (cropped ? 10 : 0);
-        // Anchor the furniture to the upright pose of the same camera angle.
-        const baseline = sewing
-          ? art.cells[art === tailor ? 0 : frame - (frame % 2)]
-          : turned
-            ? art.cells[frame]
-            : sheet.cells[ref];
-        const relative = (b - t0) / (baseline[3] - baseline[1]);
-        // Multi-owner full-body sheets were drawn at independent row sizes.
-        const factor = special || cafe || cropped ? relative : 1;
-        // Waist portraits end at the apron. Keep the same head
-        // height as the full-length vendor even in profile.
-        const visibleFraction = waist ? 0.63 : cropped ? crop : 1;
+        // Only seated rigs and delivery animations change silhouette height.
+        const baseline =
+          sewing && art !== tailor
+            ? art.cells[frame - (frame % 2)]
+            : sheet.cells[0];
+        const factor =
+          sewing || (!turned && (special || cafe))
+            ? (b - t0) / (baseline[3] - baseline[1])
+            : 1;
+        const visibleFraction = waist ? 0.63 : 1;
         const height = h * visibleFraction * factor;
         body.scale.set(height * ratio, height, 1);
         body.position.y =

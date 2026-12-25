@@ -1,3 +1,4 @@
+import { initialSeats, seating } from "./seated.js";
 import { streetRoute, joinQueue, queueFull, queueSpot } from "./footTraffic.js";
 import { tryDemo } from "./showpieces.js";
 import { comedy } from "./comedy.js";
@@ -121,54 +122,27 @@ export function cafeVisits(scene, actors, walls) {
       }
   }
   preloadSeats();
-  const sheets = [
-    [0, 1],
-    [2, 3],
-    ...Array.from({ length: 12 }, (_, i) => {
-      const a = 8 + (i % 6) + 12 * Math.floor(i / 6);
-      return [a, a + 6];
-    }),
-  ];
-  const seats = new Map(
-    [
-      ...sheets,
-      [32, 33],
-      [34, 35],
-      [39, 40],
-      [41, 42],
-      [43, 44],
-      [45, 46],
-      [47, 48],
-      [49],
-    ].flatMap((pair, sheet) =>
-      pair.map((id, bottom) => [id, { sheet, bottom }]),
-    ),
-  );
   function changeGuest(v, id) {
-    Object.assign(v, seats.get(id), {
+    Object.assign(v, seating.get(id), {
       last: null,
       stop: null,
     });
     decide(v);
   }
-  const guests = sheets.flatMap((ids, sheet) =>
-    ids.map((id, bottom) => {
-      const a = actors[id],
-        v = (a.guest = { a, sheet, bottom, nodes: [], stage: "free" });
-      v.setting = placeSetting(v, scene);
-      return v;
-    }),
-  );
-  for (const a of actors.slice(39)) {
+  function makeGuest(a) {
     const v = (a.guest = {
       a,
-      ...seats.get(a.identity),
+      ...seating.get(a.identity),
       nodes: [],
       stage: "free",
     });
     v.setting = placeSetting(v, scene);
-    guests.push(v);
+    return v;
   }
+  // Opening routes belong to the slot. Seated artwork follows the visitor.
+  const regular = initialSeats.flat().map((slot) => makeGuest(actors[slot]));
+  const extra = actors.slice(39).map(makeGuest);
+  const guests = [...regular, ...extra];
   const stalls = stops.filter((s) => s.format === "takeout");
   const popular = choose(
     stalls
@@ -346,10 +320,7 @@ export function cafeVisits(scene, actors, walls) {
       guests.filter((v) => v.sheet === i).forEach((v) => reserve(v, g, true));
     }
   }
-  const initial = shuffle(
-    guests.filter((v) => v.stage === "free" && v.a.identity < 39),
-  );
-  const extra = guests.filter((v) => v.a.identity >= 39);
+  const initial = shuffle(regular.filter((v) => v.stage === "free"));
   extra.forEach((v, i) =>
     i < 2
       ? visit(v, choose(stops.filter((s) => s.cabinets)))

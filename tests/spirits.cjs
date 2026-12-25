@@ -24,7 +24,7 @@ const { chromium } = require("playwright-core"),
  for(const s of shops.filter(s=>[0,2,4,5].includes(s.ware))){
    capture(s.kind,s.host.clone().setY(1.36),s.normal.clone().multiplyScalar(1.65))
  }
- const original=scene.children.find(m=>m.userData.resident===0)
+ const original=scene.userData.walkers[0].sprite
  const spirits=roster.flatMap((a,id)=>a.spirit?[id]:[])
  const lineup=ids=>ids.map((id,i)=>{
   const m=original.clone()

@@ -18,6 +18,11 @@ function bounds(alpha, w, h, cols, rows) {
           cut = j;
         }
       }
+      // A narrow opaque bridge can be a wrist, ear or tool crossing the cut.
+      if (hist[cut] > 5)
+        throw Error(
+          `Sprite gutter crosses ${hist[cut]} opaque pixels at ${cut} of ${size}`,
+        );
       edge.push(cut);
     }
     edge.push(size);
@@ -49,14 +54,15 @@ function bounds(alpha, w, h, cols, rows) {
 }
 // Diagonal tails and paws overlap neighboring rectangular cells. Separate
 // connected silhouettes first, then pack with transparent mip padding.
-async function packSilhouettes(input, w, h) {
+async function packSilhouettes(input, w, h, cols = 4, rows = 4, outWidth = w) {
   const pixels = await input.ensureAlpha().raw().toBuffer();
   const tags = new Int32Array(w * h),
     stack = new Int32Array(w * h);
   const parts = [];
+  const threshold = outWidth === w ? 92 : 20;
   let tag = 0;
   for (let i = 0; i < w * h; i++) {
-    if (tags[i] || pixels[4 * i + 3] < 92) continue;
+    if (tags[i] || pixels[4 * i + 3] < threshold) continue;
     let count = 0,
       n = 1,
       l = w,
@@ -79,7 +85,7 @@ async function packSilhouettes(input, w, h) {
           j < 0 ||
           j >= w * h ||
           tags[j] ||
-          pixels[j * 4 + 3] < 92 ||
+          pixels[j * 4 + 3] < threshold ||
           Math.abs((j % w) - x) > 1
         )
           continue;
@@ -89,25 +95,37 @@ async function packSilhouettes(input, w, h) {
     }
     if (count > 4000) parts.push({ l, r, t, b, tag });
   }
-  if (parts.length !== 16)
-    throw Error("Expected 16 separate sprites, found " + parts.length);
-  const output = Buffer.alloc(w * h * 4);
+  if (parts.length !== cols * rows)
+    throw Error(
+      `Expected ${cols * rows} separate sprites, found ${parts.length}`,
+    );
+  const output = Buffer.alloc(outWidth * h * 4);
+  const occupied = new Set();
+  const cellW = outWidth / cols,
+    cellH = h / rows;
   for (const { l, r, t, b, tag } of parts) {
-    const cx = Math.floor(((l + r) * 2) / w),
-      cy = Math.floor(((t + b) * 2) / h);
-    const scale = Math.min(1, (w / 4 - 22) / (r - l), (h / 4 - 22) / (b - t));
+    const cx = Math.floor(((l + r) * cols) / (2 * w)),
+      cy = Math.floor((t + b) / (2 * cellH));
+    const slot = cy * cols + cx;
+    if (occupied.has(slot))
+      throw Error("Ambiguous sprite placement in cell " + slot);
+    occupied.add(slot);
+    const scale = Math.min(1, (cellW - 22) / (r - l), (cellH - 22) / (b - t));
+    if (outWidth !== w && scale < 1)
+      throw Error("Insufficient space for staff pose");
     for (let y = 0; y <= (b - t) * scale; y++)
       for (let x = 0; x <= (r - l) * scale; x++) {
         const k = (t + Math.round(y / scale)) * w + l + Math.round(x / scale);
         if (tags[k] !== tag) continue;
         const j =
-          (Math.round(((cy + 0.5) * h) / 4 - ((b - t) * scale) / 2) + y) * w +
-          Math.round(((cx + 0.5) * w) / 4 - ((r - l) * scale) / 2) +
+          (Math.round((cy + 0.5) * cellH - ((b - t) * scale) / 2) + y) *
+            outWidth +
+          Math.round((cx + 0.5) * cellW - ((r - l) * scale) / 2) +
           x;
         output.writeUInt32LE(pixels.readUInt32LE(k * 4), j * 4);
       }
   }
-  return sharp(output, { raw: { width: w, height: h, channels: 4 } });
+  return sharp(output, { raw: { width: outWidth, height: h, channels: 4 } });
 }
 // Suppress a light matte only where a translucent rim touches air on
 // one side and a dark ink contour on the other. Keep white interiors.
@@ -131,60 +149,30 @@ export const textures = {
   setup(build, register) {
     build.onLoad({ filter: /\.png$/ }, async ({ path }) => {
       let image = sharp(path);
-      const { width, height } = await image.metadata();
-      if (["booth-16.png", "owners-exhibit.png"].includes(basename(path))) {
+      let { width, height } = await image.metadata();
+      // An extended hand or tail can share columns with the next pose.
+      // Move each connected figure intact into a padded cell before trimming.
+      if (["staff-15.png", "staff-30.png"].includes(basename(path))) {
+        const paddedWidth = 3 * 432;
+        image = await packSilhouettes(image, width, height, 3, 2, paddedWidth);
+        width = paddedWidth;
+      }
+      if (basename(path) === "booth-16.png") {
         const rgba = await image.ensureAlpha().raw().toBuffer();
-        const booth = basename(path) === "booth-16.png";
         for (let i = 3; i < rgba.length; i += 4) {
           const alpha = rgba[i];
-          let mask = (alpha - 223) * 15;
-          if (!booth) {
-            // Registration crosses in the gutters of the five-column atlas.
-            const col = (((i >> 2) % width) * 5) / width;
-            if (Math.abs(col - Math.round(col)) < 0.046) mask = 0;
-          }
-          if (booth) {
-            // This pair has a neutral paper halo even in near-opaque gaps.
-            // Preserve warm red panda fur and skin by testing all three channels.
-            const white = Math.min(rgba[i - 3], rgba[i - 2], rgba[i - 1]);
-            const pandaFace =
-              i < width * height * 2 &&
-              ((i >> 2) / width) % (height / 4) < height * 0.086;
-            const fur = pandaFace ? (alpha - 242) * 50 : 0;
-            mask = Math.min(
-              (alpha - 232) * 24,
-              Math.max(fur, (204 - white) * 12),
-            );
-          }
+          // This pair has a neutral paper halo even in near-opaque gaps.
+          // Preserve warm red panda fur and skin by testing all three channels.
+          const white = Math.min(rgba[i - 3], rgba[i - 2], rgba[i - 1]);
+          const pandaFace =
+            i < width * height * 2 &&
+            ((i >> 2) / width) % (height / 4) < height * 0.086;
+          const fur = pandaFace ? (alpha - 242) * 50 : 0;
+          const mask = Math.min(
+            (alpha - 232) * 24,
+            Math.max(fur, (204 - white) * 12),
+          );
           rgba[i] = Math.max(0, Math.min(255, mask));
-        }
-        if (!booth) {
-          // Remove the last isolated paper pixels bordering the cutout.
-          // Inspect the original neighbours so the mask cannot spread into hair.
-          const source = Buffer.from(rgba);
-          const row = 4 * width;
-          for (let i = 3 * row; i < source.length - 3 * row; i += 4) {
-            if (
-              source[i + 3] === 0 ||
-              Math.min(source[i], source[i + 1], source[i + 2]) < 172
-            )
-              continue;
-            const lo = Math.min(source[i], source[i + 1], source[i + 2]);
-            const paper =
-              lo > 196 &&
-              Math.max(source[i], source[i + 1], source[i + 2]) - lo < 18;
-            let edge = 255;
-            for (let j = 1; j <= (paper ? 3 : 1); j++) {
-              edge = Math.min(
-                edge,
-                source[i + 3 - 4 * j],
-                source[i + 3 + 4 * j],
-                source[i + 3 - row * j],
-                source[i + 3 + row * j],
-              );
-            }
-            rgba[i + 3] = Math.min(source[i + 3], edge);
-          }
         }
         image = sharp(rgba, { raw: { width, height, channels: 4 } });
       }
@@ -242,7 +230,7 @@ export const textures = {
         }
         image = sharp(rgba, { raw: { width, height, channels: 4 } });
       }
-      const cat = basename(path) === "cats.png",
+      const cat = ["cats.png", "cats-extra.png"].includes(basename(path)),
         stock =
           basename(path) === "resting.png" ||
           basename(path).startsWith("stock-");
@@ -260,7 +248,11 @@ export const textures = {
           .toBuffer();
         frames = bounds(alpha, width, height, 3, 2);
       }
+      const staff = /^staff-\d+\.png$/.test(basename(path));
+      const station = /^staff-8[012]\.png$/.test(basename(path));
+      const grill = basename(path) === "staff-98.png";
       const work =
+        grill ||
         /^(barber|bear|mechanic|ink|cook|tailor(?:-front|-back)?)\.png$/.test(
           basename(path),
         );
@@ -269,19 +261,18 @@ export const textures = {
       const booth = basename(path).startsWith("booth-"),
         meals = basename(path) === "meals.png";
       const laundry = basename(path) === "laundry-staff.png";
-      const workers = basename(path) === "workers.png";
-      const salon = workers || basename(path).startsWith("salon-");
+      const salon = basename(path).startsWith("salon-");
       const clients = basename(path).startsWith("clients-");
       const portrait =
-        /^(dj|galaxy|pirate|icecream|melon|optics|chips|wash|cleaner|gardener|bonsai|postal)\.png$/.test(
+        (staff && !station && !grill) ||
+        /^(dj|galaxy|pirate|salvager|armorer|pharmacist|icecream|melon|optics|chips|wash|cleaner|gardener|bonsai|postal)\.png$/.test(
           basename(path),
         );
-      const chef = portrait || basename(path).startsWith("chef-");
       const social = basename(path).startsWith("social-");
-      const owner = basename(path).startsWith("owners-");
       const takeaway = basename(path) === "takeout.png";
       const merchandise = basename(path) === "wares.png";
       if (
+        station ||
         containers ||
         takeaway ||
         basename(path) === "drinks.png" ||
@@ -294,9 +285,8 @@ export const textures = {
         closeup ||
         booth ||
         work ||
-        chef ||
+        portrait ||
         social ||
-        owner ||
         motion ||
         dining ||
         cat ||
@@ -305,6 +295,14 @@ export const textures = {
       ) {
         const pixels = await image.ensureAlpha().raw().toBuffer();
         cleanRim(pixels, width);
+        // Near-invisible background noise costs more than the ink in some
+        // walk cycles. Leave the visible contour and its antialiasing intact.
+        if (motion || booth || closeup) {
+          for (let i = 3; i < pixels.length; i += 4) {
+            if (pixels[i] < 16) pixels[i] = 0;
+            else if (pixels[i] > 249) pixels[i] = 255;
+          }
+        }
         // In all four grill poses the near-white matte behind the smoke is
         // almost opaque. Restrict the key to the grill, away from the towel.
         if (basename(path) === "cook.png") {
@@ -336,7 +334,7 @@ export const textures = {
         if (alpha.filter((a) => a < 64).length < width * height * 0.08)
           throw Error("Missing transparent gutters: " + path);
         if (
-          owner &&
+          staff &&
           alpha.filter((a) => a > 32 && a < 235).length > width * height * 0.18
         )
           throw Error("Unexpected translucent background in " + path);
@@ -350,34 +348,58 @@ export const textures = {
               ? 12
               : work
                 ? 2
-                : chef
+                : portrait
                   ? 3
-                  : motion || owner || stock
+                  : motion || stock
                     ? 5
                     : 4,
-          merchandise ? 9 : meals ? 6 : closeup
-            ? 1
-            : salon
-              ? workers || basename(path).endsWith("guests.png")
-                ? 6
-                : 3
-              : clients
-                ? 5
-                : takeaway
-                  ? 13
-                  : wardrobe ||
-                      laundry ||
-                      work ||
-                      chef ||
-                      basename(path) === "booth-21.png"
-                    ? 2
-                    : dining || social
-                      ? 3
-                      : 4,
+          station
+            ? 2
+            : grill
+              ? 1
+              : merchandise
+                ? 9
+                : meals
+                  ? 6
+                  : closeup
+                    ? 1
+                    : salon
+                      ? basename(path).endsWith("guests.png")
+                        ? 6
+                        : 3
+                      : clients
+                        ? 5
+                        : takeaway
+                          ? 13
+                          : wardrobe ||
+                              laundry ||
+                              work ||
+                              portrait ||
+                              basename(path) === "booth-21.png"
+                            ? 2
+                            : dining || social
+                              ? 3
+                              : 4,
         );
+        if (staff) {
+          const expected = station ? 8 : grill ? 2 : 6;
+          if (
+            frames.length !== expected ||
+            frames.some(
+              ([l, t, r, b]) => (b - t) * height < 300 || (r - l) * width < 80,
+            )
+          )
+            throw Error("Incomplete staff pose in " + path);
+        }
         // Twelve columns, four servings per dish. The final row only holds mochi.
         if (takeaway) frames.length = 37 * 4;
-        if (frames.some(([l, t, r, b]) => r - l < (takeaway ? 0.015 : 0.04) || b - t < (takeaway ? 0.015 : merchandise || meals ? 0.024 : 0.05)))
+        if (
+          frames.some(
+            ([l, t, r, b]) =>
+              r - l < (takeaway ? 0.015 : 0.04) ||
+              b - t < (takeaway ? 0.015 : merchandise || meals ? 0.024 : 0.05),
+          )
+        )
           console.warn("Check grid", path);
       }
       if (basename(path) === "aquarist.png") {
@@ -440,6 +462,11 @@ export const textures = {
         .resize({
           width:
             compactWidth ??
+            // Keep a separate master for each worker. Bound downloads by pose width.
+            (staff ? (station ? 1536 : grill ? 1024 : 1344) : undefined) ??
+            (/^(salvager|armorer|pharmacist)\.png$/.test(name)
+              ? 1344
+              : undefined) ??
             (garden ||
             closeup ||
             motion ||
@@ -450,8 +477,7 @@ export const textures = {
                 ? 1536
                 : signs
                   ? 2048
-                  : owner ||
-                      chef ||
+                  : portrait ||
                       takeaway ||
                       meals ||
                       stock ||
@@ -470,13 +496,14 @@ export const textures = {
               ? 89
               : garden ||
                   signs ||
+                  station ||
                   portrait ||
                   containers ||
                   closeup ||
                   motion ||
                   booth
                 ? 95
-                : owner || chef || stock || takeaway
+                : stock || takeaway
                   ? 92
                   : 89,
           effort: 2,

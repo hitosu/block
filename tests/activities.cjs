@@ -67,7 +67,7 @@ const { chromium } = require("playwright-core"),
  if(d.stems.length||d.gift?.actor!==owner)throw Error("Wrong recipient")
  d.gift.at-=630
  prompt(performance.now());snap(.16)
- if(button.textContent!=="Talk")throw Error("Talk not restored")
+ if(!/^Talk to [A-Za-z]+$/.test(button.textContent))throw Error("Talk not restored: "+button.textContent)
  d.gift.at-=2000;draw(.18)
  if(d.gift)throw Error("Gift still visible")
  prompt.dispose()
@@ -101,7 +101,9 @@ const { chromium } = require("playwright-core"),
  offset+=4000;draw(31)
  const studio=shops[27].demo
  if(studio.capture||studio.photo?.width!==312||studio.photo.height!==312||studio.revision!==1)throw Error("Expected one square exposure")
- for(const activity of scene.userData.activities)activity.run()
+ // The dryer panel and its drum both toggle the same latch. Tap each drum once.
+ for(const activity of scene.userData.activities)if(!/^(Catch |Resume dryer|Matched!)/.test(activity.label))activity.run()
+ for(const dial of shops[35].dials)scene.userData.activities.find(a=>a.point===dial.point).run()
  if(!shops[35].dials.every(d=>d.frozen))throw Error("Dryer")
  if(!shops[32].dials.every(d=>d.effect.value>0))throw Error("Laundry")
  draw(32)

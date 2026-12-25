@@ -27,39 +27,11 @@ import * as T from "three";
 import { atlas, checkpointArt, rand } from "./art.js";
 import { district, gates, lights, vents, walls } from "./district.js";
 
+import { lightField } from "./lightField.js";
+
 // Bake overlapping light sources into a half-meter irradiance grid.
-function bake() {
-  const w = 160,
-    h = 40,
-    d = 216;
-  const data = new Uint8Array(w * h * d * 4);
-  for (const { p, color, r, s, glow } of lights) {
-    const X = p.x * 2 + w / 2,
-      Y = p.y * 2,
-      Z = p.z * 2 + d / 2,
-      R = 2 * r;
-    for (let z = Math.max(0, Math.floor(Z - R)); z <= Z + R && z < d; z++)
-      for (let y = Math.max(0, Math.floor(Y - R)); y <= Y + R && y < h; y++)
-        for (let x = Math.max(0, Math.floor(X - R)); x <= X + R && x < w; x++) {
-          const f = 1 - Math.hypot(x - X, y - Y, z - Z) / R;
-          if (f <= 0) continue;
-          let i = 4 * (x + w * (y + h * z));
-          if (glow === 4.6 && Y > y) {
-            const depth = (Y - y) / 2;
-            const spread = Math.hypot(X - x, Z - z) / (1 + depth * 0.94);
-            data[i + 3] = Math.round(
-              255 *
-                Math.exp(-spread * spread * 1.8) *
-                Math.max(0, 1 - depth / 5.4),
-            );
-          }
-          const power = f * f * s * 198;
-          for (const c of color) {
-            data[i] = Math.min(255, data[i] + power * c * c);
-            i++;
-          }
-        }
-  }
+async function bake() {
+  const { data, w, h, d } = await lightField(lights);
   const t = new T.Data3DTexture(data, w, h, d);
   t.magFilter = t.minFilter = T.LinearFilter;
   t.needsUpdate = true;
@@ -478,7 +450,7 @@ export function renderer(progress) {
     const drawProps = smallProps(scene, uniforms, common);
     const rat = sewerRat(scene, vents, walls);
     const blow = streetWind(scene, walls, shader);
-    uniforms.field.value = bake();
+    const fieldReady = bake();
     const road = new T.Mesh(
       new T.PlaneGeometry(240, 240),
       shader(vertex, street),
@@ -695,7 +667,9 @@ export function renderer(progress) {
     const ready = Promise.all([
       texturesReady,
       uniforms.signs.value.userData.ready,
-    ]).then(async () => {
+      fieldReady,
+    ]).then(async ([, , field]) => {
+      uniforms.field.value = field;
       if (!progress) return;
       progress(88);
       let uploaded = 0,

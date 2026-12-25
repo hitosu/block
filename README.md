@@ -29,32 +29,32 @@ The menu accepts **2,176,782,336 block numbers** (six letters or digits, 36⁶).
 | Streets | 6 groups of 12 storefronts, with one café in each group |
 | Shop catalogue | 87 entries for 72 addresses. The 15 alternatives include 8 shop variants, Volt Strings, Open Mic and 5 special attractions. Each block gets 2 of the 5 attractions, giving 10 possible pairs. |
 | Food and drink | 6 cafés, 3 bars, 10 seated counters and 24 takeout spots. Each of the 37 bar and counter items has 4 sprites in 2 orientations, for 296 presentations from 148 sprites. Vending machines dispense 16 different container designs. |
-| Moving cast | 35 of 43 pedestrians, 4 resident cats and 3 drones. That makes 42 active characters from a cast of 50. |
+| Moving cast | 35 of 55 pedestrians, 4 of 8 resident cats and 3 drones. That makes 42 active characters from a cast of 66. Each block assigns names from a pool of 655. |
 | Other residents | 4 sleepers, 70 or 71 shopkeepers and 6 client designs per salon across the barber, tattoo and nail studios |
 | Screens | 3–7 cabinets from 10 playable one-button games with 5 rounds each, plus 5 cinema trailers with 9 frames and a wordless soundtrack each |
 | Music and craft | 16 record previews, 4 guitar riffs, 16 prints and 64 mannequin combinations |
-| Attractions | 6 sky scenes and a rare secret projection, 16 fortunes, 6 jellyfish, 6 bonsai with 5 growth stages each and portraits of passing residents |
+| Attractions | 6 sky scenes and a rare secret projection, 32 fortunes, 6 jellyfish, 6 bonsai with 5 growth stages each and portraits of passing residents |
 
 ### Conversations
 
-The [dialogue files](dialogue/) contain **2,322 line entries with 2,312 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
+The [dialogue files](dialogue/) contain **4,644 line entries with 4,594 distinct texts**. A line counts once per position in a script, even where two scripts share a reply.
 
 | Collection | Contents | Lines |
 | --- | --- | ---: |
-| Two-person conversations | 72 street, 32 café, 64 character pairings and 50 trade conversations. Each of the **218 scripts** has four lines. | 872 |
-| Personal stories | 64 seven-line stories from seated companions | 448 |
-| Bar conversations | 24 four-line exchanges with the bartender | 96 |
-| Open Mic | 32 four-line routines | 128 |
-| Greetings and reactions | Individual lines for encounters and replies | 496 |
-| Shop results | Owner reactions to player actions | 68 |
-| Tailor | Comments on outfits, belts and fabric | 12 |
-| Cyber arms | Shopkeeper comments on wins, losses and draws | 12 |
-| Counter cats | Shopkeeper greetings and purrs | 12 |
-| Electronics Repair | Neko's wake-up remarks | 4 |
-| Flowers | Thank-you lines for a bouquet | 10 |
-| Service | Orders, handovers and other exchanges | 124 |
-| Planetarium | 4 comments per regular projection | 24 |
-| Cat fights | Bystander reactions | 16 |
+| Two-person conversations | 144 street, 64 café, 128 character pairings and 100 trade conversations. Each of the **436 scripts** has four lines. | 1744 |
+| Personal stories | 128 seven-line stories from seated companions | 896 |
+| Bar conversations | 48 four-line exchanges with the bartender | 192 |
+| Open Mic | 64 four-line routines | 256 |
+| Greetings and reactions | Individual lines for encounters and replies | 992 |
+| Shop results | Owner reactions to player actions | 136 |
+| Tailor | Comments on outfits, belts and fabric | 24 |
+| Cyber arms | Shopkeeper comments on wins, losses and draws | 24 |
+| Counter cats | Shopkeeper greetings and purrs | 24 |
+| Electronics Repair | Neko's wake-up remarks | 8 |
+| Flowers | Thank-you lines for a bouquet | 20 |
+| Service | Orders, handovers and other exchanges | 248 |
+| Planetarium | 8 comments per regular projection | 48 |
+| Cat fights | Bystander reactions | 32 |
 
 ## Run locally
 
