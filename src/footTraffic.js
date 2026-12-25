@@ -192,6 +192,24 @@ export function rainStops(shops, walkers, walls) {
   };
 }
 
+// Change course over metres traveled, never per frame or while standing still.
+export function walkingOffset(a, target, rng = Math.random) {
+  const pick = () => 0.15 + rng() * 1.95;
+  let lane = a.laneChoice;
+  if (lane?.target !== target || a.pace >= lane.end) {
+    const start = a.pace;
+    lane = a.laneChoice = {
+      target,
+      from: lane?.target === target ? lane.to : pick(),
+      to: pick(),
+      start,
+      end: start + 6 + rng() * 8,
+    };
+  }
+  const u = (a.pace - lane.start) / (lane.end - lane.start);
+  return lane.from + (lane.to - lane.from) * u * u * (3 - 2 * u);
+}
+
 export function walk(a, walkers, player, walls, dx, dz, step, dist) {
   const approach = a.shelter?.target ?? a.guest?.approach,
     target = approach ?? a.route[a.next],
@@ -234,7 +252,7 @@ export function walk(a, walkers, player, walls, dx, dz, step, dist) {
     const cross = lateral(a.x - ox, a.z - oz);
     const along = dx * fx + dz * fz;
     const taper = Math.min(1, Math.max(0, (along - 1.25) / 3));
-    const preferred = (0.38 + ((a.identity * 7) % 11) * 0.092) * taper;
+    const preferred = walkingOffset(a, target) * taper;
     const lane = Math.min(
       preferred,
       Math.max(

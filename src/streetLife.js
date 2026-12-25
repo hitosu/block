@@ -19,6 +19,35 @@ const catPoses = [cats, moreCats].map(sheet => ({
   aspect: sheet.aspect,
 }));
 
+// Follow one side of each street, easing out from intersections and back
+// towards the next turn. The outer roads have storefronts on one side only.
+export function catPath(start, end, rng = Math.random) {
+  const path = [start];
+  for (const to of connect(start, end)) {
+    const from = path.at(-1);
+    const axis = Math.abs(to[0] - from[0]) > Math.abs(to[1] - from[1]) ? 0 : 1;
+    const across = 1 - axis;
+    const length = Math.abs(to[axis] - from[axis]);
+    if (length > 7) {
+      const origin = across * 16;
+      const center = origin + 32 * Math.round((from[across] - origin) / 32);
+      const outer = Math.abs(center) === 32 + origin;
+      const side = outer ? -Math.sign(center) : rng() < 0.5 ? -1 : 1;
+      const inset = Math.min(4, length / 3);
+      const steps = Math.ceil((length - 2 * inset) / 10);
+      for (let j = 0; j <= steps; j++) {
+        const d = inset + ((length - 2 * inset) * j) / steps;
+        const point = [];
+        point[axis] = from[axis] + Math.sign(to[axis] - from[axis]) * d;
+        point[across] = center + side * (1.9 + rng() * 0.94);
+        path.push(point);
+      }
+    }
+    path.push(to);
+  }
+  return path;
+}
+
 // Enter each block from its surrounding roads. Cats choose a new stop
 // after landing and use intersections instead of cutting through buildings.
 export function catTrip(previous, start) {
@@ -38,8 +67,7 @@ export function catTrip(previous, start) {
     const road = lane(club, stool);
     const approach = stool.clone().addScaledVector(n, 1.32);
     const route = [
-      departure,
-      ...connect(departure, road),
+      ...catPath(departure, road),
       [approach.x, approach.z],
       [stool.x, stool.z, 9.3, Math.atan2(n.x, n.z), stool.y],
       [approach.x, approach.z],
@@ -65,8 +93,7 @@ export function catTrip(previous, start) {
   const road = lane(next, p);
   const from = departure ?? start ?? lane(next, p, -1.7);
   const route = [
-    from,
-    ...connect(from, road),
+    ...catPath(from, road),
     [mouth.x, mouth.z, 0.38, 0],
     [p.x, p.z, raid ? 1.15 : 0, 0, p.y],
     [mouth.x, mouth.z, raid ? 0 : 0.3, 0],

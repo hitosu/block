@@ -13,10 +13,10 @@ module.exports = async function checkPopulation(browser) {
     import {cast,roster,strideFrame,spriteMaps,openingCast,isWalker} from './src/cast.js'
     import {population} from './src/life.js'
     import {streetWind} from './src/wind.js'
-    import {queueSpot,joinQueue,shopApproach,streetRoute} from './src/footTraffic.js'
+    import {queueSpot,joinQueue,shopApproach,streetRoute,walkingOffset} from './src/footTraffic.js'
     import {district,walls,entrances,gates} from './src/district.js'
     import {shops} from './src/shops.js'
-    import {MAX_LITTER,feline,catPose,bottlePocket,perchChoice} from './src/streetLife.js'
+    import {MAX_LITTER,feline,catPose,catPath,bottlePocket,perchChoice} from './src/streetLife.js'
     import {pairs as seatSheets,seating} from "./src/seated.js"
     import {placeSetting} from "./src/booths.js"
     import {blockNames} from "./src/names.js"
@@ -60,6 +60,22 @@ module.exports = async function checkPopulation(browser) {
        console.log("Opening rates",trials,Math.min(...rates),Math.max(...rates))
        if(counts.size!==55||rates.some(rate=>Math.abs(rate-35/55)>.015))throw Error("Unbalanced starting cast")
        if(openingCast("RUK-8GU").some((person,i)=>person!==original[i]))throw Error("Unstable starting cast")
+     }
+     const traveler={pace:0}, goal=[0,32], rolls=[0,1,0,0,1]
+     const lane=()=>walkingOffset(traveler,goal,()=>rolls.shift())
+     const initial=lane()
+     if(lane()!==initial)throw Error("Standing walker changed lanes")
+     traveler.pace=3
+     const halfway=lane()
+     traveler.pace=6
+     const peak=lane()
+     traveler.pace=13
+     if(!(initial<halfway&&halfway<peak&&lane()<peak))throw Error("Walker did not vary its lane")
+     for(const x of [-32,0,32])for(const roll of [.01,.99]){
+       const path=catPath([x,-40],[x,40],()=>roll)
+       const edge=path.slice(1,-1).filter(([u,z])=>Math.abs(z)<35)
+       if(edge.length<6||edge.some(([u])=>Math.abs(u)>34||Math.abs(u-x)<1.8||Math.abs(u-x)>2.9))
+         throw Error("Unsafe cat lane")
      }
      const peopleIds = [...roster.keys()].map(resident=>({resident})).concat(shops.map(({id:owner})=>({owner})))
      const namesA=peopleIds.map(blockNames("RUK-8GU"))
@@ -250,6 +266,7 @@ module.exports = async function checkPopulation(browser) {
          return send(from,to)
        }
      }
+     let sawPet=false
      const seen=new Set();let swaps=0;const distances=new Float32Array(people.length)
 
      const staff=scene.children.filter(o=>o.userData.owner!==undefined)
@@ -288,6 +305,7 @@ module.exports = async function checkPopulation(browser) {
       const before=people.map(p=>p.position.clone())
       const names=people.map(p=>p.name)
       animate(camera,tick*.1)
+      if(shops.some(s=>s.pet?.purred))sawPet=true
       for(const g of groups){
         if(!g.closing)continue
         const seconds=g.chats?g.secondAt+g.chats[1].duration+3:g.barChat?g.barChat.duration+3:30
@@ -375,6 +393,7 @@ module.exports = async function checkPopulation(browser) {
      if(seen.size!==roster.length-4)throw Error("Missing arrivals "+seen.size);console.log(JSON.stringify(counts),{swaps,peakLine,venues:lines.size})
      if(!counts.play||shops.some(s=>s.cabinets&&(s.queue?.length||staff.some(p=>p.userData.owner===s.id))))throw Error("Arcade activity")
      if(!lines.size)throw Error("No physical takeout line")
+     if(!sawPet)throw Error("No shopkeeper petted a cat")
      if(!counts.steal||!counts.flee)throw Error("No cat raids")
      if(shops.some(s=>(s.sales||0)!==(s.restocked||0)+(s.pending?.length||0)))throw Error("Stock mismatch")
      for(const [owner,states] of food)for(const state of ['cook','deliver','serve'])if(!states.has(state))throw Error(owner.name+' missed '+state)

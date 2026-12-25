@@ -65,7 +65,7 @@ function lane(a, b) {
   for (const axis of ["x", "z"]) {
     const offset = axis === "x" ? 0 : 16;
     const center = offset + 32 * Math.round((a[axis] - offset) / 32);
-    if (Math.max(Math.abs(a[axis] - center), Math.abs(b[axis] - center)) < 2.4)
+    if (Math.max(Math.abs(a[axis] - center), Math.abs(b[axis] - center)) < 2.9)
       return true;
   }
   return false;

@@ -179,7 +179,7 @@ function idleWalk(scene, shop, body, position) {
       performance.now() < body.userData.nextReply;
     if (
       pet &&
-      (interrupted ||
+      ((interrupted && pet.elapsed > 0) ||
         pet.route !== pet.cat.route ||
         pet.cat.wait <= 0 ||
         pet.elapsed >= 3.3)
@@ -195,10 +195,14 @@ function idleWalk(scene, shop, body, position) {
       return;
     }
     const here = offset();
-    if (shop.pet) {
+    if (shop.pet && !interrupted) {
       const perch = shop.perch.clone().sub(host).dot(side);
       const direction = perch >= center ? 1 : -1;
-      target = perch - direction * 0.37;
+      const reach = perch - direction * 0.37;
+      // Wait out a short order, but never begin a greeting as the cat leaves.
+      if (!pet.elapsed && pet.cat.wait < 3.5 + Math.abs(reach - here) / 1.25)
+        return;
+      target = reach;
       if (Math.abs(target - here) < 0.015) {
         const t = (pet.elapsed += dt);
         const blend = Math.max(0, Math.min(1, t * 3, (3.3 - t) * 3));
