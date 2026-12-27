@@ -112,14 +112,15 @@ vec3 haze(vec3 c){return distanceHaze(c,p);}
 `;
 const facade = `
 uniform sampler2D art,signs,machines;uniform float glowLevel[72];
-varying vec3 center;
+flat varying vec3 center;
 ${residents}
-varying vec4 ink;
+flat varying vec4 ink;
 varying vec2 st;
 varying vec3 n;
 varying float front;
 void main(){
- float id=ink.a;
+ // A fractional ID can select another atlas row or rotate a sign.
+ float id=round(ink.a);
  vec3 c=ink.rgb;
  vec2 q=vec2(p.x+p.z,p.y);
  if(abs(n.y)>.5)q=p.xz;
@@ -423,8 +424,8 @@ export function renderer(progress) {
       scene,
       shader(
         `
- attribute vec4 paint; varying vec3 center;
- varying vec4 ink;varying vec2 st;varying vec3 n;varying float front;
+ attribute vec4 paint; flat varying vec3 center;
+ flat varying vec4 ink;varying vec2 st;varying vec3 n;varying float front;
  void main(){
   center=instanceMatrix[3].xyz;st=uv;ink=paint;n=normalize(transpose(inverse(mat3(instanceMatrix)))*normal);front=normal.z;
   p=(instanceMatrix*vec4(position,1.)).xyz;
